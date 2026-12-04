@@ -43,6 +43,10 @@ In the Gemini Enterprise for CX console you set the agent's greeting, tone and s
 3. Connect your store to Google Cloud, where the agent is built from your store's URL.
 4. Customize and test the agent in the merchant console, then go live. The chat widget appears on your storefront once the agent is linked, and can be switched off on the plugin's settings page.
 
+= Support =
+
+For setup help, bug reports, or questions, post in the [WordPress.org support forum](https://wordpress.org/support/plugin/gemini-enterprise-for-cx/) or email gecx-support@google.com.
+
 = Source code =
 
 The plugin is developed on GitHub: https://github.com/GoogleCloudPlatform/gemini-enterprise-for-cx
@@ -129,6 +133,9 @@ AMP pages cannot run the chat widget, so the plugin outputs nothing on them. Hea
 = How do I keep my theme's cart in step with the agent? =
 After the agent changes the cart, the plugin refreshes WooCommerce cart fragments, updates the WooCommerce Blocks cart data store, and dispatches `wc-blocks_added_to_cart` or `wc-blocks_removed_from_cart`. Themes and side-cart plugins that need more can listen for the `gecx:cart-updated` event on `document.body` or use the filters documented in the [developer notes](https://github.com/GoogleCloudPlatform/gemini-enterprise-for-cx#developer-notes).
 
+= How do I get support? =
+Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/gemini-enterprise-for-cx/) or email `gecx-support@google.com` with your store URL and a description of the issue.
+
 == Screenshots ==
 
 1. Step 1: Authorize WooCommerce API permissions for the agent.
@@ -140,6 +147,7 @@ After the agent changes the cart, the plugin refreshes WooCommerce cart fragment
 The complete release history is kept in changelog.txt at the plugin root.
 
 = Unreleased =
+* Add support links (`gecx-support@google.com` and the WordPress.org support forum) to the firewall allowlist banner and the bottom of the plugin settings page across all setup states, add a `Plugin URI` header to `gecx-agent.php`, and document support channels in `readme.txt` and `README.md`.
 * Ask for a review on WordPress.org, sparingly. An administrator sees a notice on the plugin's settings page, never anywhere else in wp-admin and never in the network admin, once the agent has been linked and enabled for 14 days and the store has had a paid (processing or completed) order from a shopper who had a chat session. "Leave a review" opens the review page in a new tab and stops the notice, "Maybe later" hides it for 30 days (a third "Maybe later" counts as "Don't ask again"), and "Don't ask again" stops it for good; each administrator's answer is stored in the `gecx_review_prompt` user meta through the new `gecx/v1/review-prompt` REST route. Also adds a review line to the settings page footer until the administrator has left a review or dismissed the prompt, and "Rate" and "Support" links to the plugin's row on the Plugins page. The plugin records when the agent was linked (`gecx_linked_at`) and when the first order from a shopper with a chat session was placed (`gecx_first_attributed_order_at`) in the store's own options, makes no external requests for this, and removes these options and the user meta on uninstall. Stores linked before this release wait 14 days from the upgrade.
 
 = 1.2.3 =

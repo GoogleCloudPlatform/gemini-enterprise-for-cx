@@ -1146,6 +1146,10 @@ class AdminTest extends RestTestCase {
         $this->assertStringContainsString( 'Wordfence: Firewall → Allowlisted URLs → add each path above.', $step1_decoded );
         $this->assertStringContainsString( 'If you see "An error occurred in the request" after approving access, your firewall blocked the connection. Add the rule above and click Authorize Store again.', $step1_decoded );
         $this->assertStringContainsString( "Don't manage your firewall? Send these steps to your website administrator or hosting provider.", $step1_decoded );
+        $this->assertMatchesRegularExpression(
+            '#<details id="gecx-firewall-banner"[^>]*>.*?Still blocked\? Post in the <a\b(?=[^>]*\bhref="https://wordpress\.org/support/plugin/gemini-enterprise-for-cx/")(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*>WordPress\.org support forum</a> or email <a href="mailto:gecx-support@google\.com">gecx-support@google\.com</a>\..*?</details>#s',
+            $step1_html
+        );
         $this->assertLessThan(
             strpos( $step1_html, 'Step 1: Authorize WooCommerce API' ),
             strpos( $step1_html, 'id="gecx-firewall-banner"' )
@@ -1189,5 +1193,44 @@ class AdminTest extends RestTestCase {
         $expiry = (int) reset( $states );
         $this->assertGreaterThanOrEqual( $before + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
         $this->assertLessThanOrEqual( $after + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
+    }
+
+    public function test_render_settings_page_shows_support_footer_in_all_states(): void {
+        wp_set_current_user( 1 );
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+
+        $states = [
+            'step1'     => static function (): void {
+                delete_option( 'gecx_agent_name' );
+                delete_option( Admin::AUTH_COMPLETE_OPTION );
+            },
+            'step2'     => static function (): void {
+                delete_option( 'gecx_agent_name' );
+                update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
+                update_option( 'gecx_sync_last_attempt', time() . ':' . GECX_VERSION );
+            },
+            'connected' => static function (): void {
+                update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
+                update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
+                update_option( 'gecx_sync_last_attempt', time() . ':' . GECX_VERSION );
+            },
+        ];
+
+        foreach ( $states as $label => $setup ) {
+            $setup();
+            ob_start();
+            try {
+                $admin->settings_page->render_settings_page();
+            } finally {
+                $html = (string) ob_get_clean();
+            }
+
+            $this->assertStringContainsString( 'id="gecx-support-footer"', $html, $label );
+            $this->assertMatchesRegularExpression(
+                '#<p id="gecx-support-footer"[^>]*>.*?Need help with setup or troubleshooting\? Visit the <a\b(?=[^>]*\bhref="https://wordpress\.org/support/plugin/gemini-enterprise-for-cx/")(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*>WordPress\.org support forum</a> or email <a href="mailto:gecx-support@google\.com">gecx-support@google\.com</a>\..*?</p>#s',
+                $html,
+                $label
+            );
+        }
     }
 }

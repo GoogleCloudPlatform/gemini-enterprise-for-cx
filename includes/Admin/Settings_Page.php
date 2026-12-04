@@ -32,6 +32,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Settings_Page {
 
     /**
+     * Support email address for merchants.
+     */
+    public const SUPPORT_EMAIL = 'gecx-support@google.com';
+
+    /**
      * Path to the main plugin file.
      */
     private string $plugin_file;
@@ -142,6 +147,7 @@ class Settings_Page {
             . ' .gecx-saved-indicator { transition: opacity 0.4s ease-out, visibility 0s linear 0.4s; }'
             . ' .gecx-saved-indicator.is-visible { transition: opacity 0.2s ease-out, visibility 0s linear 0s; }'
             . ' }'
+            . ' .gecx-support-footer { margin-top: 16px; color: #50575e; font-size: 13px; }'
         );
 
         $admin_asset_file = dirname( $this->plugin_file ) . '/build/scripts/admin/index.min.asset.php';
@@ -495,6 +501,14 @@ class Settings_Page {
                             <p>
                                 <?php esc_html_e( "Don't manage your firewall? Send these steps to your website administrator or hosting provider.", 'gemini-enterprise-for-cx' ); ?>
                             </p>
+                            <p>
+                                <?php
+                                $this->render_support_links(
+                                    /* translators: 1: WordPress.org support forum URL, 2: mailto URL for support email, 3: support email address. */
+                                    __( 'Still blocked? Post in the <a href="%1$s" target="_blank" rel="noopener noreferrer">WordPress.org support forum</a> or email <a href="%2$s">%3$s</a>.', 'gemini-enterprise-for-cx' )
+                                );
+                                ?>
+                            </p>
                         </div>
                     </details>
                     <div class="card" style="margin-top: 20px; padding: 28px 32px;">
@@ -829,8 +843,41 @@ class Settings_Page {
                     </div>
                 </div>
             <?php endif; ?>
+
+            <p id="gecx-support-footer" class="gecx-support-footer">
+                <?php
+                $this->render_support_links(
+                    /* translators: 1: WordPress.org support forum URL, 2: mailto URL for support email, 3: support email address. */
+                    __( 'Need help with setup or troubleshooting? Visit the <a href="%1$s" target="_blank" rel="noopener noreferrer">WordPress.org support forum</a> or email <a href="%2$s">%3$s</a>.', 'gemini-enterprise-for-cx' )
+                );
+                ?>
+            </p>
         </div>
         <?php
+    }
+
+    /**
+     * Outputs a translated support sentence containing links to the
+     * WordPress.org support forum and the support email address.
+     *
+     * @param string $template Translated printf template with %1$s (forum URL), %2$s (mailto URL), and %3$s (email text).
+     */
+    private function render_support_links( string $template ): void {
+        echo wp_kses(
+            sprintf(
+                $template,
+                esc_url( Review_Prompt::SUPPORT_URL ),
+                esc_url( 'mailto:' . self::SUPPORT_EMAIL ),
+                esc_html( self::SUPPORT_EMAIL )
+            ),
+            [
+                'a' => [
+                    'href'   => true,
+                    'target' => true,
+                    'rel'    => true,
+                ],
+            ]
+        );
     }
 
     /**
