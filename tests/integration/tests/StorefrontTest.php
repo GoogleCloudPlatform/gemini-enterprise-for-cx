@@ -794,13 +794,29 @@ class StorefrontTest extends TestCase {
         $this->assertStringNotContainsString( 'sourceMappingURL', $theme_css );
     }
 
+    /**
+     * Resolves the built storefront script bundle for Node vm runtime tests.
+     *
+     * @return string Path to the built storefront script.
+     */
+    private function resolve_storefront_script_path(): string {
+        $root = dirname( __DIR__, 3 );
+        foreach ( [ 'build/scripts/storefront/index.js', 'build/scripts/storefront/index.min.js' ] as $relative ) {
+            $path = $root . '/' . $relative;
+            if ( file_exists( $path ) ) {
+                return $path;
+            }
+        }
+        $this->markTestSkipped( 'Built storefront script not found; run npm run build first.' );
+    }
+
     public function test_storefront_js_captures_cart_token_on_plain_permalink_stores(): void {
         $node = exec( 'which node' );
         if ( empty( $node ) ) {
             $this->markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
         }
 
-        $script_path = dirname( __DIR__, 3 ) . '/packages/storefront/src/index.js';
+        $script_path = $this->resolve_storefront_script_path();
         $js_code     = file_get_contents( $script_path );
         $this->assertNotEmpty( $js_code );
 
@@ -875,7 +891,7 @@ JS;
             $this->markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
         }
 
-        $script_path = dirname( __DIR__, 3 ) . '/packages/storefront/src/index.js';
+        $script_path = $this->resolve_storefront_script_path();
         $test_runner = <<<'JS'
 const fs = require('fs');
 const vm = require('vm');
@@ -1245,11 +1261,12 @@ JS;
         $temp_runner = (string) tempnam( sys_get_temp_dir(), 'gecx_js_cart_' );
         file_put_contents( $temp_runner, $test_runner );
 
+        $script_path = $this->resolve_storefront_script_path();
         $cmd = sprintf(
             '%s %s %s %s',
             escapeshellcmd( $node ),
             escapeshellarg( $temp_runner ),
-            escapeshellarg( dirname( __DIR__, 3 ) . '/packages/storefront/src/index.js' ),
+            escapeshellarg( $script_path ),
             escapeshellarg( (string) wp_json_encode( $scenario ) )
         );
         $output = [];

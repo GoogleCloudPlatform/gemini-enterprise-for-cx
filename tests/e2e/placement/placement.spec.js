@@ -14,9 +14,14 @@ const { stubWidgetBundle, visibleLaunchers, settle } = require('../support/launc
 const assets = require('../support/storefront-assets');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const STOREFRONT_JS = fs.existsSync(path.join(ROOT, 'build/scripts/storefront/index.min.js'))
-  ? fs.readFileSync(path.join(ROOT, 'build/scripts/storefront/index.min.js'), 'utf8')
-  : fs.readFileSync(path.join(ROOT, 'packages/storefront/src/index.js'), 'utf8');
+const STOREFRONT_JS_PATH = [
+  path.join(ROOT, 'build/scripts/storefront/index.min.js'),
+  path.join(ROOT, 'build/scripts/storefront/index.js'),
+].find((candidate) => fs.existsSync(candidate));
+if (!STOREFRONT_JS_PATH) {
+  throw new Error('Built storefront script not found; run `npm run build` before running placement tests.');
+}
+const STOREFRONT_JS = fs.readFileSync(STOREFRONT_JS_PATH, 'utf8');
 const BUTTON = assets.buttonHtml;
 const WIDGET_URL = 'https://www.gstatic.com/gecx/chat-widget/woocommerce-chat-widget.js';
 
