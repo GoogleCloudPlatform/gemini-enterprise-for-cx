@@ -102,13 +102,19 @@ jobs:
         run: npm run build
 
       - name: Configure wp-env
+        # Mount this plugin via `mappings` and activate it in CLI context after
+        # `wp-env start` so WP-CLI 3.0+'s default admin context does not hit
+        # WooCommerce's post-activation `admin_init` redirect + exit
+        # (wp-cli/wp-cli#6477).
         run: |
           cat << 'EOF' > .wp-env.json
           {
             "plugins": [
-              "https://downloads.wordpress.org/plugin/woocommerce.zip",
-              "."
+              "https://downloads.wordpress.org/plugin/woocommerce.zip"
             ],
+            "mappings": {
+              "wp-content/plugins/gemini-enterprise-for-cx": "."
+            },
             "themes": [
               "https://downloads.wordpress.org/theme/storefront.zip",
               "https://downloads.wordpress.org/theme/astra.zip",
@@ -128,6 +134,11 @@ jobs:
 
       - name: Start wp-env
         run: npx --yes @wordpress/env start
+
+      - name: Activate plugin
+        run: |
+          npx --yes @wordpress/env run cli \
+            bash -c 'wp plugin activate gemini-enterprise-for-cx --context=cli'
 
       - name: Run theme tests
         env:
