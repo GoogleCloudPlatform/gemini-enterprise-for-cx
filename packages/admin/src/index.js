@@ -11,129 +11,159 @@
 
 /**
  * @fileoverview Gemini Enterprise for CX Admin JS
- * @suppress {undefinedVars, missingProperties}
  */
-/**
- * @param {!Function} $
- */
-(function($) {
-'use strict';
 
-// 1. Native UI Handlers
-$(function() {
-  if (typeof gecx_admin_params === 'undefined' || !window.wp || !window.wp.apiFetch) {
+import apiFetch from '@wordpress/api-fetch';
+import { __ } from '@wordpress/i18n';
+
+const BUTTON_CONFIG_INPUT_SELECTOR = '#gecx_button_label, #gecx_button_short_label';
+const BUTTON_CONFIG_CHANGE_SELECTOR = [
+  'input[name="gecx_button_placement"]',
+  '#gecx_button_floating_position',
+  '#gecx_nav_menu_target',
+  '#gecx_button_display_style',
+  '#gecx_button_label',
+  '#gecx_button_short_label',
+  '#gecx_button_enable_shimmer',
+].join(', ');
+
+const STATUS_COLOR_ACTIVE = '#46b450';
+const STATUS_COLOR_INACTIVE = '#787c82';
+const SAVED_INDICATOR_VISIBLE_MS = 1700;
+
+let buttonConfigDebounceTimer = null;
+let savedIndicatorTimer = null;
+
+/**
+ * Shows or hides an element by ID while preserving its CSS display value.
+ *
+ * @param {string} id Element ID.
+ * @param {boolean} visible Whether the element should be visible.
+ */
+function setElementVisible(id, visible) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.style.display = visible ? '' : 'none';
+  }
+}
+
+/**
+ * Updates dependent settings and the status badge to reflect widget enablement.
+ *
+ * @param {boolean} isEnabled Whether the storefront chat widget is enabled.
+ */
+function updateAgentStatusUI(isEnabled) {
+  for (const id of ['gecx_pdp_prompts_enabled', 'gecx_price_history_link_enabled']) {
+    const input = document.getElementById(id);
+    if (input) {
+      input.disabled = !isEnabled;
+    }
+  }
+
+  const indicator = document.getElementById('gecx-status-indicator');
+  if (indicator) {
+    indicator.style.backgroundColor = isEnabled ? STATUS_COLOR_ACTIVE : STATUS_COLOR_INACTIVE;
+  }
+
+  const statusText = document.getElementById('gecx-status-text');
+  if (statusText) {
+    statusText.textContent = isEnabled
+      ? __('Connection Status: Active', 'gemini-enterprise-for-cx')
+      : __('Connection Status: Inactive', 'gemini-enterprise-for-cx');
+  }
+}
+
+/**
+ * Renders a dismissible WordPress admin notice on the settings page.
+ *
+ * @param {string} type WordPress notice type (e.g. 'error', 'success').
+ * @param {string} message Plain-text message to display.
+ */
+function showNotice(type, message) {
+  const noticeEl = document.createElement('div');
+  noticeEl.className = `notice notice-${type || 'error'} is-dismissible`;
+  noticeEl.style.marginTop = '15px';
+
+  const pEl = document.createElement('p');
+  pEl.textContent = message;
+  noticeEl.appendChild(pEl);
+
+  const dismissBtn = document.createElement('button');
+  dismissBtn.type = 'button';
+  dismissBtn.className = 'notice-dismiss';
+  const srText = document.createElement('span');
+  srText.className = 'screen-reader-text';
+  srText.textContent = __('Dismiss this notice.', 'gemini-enterprise-for-cx');
+  dismissBtn.appendChild(srText);
+  dismissBtn.addEventListener('click', () => noticeEl.remove());
+  noticeEl.appendChild(dismissBtn);
+
+  const container = document.getElementById('gecx-admin-notices');
+  if (container) {
+    container.replaceChildren(noticeEl);
+  } else {
+    document.querySelector('.wrap > h1')?.after(noticeEl);
+  }
+}
+
+/**
+ * Briefly shows the "Saved" confirmation indicator next to Launcher settings.
+ */
+function showSavedIndicator() {
+  const indicator = document.getElementById('gecx-button-config-saved');
+  if (!indicator) {
     return;
   }
 
-  // Toggle Storefront Chat Widget
-  $(document).on('change', '#gecx_agent_enabled', function() {
-    const $checkbox = $(this);
-    const isChecked = $checkbox.is(':checked');
-    $('#gecx_pdp_prompts_enabled, #gecx_price_history_link_enabled').prop('disabled', !isChecked);
-    if (typeof gecx_admin_params !== 'undefined') {
-      $('#gecx-status-indicator').css('background-color', isChecked ? '#46b450' : '#787c82');
-      $('#gecx-status-text').text(isChecked ? gecx_admin_params.statusActive : gecx_admin_params.statusInactive);
-    }
+  clearTimeout(savedIndicatorTimer);
+  indicator.classList.add('is-visible');
+  savedIndicatorTimer = setTimeout(() => {
+    indicator.classList.remove('is-visible');
+  }, SAVED_INDICATOR_VISIBLE_MS);
+}
 
-    function revertAgentToggle() {
-      const revertedState = !isChecked;
-      $checkbox.prop('checked', revertedState);
-      $('#gecx_pdp_prompts_enabled, #gecx_price_history_link_enabled').prop('disabled', !revertedState);
-      if (typeof gecx_admin_params !== 'undefined') {
-        $('#gecx-status-indicator').css('background-color', revertedState ? '#46b450' : '#787c82');
-        $('#gecx-status-text').text(revertedState ? gecx_admin_params.statusActive : gecx_admin_params.statusInactive);
-      }
-      showNotice('error', gecx_admin_params.errorToggleWidget);
-    }
-
-    wp.apiFetch({
+/**
+ * Saves an integer boolean checkbox setting and reverts the checkbox on failure.
+ *
+ * @param {HTMLInputElement} checkbox Checkbox element that changed.
+ * @param {string} settingKey REST settings key.
+ * @param {string} errorMessage Notice shown if the request fails.
+ * @param {string} logMessage Console error prefix.
+ */
+async function saveToggleSetting(checkbox, settingKey, errorMessage, logMessage) {
+  const isChecked = checkbox.checked;
+  try {
+    await apiFetch({
       path: '/wp/v2/settings',
       method: 'POST',
       data: {
-        gecx_agent_enabled: isChecked ? 1 : 0,
+        [settingKey]: isChecked ? 1 : 0,
       },
-    }).catch(function(err) {
-      console.error('Error toggling GECX embed:', err);
-      revertAgentToggle();
     });
-  });
+  } catch (err) {
+    console.error(logMessage, err);
+    checkbox.checked = !isChecked;
+    showNotice('error', errorMessage);
+  }
+}
 
-  // Toggle PDP Suggested Prompts
-  $(document).on('change', '#gecx_pdp_prompts_enabled', function() {
-    const $checkbox = $(this);
-    const isChecked = $checkbox.is(':checked');
+/**
+ * Saves the Launcher Placement & Appearance settings via the WP Settings REST API.
+ */
+async function saveButtonConfig() {
+  const placement =
+    document.querySelector('input[name="gecx_button_placement"]:checked')?.value || 'nav_menu';
+  const floatingPos =
+    document.getElementById('gecx_button_floating_position')?.value || 'bottom_center';
+  const displayStyle =
+    document.getElementById('gecx_button_display_style')?.value || 'responsive';
+  const label = document.getElementById('gecx_button_label')?.value || '';
+  const shortLabel = document.getElementById('gecx_button_short_label')?.value || '';
+  const enableShimmer = document.getElementById('gecx_button_enable_shimmer')?.checked ? 1 : 0;
+  const navMenuTarget = document.getElementById('gecx_nav_menu_target')?.value || '';
 
-    function revertPdpToggle() {
-      $checkbox.prop('checked', !isChecked);
-      showNotice('error', gecx_admin_params.errorTogglePrompts);
-    }
-
-    wp.apiFetch({
-      path: '/wp/v2/settings',
-      method: 'POST',
-      data: {
-        gecx_pdp_prompts_enabled: isChecked ? 1 : 0,
-      },
-    }).catch(function(err) {
-      console.error('Error saving PDP prompts toggle state:', err);
-      revertPdpToggle();
-    });
-  });
-
-  // Toggle the Price history link
-  $(document).on('change', '#gecx_price_history_link_enabled', function() {
-    const $checkbox = $(this);
-    const isChecked = $checkbox.is(':checked');
-
-    function revertPriceHistoryToggle() {
-      $checkbox.prop('checked', !isChecked);
-      showNotice('error', gecx_admin_params.errorTogglePriceHistory);
-    }
-
-    wp.apiFetch({
-      path: '/wp/v2/settings',
-      method: 'POST',
-      data: {
-        gecx_price_history_link_enabled: isChecked ? 1 : 0,
-      },
-    }).catch(function(err) {
-      console.error('Error saving price history link toggle state:', err);
-      revertPriceHistoryToggle();
-    });
-  });
-
-  // Toggle the placement-specific rows on placement change
-  $(document).on('change', 'input[name="gecx_button_placement"]', function() {
-    $('#gecx_floating_position_row').toggle($(this).val() === 'floating');
-    $('#gecx_nav_menu_target_row').toggle($(this).val() === 'nav_menu');
-    $('#gecx-manual-placement-tip').toggle($(this).val() === 'manual');
-  });
-
-  // Let keyboard users dismiss an info tooltip with Escape.
-  $(document).on('keydown', '.gecx-info-tip', function(e) {
-    if (e.key === 'Escape') {
-      $(this).trigger('blur');
-    }
-  });
-
-  // Save Launcher Placement & Appearance settings
-  let buttonConfigDebounceTimer = null;
-
-  function saveButtonConfig() {
-    const placement =
-        $('input[name="gecx_button_placement"]:checked').val() || 'nav_menu';
-    const floatingPos =
-        $('#gecx_button_floating_position').val() || 'bottom_center';
-    const displayStyle =
-        $('#gecx_button_display_style').val() || 'responsive';
-    const label = $('#gecx_button_label').val() || '';
-    const shortLabel = $('#gecx_button_short_label').val() || '';
-    const enableShimmer =
-        $('#gecx_button_enable_shimmer').is(':checked') ? 1 : 0;
-    const navMenuTarget = $('#gecx_nav_menu_target').val() || '';
-
-    const $savedIndicator = $('#gecx-button-config-saved');
-    wp.apiFetch({
+  try {
+    await apiFetch({
       path: '/wp/v2/settings',
       method: 'POST',
       data: {
@@ -145,111 +175,224 @@ $(function() {
         gecx_button_enable_shimmer: enableShimmer,
         gecx_nav_menu_target: navMenuTarget,
       },
-    }).then(function() {
-      if ($savedIndicator.length) {
-        $savedIndicator.stop(true, true).fadeIn(200).delay(1500).fadeOut(400);
-      }
-    }).catch(function(err) {
-      console.error('Error saving launcher button config:', err);
     });
+    showSavedIndicator();
+  } catch (err) {
+    console.error('Error saving launcher button config:', err);
+  }
+}
+
+/**
+ * Handles the storefront chat widget toggle with optimistic UI and rollback.
+ *
+ * @param {HTMLInputElement} checkbox The `#gecx_agent_enabled` checkbox.
+ */
+async function handleAgentEnabledChange(checkbox) {
+  const isChecked = checkbox.checked;
+  updateAgentStatusUI(isChecked);
+
+  try {
+    await apiFetch({
+      path: '/wp/v2/settings',
+      method: 'POST',
+      data: {
+        gecx_agent_enabled: isChecked ? 1 : 0,
+      },
+    });
+  } catch (err) {
+    console.error('Error toggling GECX embed:', err);
+    const revertedState = !isChecked;
+    checkbox.checked = revertedState;
+    updateAgentStatusUI(revertedState);
+    showNotice(
+      'error',
+      __('Failed to update storefront chat widget status. Please try again.', 'gemini-enterprise-for-cx')
+    );
+  }
+}
+
+/**
+ * Handles the Disconnect Agent button click.
+ *
+ * @param {HTMLButtonElement} button The `#gecx-unlink-agent-btn` button.
+ */
+async function handleUnlinkAgent(button) {
+  if (
+    !window.confirm(
+      __('Are you sure you want to disconnect this Gemini agent from your store?', 'gemini-enterprise-for-cx')
+    )
+  ) {
+    return;
   }
 
-  $(document).on('input', '#gecx_button_label, #gecx_button_short_label', function() {
-    clearTimeout(buttonConfigDebounceTimer);
-    buttonConfigDebounceTimer = setTimeout(saveButtonConfig, 400);
-  });
+  button.disabled = true;
+  button.textContent = __('Disconnecting…', 'gemini-enterprise-for-cx');
 
-  $(document).on(
-      'change',
-      'input[name="gecx_button_placement"], #gecx_button_floating_position, #gecx_nav_menu_target, #gecx_button_display_style, #gecx_button_label, #gecx_button_short_label, #gecx_button_enable_shimmer',
-      function() {
-        clearTimeout(buttonConfigDebounceTimer);
-        saveButtonConfig();
-      });
-  function showNotice(type, message) {
-    const $container = $('#gecx-admin-notices');
-    const noticeEl = document.createElement('div');
-    noticeEl.className = 'notice notice-' + (type || 'error') + ' is-dismissible';
-    noticeEl.style.marginTop = '15px';
-    const pEl = document.createElement('p');
-    pEl.textContent = message;
-    noticeEl.appendChild(pEl);
-    if ($container.length) {
-      $container[0].replaceChildren(noticeEl);
-    } else {
-      $('.wrap > h1').after(noticeEl);
-    }
-  }
-  // Disconnect Agent Button
-  $(document).on('click', '#gecx-unlink-agent-btn', function(e) {
-    e.preventDefault();
-    if (!confirm(gecx_admin_params.confirmDisconnect)) {
-      return;
-    }
-    const $btn = $(this);
-    $btn.prop('disabled', true).text(gecx_admin_params.disconnecting);
-    wp.apiFetch({
+  try {
+    const res = await apiFetch({
       path: '/gecx/v1/unlink-agent',
       method: 'POST',
-    })
-        .then(function(res) {
-          if (res && res.success) {
-            window.location.href =
-                window.location.pathname + '?page=gemini-enterprise-for-cx';
-          } else {
-            const errorMsg = (res && res.message) ?
-                res.message :
-                gecx_admin_params.errorDisconnect;
-            showNotice('error', errorMsg);
-            $btn.prop('disabled', false).text(gecx_admin_params.disconnectLabel);
-          }
-        })
-        .catch(function(err) {
-          const errorMsg = (err && err.message) ?
-              err.message :
-              gecx_admin_params.errorDisconnectAjax;
-          showNotice('error', errorMsg);
-          $btn.prop('disabled', false).text(gecx_admin_params.disconnectLabel);
-        });
-  });
+    });
 
-  // Review prompt buttons. The server stores the answer and decides whether
-  // the prompt shows again; this only hides the notice once it has.
-  $(document).on('click', '#gecx-review-prompt [data-gecx-review-action]', function() {
-    const $button = $(this);
-    const $prompt = $button.closest('#gecx-review-prompt');
-    const $buttons = $prompt.find('[data-gecx-review-action]');
+    if (res?.success) {
+      window.location.href = `${window.location.pathname}?page=gemini-enterprise-for-cx`;
+      return;
+    }
 
-    // A "Leave a review" link opens WordPress.org in a new tab and keeps
-    // working when the request fails, so the click is never cancelled.
-    $buttons.prop('disabled', true).attr('aria-disabled', 'true');
-    wp.apiFetch({
+    showNotice(
+      'error',
+      res?.message || __('Failed to disconnect agent. Please try again.', 'gemini-enterprise-for-cx')
+    );
+    button.disabled = false;
+    button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
+  } catch (err) {
+    showNotice(
+      'error',
+      err?.message || __('Error disconnecting agent.', 'gemini-enterprise-for-cx')
+    );
+    button.disabled = false;
+    button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
+  }
+}
+
+/**
+ * Handles clicks on the WordPress.org review prompt actions.
+ *
+ * The server stores the answer and decides whether the prompt shows again;
+ * this only hides the notice once the request succeeds.
+ *
+ * @param {HTMLElement} button Clicked `[data-gecx-review-action]` element.
+ */
+async function handleReviewPromptAction(button) {
+  if (button.getAttribute('aria-disabled') === 'true') {
+    return;
+  }
+
+  const prompt = button.closest('#gecx-review-prompt');
+  const buttons = prompt ? Array.from(prompt.querySelectorAll('[data-gecx-review-action]')) : [];
+
+  // A "Leave a review" link opens WordPress.org in a new tab and keeps
+  // working when the request fails, so the click is never cancelled.
+  for (const el of buttons) {
+    if ('disabled' in el) {
+      el.disabled = true;
+    }
+    el.setAttribute('aria-disabled', 'true');
+  }
+
+  try {
+    await apiFetch({
       path: '/gecx/v1/review-prompt',
       method: 'POST',
       data: {
-        action: $button.data('gecx-review-action'),
+        action: button.dataset.gecxReviewAction,
       },
-    }).then(function() {
-      $prompt.remove();
-    }).catch(function(err) {
-      console.error('Error saving review prompt answer:', err);
-      $buttons.prop('disabled', false).removeAttr('aria-disabled');
-      showNotice('error', gecx_admin_params.errorReviewPrompt);
     });
-  });
+    prompt?.remove();
+  } catch (err) {
+    console.error('Error saving review prompt answer:', err);
+    for (const el of buttons) {
+      if ('disabled' in el) {
+        el.disabled = false;
+      }
+      el.removeAttribute('aria-disabled');
+    }
+    showNotice('error', __('Failed to save your answer. Please try again.', 'gemini-enterprise-for-cx'));
+  }
+}
 
-  // Dismiss activation notice
-  $(document).on(
-      'click', '.gecx-activation-notice .notice-dismiss', function() {
-        wp.apiFetch({
-          path: '/wp/v2/settings',
-          method: 'POST',
-          data: {
-            gecx_dismiss_activation_notice: true,
-          },
-        }).catch(function(err) {
-          console.error('Error dismissing GECX notice:', err);
-        });
-      });
+document.addEventListener('change', (event) => {
+  const { target } = event;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  if (target.id === 'gecx_agent_enabled') {
+    handleAgentEnabledChange(target);
+    return;
+  }
+
+  if (target.id === 'gecx_pdp_prompts_enabled') {
+    saveToggleSetting(
+      target,
+      'gecx_pdp_prompts_enabled',
+      __('Failed to update suggested prompts status. Please try again.', 'gemini-enterprise-for-cx'),
+      'Error saving PDP prompts toggle state:'
+    );
+    return;
+  }
+
+  if (target.id === 'gecx_price_history_link_enabled') {
+    saveToggleSetting(
+      target,
+      'gecx_price_history_link_enabled',
+      __('Failed to update the price history link setting. Please try again.', 'gemini-enterprise-for-cx'),
+      'Error saving price history link toggle state:'
+    );
+    return;
+  }
+
+  if (target.matches('input[name="gecx_button_placement"]')) {
+    setElementVisible('gecx_floating_position_row', target.value === 'floating');
+    setElementVisible('gecx_nav_menu_target_row', target.value === 'nav_menu');
+    setElementVisible('gecx-manual-placement-tip', target.value === 'manual');
+  }
+
+  if (target.matches(BUTTON_CONFIG_CHANGE_SELECTOR)) {
+    clearTimeout(buttonConfigDebounceTimer);
+    saveButtonConfig();
+  }
 });
-})(jQuery);
+
+document.addEventListener('input', (event) => {
+  const { target } = event;
+  if (!(target instanceof Element) || !target.matches(BUTTON_CONFIG_INPUT_SELECTOR)) {
+    return;
+  }
+
+  clearTimeout(buttonConfigDebounceTimer);
+  buttonConfigDebounceTimer = setTimeout(saveButtonConfig, 400);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !(event.target instanceof Element)) {
+    return;
+  }
+
+  const infoTip = event.target.closest('.gecx-info-tip');
+  if (infoTip instanceof HTMLElement) {
+    infoTip.blur();
+  }
+});
+
+document.addEventListener('click', (event) => {
+  const { target } = event;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  const unlinkBtn = target.closest('#gecx-unlink-agent-btn');
+  if (unlinkBtn) {
+    event.preventDefault();
+    handleUnlinkAgent(unlinkBtn);
+    return;
+  }
+
+  const reviewBtn = target.closest('#gecx-review-prompt [data-gecx-review-action]');
+  if (reviewBtn) {
+    handleReviewPromptAction(reviewBtn);
+    return;
+  }
+
+  if (target.closest('.gecx-activation-notice .notice-dismiss')) {
+    apiFetch({
+      path: '/wp/v2/settings',
+      method: 'POST',
+      data: {
+        gecx_dismiss_activation_notice: true,
+      },
+    }).catch((err) => {
+      console.error('Error dismissing GECX notice:', err);
+    });
+  }
+});

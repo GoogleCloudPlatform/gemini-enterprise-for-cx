@@ -4,9 +4,8 @@
   "private": true,
   "main": "src/index.js",
   "wpScript": true,
-  "wpScriptExtraDependencies": [
-    "jquery",
-    "wp-api-fetch"
-  ]
+  "dependencies": {
+    "@wordpress/api-fetch": "^8.3.0",
+    "@wordpress/i18n": "^6.30.0"
+  }
 }
-

@@ -22,10 +22,6 @@ export default [
     languageOptions: {
       globals: {
         ...globals.browser,
-        ...globals.jquery,
-        wp: 'readonly',
-        ajaxurl: 'readonly',
-        gecx_admin_params: 'readonly',
         gecxStorefrontConfig: 'readonly',
       },
     },
@@ -43,7 +39,6 @@ export default [
         'error',
         {
           properties: 'never',
-          allow: ['gecx_admin_params'],
         },
       ],
       'no-alert': 'off',

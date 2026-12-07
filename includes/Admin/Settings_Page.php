@@ -85,7 +85,7 @@ class Settings_Page {
     }
 
     /**
-     * Enqueue admin JS/CSS and localize parameters.
+     * Enqueue admin JS/CSS.
      *
      * @param string $hook The current admin page hook.
      */
@@ -136,11 +136,17 @@ class Settings_Page {
             . ' .gecx-review-prompt__actions > * { flex: 0 0 auto; margin: 0; }'
             . ' .gecx-review-prompt__actions .button-link { padding: 0 4px; }'
             . ' .gecx-review-prompt__help { color: #50575e; font-size: 12px; }'
+            . ' .gecx-saved-indicator { font-size: 13px; font-weight: normal; color: #46b450; margin-left: 10px; opacity: 0; visibility: hidden; }'
+            . ' .gecx-saved-indicator.is-visible { opacity: 1; visibility: visible; }'
+            . ' @media (prefers-reduced-motion: no-preference) {'
+            . ' .gecx-saved-indicator { transition: opacity 0.4s ease-out, visibility 0s linear 0.4s; }'
+            . ' .gecx-saved-indicator.is-visible { transition: opacity 0.2s ease-out, visibility 0s linear 0s; }'
+            . ' }'
         );
 
         $admin_asset_file = dirname( $this->plugin_file ) . '/build/scripts/admin/index.min.asset.php';
         $admin_asset      = file_exists( $admin_asset_file ) ? require $admin_asset_file : [
-            'dependencies' => [ 'jquery', 'wp-api-fetch' ],
+            'dependencies' => [ 'wp-api-fetch', 'wp-i18n' ],
             'version'      => $admin_js_ver,
         ];
         $admin_file       = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? 'build/scripts/admin/index.js' : 'build/scripts/admin/index.min.js';
@@ -158,20 +164,6 @@ class Settings_Page {
             'gecx-admin-js',
             'gemini-enterprise-for-cx'
         );
-
-        wp_localize_script( 'gecx-admin-js', 'gecx_admin_params', [
-            'statusActive'         => __( 'Connection Status: Active', 'gemini-enterprise-for-cx' ),
-            'statusInactive'       => __( 'Connection Status: Inactive', 'gemini-enterprise-for-cx' ),
-            'errorToggleWidget'    => __( 'Failed to update storefront chat widget status. Please try again.', 'gemini-enterprise-for-cx' ),
-            'errorTogglePrompts'   => __( 'Failed to update suggested prompts status. Please try again.', 'gemini-enterprise-for-cx' ),
-            'errorTogglePriceHistory' => __( 'Failed to update the price history link setting. Please try again.', 'gemini-enterprise-for-cx' ),
-            'confirmDisconnect'    => __( 'Are you sure you want to disconnect this Gemini agent from your store?', 'gemini-enterprise-for-cx' ),
-            'disconnecting'        => __( 'Disconnecting...', 'gemini-enterprise-for-cx' ),
-            'disconnectLabel'      => __( 'Disconnect Agent', 'gemini-enterprise-for-cx' ),
-            'errorDisconnect'      => __( 'Failed to disconnect agent. Please try again.', 'gemini-enterprise-for-cx' ),
-            'errorDisconnectAjax'  => __( 'Error disconnecting agent.', 'gemini-enterprise-for-cx' ),
-            'errorReviewPrompt'    => __( 'Failed to save your answer. Please try again.', 'gemini-enterprise-for-cx' ),
-        ] );
     }
 
     /**
@@ -677,7 +669,7 @@ class Settings_Page {
 
                     <h3 style="margin-bottom: 8px;">
                         <?php esc_html_e( 'Launcher Placement & Appearance', 'gemini-enterprise-for-cx' ); ?>
-                        <span id="gecx-button-config-saved" style="display: none; font-size: 13px; font-weight: normal; color: #46b450; margin-left: 10px;">
+                        <span id="gecx-button-config-saved" class="gecx-saved-indicator" role="status">
                             ✓ <?php esc_html_e( 'Saved', 'gemini-enterprise-for-cx' ); ?>
                         </span>
                     </h3>
