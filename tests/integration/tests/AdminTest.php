@@ -1099,12 +1099,18 @@ class AdminTest extends RestTestCase {
     }
 
     public function test_enqueue_admin_assets_registers_script_translations(): void {
+        wp_scripts()->remove( 'gecx-admin-js' );
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $admin->settings_page->add_settings_page();
         $admin->settings_page->enqueue_admin_assets( 'marketing_page_gemini-enterprise-for-cx' );
 
-        $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-admin-js']->textdomain );
-        $this->assertSame( '', wp_scripts()->registered['gecx-admin-js']->translations_path );
+        $script = wp_scripts()->registered['gecx-admin-js'];
+        $this->assertSame( 'gemini-enterprise-for-cx', $script->textdomain );
+        $this->assertSame( '', $script->translations_path );
+        $this->assertNotContains( 'jquery', $script->deps );
+        $this->assertContains( 'wp-api-fetch', $script->deps );
+        $this->assertContains( 'wp-i18n', $script->deps );
+        $this->assertEmpty( $script->extra['data'] ?? '' );
     }
 
     public function test_render_settings_page_shows_firewall_allowlist_banner_during_onboarding_only(): void {
