@@ -15,6 +15,7 @@ namespace Google\Gemini_Enterprise_For_CX\Tests\Integration;
 
 use Google\Gemini_Enterprise_For_CX\Admin;
 use Google\Gemini_Enterprise_For_CX\Admin\Connection;
+use Google\Gemini_Enterprise_For_CX\Admin\Settings_Page;
 use Google\Gemini_Enterprise_For_CX\Auth;
 use Google\Gemini_Enterprise_For_CX\Storefront;
 use WC_Product;
@@ -1189,5 +1190,180 @@ class AdminTest extends RestTestCase {
         $expiry = (int) reset( $states );
         $this->assertGreaterThanOrEqual( $before + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
         $this->assertLessThanOrEqual( $after + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
+    }
+
+    public function test_detect_active_firewalls_identifies_headers_and_plugins(): void {
+        $previous_plugins = get_option( 'active_plugins', [] );
+        $server_keys      = [ 'HTTP_CF_RAY', 'HTTP_CF_CONNECTING_IP', 'HTTP_X_SUCURI_ID', 'HTTP_X_SUCURI_CLIENTIP' ];
+        $previous_server  = [];
+        foreach ( $server_keys as $key ) {
+            $previous_server[ $key ] = $_SERVER[ $key ] ?? null;
+            unset( $_SERVER[ $key ] );
+        }
+        $previous_sitewide = is_multisite() ? get_site_option( 'active_sitewide_plugins', [] ) : null;
+
+        try {
+            update_option( 'active_plugins', [] );
+            if ( is_multisite() ) {
+                update_site_option( 'active_sitewide_plugins', [] );
+            }
+            $this->assertSame( [], Settings_Page::detect_active_firewalls() );
+
+            $_SERVER['HTTP_CF_CONNECTING_IP'] = '203.0.113.10';
+            $_SERVER['HTTP_X_SUCURI_ID']      = '12345';
+            $this->assertSame( [ 'Cloudflare', 'Sucuri' ], Settings_Page::detect_active_firewalls() );
+
+            // Deduplicates Cloudflare/Sucuri when both headers and plugins are present.
+            update_option(
+                'active_plugins',
+                [
+                    'cloudflare/cloudflare.php',
+                    'wordfence/wordfence.php',
+                    'sucuri-scanner/sucuri.php',
+                    'better-wp-security/better-wp-security.php',
+                    'all-in-one-wp-security-and-firewall/wp-security.php',
+                ]
+            );
+            $this->assertSame(
+                [ 'Cloudflare', 'Wordfence', 'Sucuri', 'Solid Security', 'All In One WP Security' ],
+                Settings_Page::detect_active_firewalls()
+            );
+
+            unset( $_SERVER['HTTP_CF_CONNECTING_IP'], $_SERVER['HTTP_X_SUCURI_ID'] );
+            update_option( 'active_plugins', [ 'ithemes-security-pro/ithemes-security-pro.php' ] );
+            $this->assertSame( [ 'Solid Security' ], Settings_Page::detect_active_firewalls() );
+
+            if ( is_multisite() ) {
+                update_option( 'active_plugins', [] );
+                update_site_option( 'active_sitewide_plugins', [ 'wordfence/wordfence.php' => time() ] );
+                $this->assertSame( [ 'Wordfence' ], Settings_Page::detect_active_firewalls() );
+            }
+        } finally {
+            update_option( 'active_plugins', $previous_plugins );
+            if ( is_multisite() && null !== $previous_sitewide ) {
+                update_site_option( 'active_sitewide_plugins', $previous_sitewide );
+            }
+            foreach ( $previous_server as $key => $value ) {
+                if ( null === $value ) {
+                    unset( $_SERVER[ $key ] );
+                } else {
+                    $_SERVER[ $key ] = $value;
+                }
+            }
+        }
+    }
+
+    public function test_render_settings_page_auto_expands_firewall_banner_when_cloudflare_header_detected(): void {
+        wp_set_current_user( 1 );
+        delete_option( 'gecx_agent_name' );
+        delete_option( Admin::AUTH_COMPLETE_OPTION );
+        $previous_cf_ray        = $_SERVER['HTTP_CF_RAY'] ?? null;
+        $_SERVER['HTTP_CF_RAY'] = '91a2b3c4d5e6f7a8-SJC';
+
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        ob_start();
+        try {
+            $admin->settings_page->render_settings_page();
+        } finally {
+            $html = (string) ob_get_clean();
+            if ( null === $previous_cf_ray ) {
+                unset( $_SERVER['HTTP_CF_RAY'] );
+            } else {
+                $_SERVER['HTTP_CF_RAY'] = $previous_cf_ray;
+            }
+        }
+
+        $decoded = html_entity_decode( $html, ENT_QUOTES, 'UTF-8' );
+        $this->assertMatchesRegularExpression( '/<details\s+id="gecx-firewall-banner"\s+class="notice notice-warning inline gecx-firewall-banner"\s+open>/', $html );
+        $this->assertStringContainsString( 'Cloudflare detected on this store. Allowlist Google below before clicking Authorize Store so bot protection does not block the connection.', $decoded );
+    }
+
+    public function test_render_settings_page_auto_expands_firewall_banner_when_security_plugins_active(): void {
+        wp_set_current_user( 1 );
+        delete_option( 'gecx_agent_name' );
+        delete_option( Admin::AUTH_COMPLETE_OPTION );
+        $previous_plugins = get_option( 'active_plugins', [] );
+        update_option( 'active_plugins', [ 'wordfence/wordfence.php', 'sucuri-scanner/sucuri.php' ] );
+
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        ob_start();
+        try {
+            $this->assertSame( [ 'Wordfence', 'Sucuri' ], Settings_Page::detect_active_firewalls() );
+            $admin->settings_page->render_settings_page();
+        } finally {
+            $html = (string) ob_get_clean();
+            update_option( 'active_plugins', $previous_plugins );
+        }
+
+        $decoded = html_entity_decode( $html, ENT_QUOTES, 'UTF-8' );
+        $this->assertMatchesRegularExpression( '/<details\s+id="gecx-firewall-banner"\s+class="notice notice-warning inline gecx-firewall-banner"\s+open>/', $html );
+        $this->assertStringContainsString( 'Wordfence and Sucuri detected on this store. Allowlist Google below before clicking Authorize Store so bot protection does not block the connection.', $decoded );
+    }
+
+    public function test_render_settings_page_renders_rest_self_check_warning_on_step1_when_rest_ready(): void {
+        wp_set_current_user( 1 );
+        delete_option( 'gecx_agent_name' );
+        delete_option( Admin::AUTH_COMPLETE_OPTION );
+        $previous_permalinks = get_option( 'permalink_structure', '' );
+
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+
+        try {
+            // 1. Step 1 with pretty permalinks: hidden REST self-check warning container sits above the firewall banner.
+            update_option( 'permalink_structure', '/%postname%/' );
+            ob_start();
+            $admin->settings_page->render_settings_page();
+            $step1_html = (string) ob_get_clean();
+
+            $this->assertStringContainsString( 'id="gecx-rest-self-check-warning"', $step1_html );
+            $this->assertStringContainsString( 'class="notice notice-error inline gecx-rest-self-check-warning"', $step1_html );
+            $this->assertStringContainsString( 'role="alert"', $step1_html );
+            $this->assertMatchesRegularExpression( '/<div\s+id="gecx-rest-self-check-warning"[^>]*\bhidden\b/', $step1_html );
+            $this->assertLessThan(
+                strpos( $step1_html, 'id="gecx-firewall-banner"' ),
+                strpos( $step1_html, 'id="gecx-rest-self-check-warning"' )
+            );
+
+            // 2. Step 1 with plain permalinks: omitted because the Permalinks error banner is already shown.
+            update_option( 'permalink_structure', '' );
+            ob_start();
+            $admin->settings_page->render_settings_page();
+            $plain_html = (string) ob_get_clean();
+
+            $this->assertStringNotContainsString( 'id="gecx-rest-self-check-warning"', $plain_html );
+
+            // 3. Step 2 (authorized, unlinked): omitted once Step 1 is complete.
+            update_option( 'permalink_structure', '/%postname%/' );
+            update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
+            update_option( 'gecx_sync_last_attempt', time() . ':' . GECX_VERSION );
+
+            ob_start();
+            $admin->settings_page->render_settings_page();
+            $step2_html = (string) ob_get_clean();
+
+            $this->assertStringNotContainsString( 'id="gecx-rest-self-check-warning"', $step2_html );
+
+            // 4. Connected store: omitted.
+            update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
+
+            ob_start();
+            $admin->settings_page->render_settings_page();
+            $connected_html = (string) ob_get_clean();
+
+            $this->assertStringNotContainsString( 'id="gecx-rest-self-check-warning"', $connected_html );
+        } finally {
+            update_option( 'permalink_structure', $previous_permalinks );
+        }
+    }
+
+    public function test_enqueue_admin_assets_adds_rest_self_check_warning_styles(): void {
+        wp_styles()->remove( 'gecx-admin-css' );
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        $admin->settings_page->add_settings_page();
+        $admin->settings_page->enqueue_admin_assets( 'marketing_page_gemini-enterprise-for-cx' );
+
+        $inline_css = implode( "\n", (array) wp_styles()->get_data( 'gecx-admin-css', 'after' ) );
+        $this->assertStringContainsString( '.gecx-rest-self-check-warning { margin: 20px 0 0; }', $inline_css );
+        $this->assertStringContainsString( '.gecx-rest-self-check-warning[hidden] { display: none; }', $inline_css );
     }
 }
