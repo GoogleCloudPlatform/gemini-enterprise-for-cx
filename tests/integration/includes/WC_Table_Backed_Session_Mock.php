@@ -71,10 +71,10 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 	 */
 	public function get_session_cookie() {
 		foreach ( $_COOKIE as $name => $value ) {
-			if ( 0 !== strpos( (string) $name, 'wp_woocommerce_session_' ) ) {
+			if ( 0 !== strpos( (string) $name, 'wp_woocommerce_session_' ) || ! is_string( $value ) ) {
 				continue;
 			}
-			$parts = explode( '||', (string) $value );
+			$parts = explode( '||', $value );
 			if ( 4 !== count( $parts ) || '' === $parts[0] || '' === $parts[3] || 'forged' === $parts[3] ) {
 				return false;
 			}

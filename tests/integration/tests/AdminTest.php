@@ -139,7 +139,7 @@ class AdminTest extends RestTestCase {
 
         $get_response = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/wp/v2/settings' ) );
         $this->assertSame( 200, $get_response->get_status() );
-        $this->assertSame( 0, $get_response->get_data()['gecx_price_history_link_enabled'] );
+        $this->assertSame( 0, $this->rest_data( $get_response )['gecx_price_history_link_enabled'] );
 
         $request = new WP_REST_Request( 'POST', '/wp/v2/settings' );
         $request->set_body_params( [ 'gecx_price_history_link_enabled' => 1 ] );
@@ -183,10 +183,11 @@ class AdminTest extends RestTestCase {
         $this->assertCount( 1, $this->http_requests );
         $request = $this->http_requests[0];
         $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/unlink-agent', $request['url'] );
-        $body = json_decode( (string) $request['args']['body'], true );
+        $body    = $this->request_json_body( $request );
+        $headers = $this->request_headers( $request );
         $this->assertEquals( 'projects/123/locations/global/agents/agent-1', $body['agent_id'] );
         $this->assertArrayNotHasKey( 'admin_jwt', $body );
-        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', (string) ( $request['args']['headers']['Authorization'] ?? '' ) );
+        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', $headers['Authorization'] ?? '' );
 
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
         $this->assertFalse( get_option( 'gecx_token_broker_name' ) );
@@ -590,7 +591,7 @@ class AdminTest extends RestTestCase {
         include dirname( __DIR__, 3 ) . '/uninstall.php';
 
         $this->assertCount( 1, $this->http_requests );
-        $headers = $this->http_requests[0]['args']['headers'];
+        $headers = $this->request_headers( $this->http_requests[0] );
         $this->assertArrayHasKey( 'Authorization', $headers );
         $this->assertStringContainsString( 'Bearer ', $headers['Authorization'] );
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
@@ -813,7 +814,7 @@ class AdminTest extends RestTestCase {
         $this->assertStringNotContainsString( 'id="gecx-authorize-btn"', $html );
 
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
-        $this->assertSame( 0, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 0, $this->int_option( 'gecx_agent_enabled' ) );
     }
 
     public function test_unlink_proceeds_locally_when_console_url_refused(): void {
@@ -827,8 +828,8 @@ class AdminTest extends RestTestCase {
         $this->assertSame( 200, $response->get_status() );
         $this->assertCount( 0, $this->http_requests );
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
-        $this->assertSame( 0, (int) get_option( 'gecx_agent_enabled' ) );
-        $this->assertSame( 1, (int) get_option( Admin::MERCHANT_UNLINKED_OPTION ) );
+        $this->assertSame( 0, $this->int_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 1, $this->int_option( Admin::MERCHANT_UNLINKED_OPTION ) );
     }
 
     public function test_failed_remote_unlink_changes_nothing(): void {
@@ -1088,10 +1089,9 @@ class AdminTest extends RestTestCase {
                 admin_url( 'admin.php?page=gemini-enterprise-for-cx' ),
                 $this->last_redirect
             );
-            $this->assertStringContainsString(
-                '/wp-json',
-                (string) get_transient( 'gecx_admin_notice_error' )
-            );
+            $notice = get_transient( 'gecx_admin_notice_error' );
+            $this->assertIsString( $notice );
+            $this->assertStringContainsString( '/wp-json', $notice );
         } finally {
             update_option( 'permalink_structure', '/%postname%/' );
         }
@@ -1181,9 +1181,11 @@ class AdminTest extends RestTestCase {
 
         $this->assertNotSame( '', $url );
 
-        $states = (array) get_option( 'gecx_pending_oauth_states', [] );
+        $states = get_option( 'gecx_pending_oauth_states', [] );
+        $this->assertIsArray( $states );
         $this->assertCount( 1, $states );
-        $expiry = (int) reset( $states );
+        $expiry = reset( $states );
+        $this->assertIsInt( $expiry );
         $this->assertGreaterThanOrEqual( $before + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
         $this->assertLessThanOrEqual( $after + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
     }
