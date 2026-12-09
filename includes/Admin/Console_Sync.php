@@ -471,7 +471,7 @@ class Console_Sync {
 
         $auth_complete = (bool) get_option( Admin::AUTH_COMPLETE_OPTION, false );
         if ( ! $auth_complete && $this->has_existing_state( $current_agent ) ) {
-            update_option( Admin::AUTH_COMPLETE_OPTION, 1, 'no' );
+            update_option( Admin::AUTH_COMPLETE_OPTION, 1, false );
             $auth_complete = true;
         }
 

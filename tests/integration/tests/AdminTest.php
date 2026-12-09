@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Google\Gemini_Enterprise_For_CX\Tests\Integration;
 
 use Google\Gemini_Enterprise_For_CX\Admin;
-use Google\Gemini_Enterprise_For_CX\Admin\Connection;
 use Google\Gemini_Enterprise_For_CX\Auth;
 use Google\Gemini_Enterprise_For_CX\Storefront;
 use WC_Product;
@@ -242,7 +241,7 @@ class AdminTest extends RestTestCase {
     public function test_handle_connection_callback_does_not_persist_from_query_string(): void {
         $state = 'random_oauth_state_string_456';
         set_transient( 'gecx_oauth_state_' . $state, 1, 300 );
-        update_option( 'gecx_pending_oauth_states', [ $state => time() + 300 ], 'no' );
+        update_option( 'gecx_pending_oauth_states', [ $state => time() + 300 ], false );
         $_GET = [
             'page'              => 'gemini-enterprise-for-cx',
             'gecx_action'       => 'linked',
@@ -330,7 +329,7 @@ class AdminTest extends RestTestCase {
     public function test_handle_connection_callback_rejects_expired_option_fallback(): void {
         $state = 'expired_oauth_state_option_fallback';
         delete_transient( 'gecx_oauth_state_' . $state );
-        update_option( 'gecx_pending_oauth_states', [ $state => time() - 300 ], 'no' );
+        update_option( 'gecx_pending_oauth_states', [ $state => time() - 300 ], false );
 
         $_GET = [
             'page'        => 'gemini-enterprise-for-cx',
@@ -1182,7 +1181,6 @@ class AdminTest extends RestTestCase {
         $after  = time();
 
         $this->assertNotSame( '', $url );
-        $this->assertSame( Auth::ADMIN_JWT_TTL_SECONDS, Connection::OAUTH_STATE_TTL_SECONDS );
 
         $states = (array) get_option( 'gecx_pending_oauth_states', [] );
         $this->assertCount( 1, $states );

@@ -110,8 +110,8 @@ class Connection {
                 return is_numeric( $exp ) && (int) $exp > $now;
             }
         );
-        update_option( 'gecx_pending_oauth_states', $states, 'no' );
-        update_option( Admin::AUTH_COMPLETE_OPTION, 1, 'no' );
+        update_option( 'gecx_pending_oauth_states', $states, false );
+        update_option( Admin::AUTH_COMPLETE_OPTION, 1, false );
         // The merchant just completed the connect flow, so reconciling with
         // Google is what they asked for.
         delete_option( Admin::MERCHANT_UNLINKED_OPTION );
@@ -161,7 +161,7 @@ class Connection {
             }
         );
         $states[ $oauth_state ] = $now + self::OAUTH_STATE_TTL_SECONDS;
-        update_option( 'gecx_pending_oauth_states', $states, 'no' );
+        update_option( 'gecx_pending_oauth_states', $states, false );
 
         $return_url = add_query_arg(
             [

@@ -46,7 +46,7 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 	}
 
 	public function get_session_data_for_test(): array {
-		return is_array( $this->_data ) ? $this->_data : [];
+		return $this->_data;
 	}
 
 	public function get_session_expiration_for_test(): int {

@@ -26,13 +26,12 @@ use WP_REST_Response;
 class WebhookLifecycleTest extends RestTestCase {
 
     private REST_API $rest_api;
-    private Admin $admin;
 
     public function set_up(): void {
         parent::set_up();
         wp_set_current_user( 1 );
         $this->rest_api = new REST_API();
-        $this->admin    = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
     }
 
     private function create_gecx_webhook( string $status = 'active', string $secret = 'wh_secret_abc' ): int {
@@ -398,7 +397,6 @@ class WebhookLifecycleTest extends RestTestCase {
         delete_option( 'gecx_webhook_id' );
         delete_option( 'gecx_agent_name' );
         delete_option( 'gecx_auth_complete' );
-        $this->http_requests = [];
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -414,7 +412,6 @@ class WebhookLifecycleTest extends RestTestCase {
         Auth::get_or_generate_keypair();
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_console_base_url', 'https://attacker.example' );
-        $this->http_requests = [];
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -522,7 +519,6 @@ class WebhookLifecycleTest extends RestTestCase {
         delete_option( 'gecx_agent_name' );
         delete_option( 'gecx_auth_complete' );
         delete_option( 'gecx_keypair' );
-        $this->http_requests = [];
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -545,7 +541,6 @@ class WebhookLifecycleTest extends RestTestCase {
                 'private_key' => [ 'iv' => 'bad', 'tag' => 'bad', 'ciphertext' => 'unreadable' ],
             ]
         );
-        $this->http_requests = [];
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );

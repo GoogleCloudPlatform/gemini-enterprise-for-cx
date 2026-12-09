@@ -1066,14 +1066,14 @@ class SyncStateTest extends RestTestCase {
         $admin->console_sync->maybe_sync_on_version_change();
 
         // No HTTP request is made synchronously during admin_init when cron is deferred.
-        $this->assertCount( 0, $this->http_requests );
+        $this->assertCount( 0, $this->get_http_requests() );
         $has_scheduled = ( function_exists( 'as_has_scheduled_action' ) && false !== as_has_scheduled_action( Admin::VERSION_SYNC_CRON_HOOK, [], 'gecx' ) )
             || (bool) wp_next_scheduled( Admin::VERSION_SYNC_CRON_HOOK );
         $this->assertTrue( $has_scheduled );
 
         // Executing the scheduled cron callback performs the SyncState call and updates the stored version.
         $admin->console_sync->run_scheduled_version_sync( 1 );
-        $this->assertCount( 1, $this->http_requests );
+        $this->assertCount( 1, $this->get_http_requests() );
         $this->assertSame( GECX_VERSION, get_option( Admin::PLUGIN_VERSION_OPTION ) );
     }
 

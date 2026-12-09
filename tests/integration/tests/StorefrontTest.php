@@ -1961,7 +1961,7 @@ JS;
     /**
      * Creates a purchasable simple product and visits its page.
      *
-     * @param array $post_args Extra post fields, such as post_password.
+     * @param array{post_password?: string} $post_args Extra post fields, such as post_password.
      * @return int Product ID.
      */
     private function go_to_purchasable_product( array $post_args = [] ): int {
@@ -1971,7 +1971,7 @@ JS;
         $product->set_status( 'publish' );
         $product_id = $product->save();
         if ( [] !== $post_args ) {
-            wp_update_post( array_merge( [ 'ID' => $product_id ], $post_args ) );
+            wp_update_post( array_merge( $post_args, [ 'ID' => $product_id ] ) );
         }
         $this->go_to( get_permalink( $product_id ) );
         return $product_id;

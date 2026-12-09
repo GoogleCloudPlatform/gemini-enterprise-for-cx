@@ -126,7 +126,7 @@ class Review_Prompt {
      * the same for HPOS and legacy order storage because no order is read.
      */
     public static function record_attributed_order(): void {
-        add_option( self::FIRST_ATTRIBUTED_ORDER_OPTION, time(), '', 'no' );
+        add_option( self::FIRST_ATTRIBUTED_ORDER_OPTION, time(), '', false );
     }
 
     /**
@@ -143,12 +143,12 @@ class Review_Prompt {
      */
     public static function record_linked( string $previous_agent, string $new_agent ): void {
         if ( 0 === (int) get_option( self::LINKED_AT_OPTION, 0 ) ) {
-            add_option( self::LINKED_AT_OPTION, time(), '', 'no' );
+            add_option( self::LINKED_AT_OPTION, time(), '', false );
             return;
         }
 
         if ( '' !== $previous_agent && $previous_agent !== $new_agent ) {
-            update_option( self::LINKED_AT_OPTION, time(), 'no' );
+            update_option( self::LINKED_AT_OPTION, time(), false );
         }
     }
 
@@ -159,7 +159,7 @@ class Review_Prompt {
      * store waits the full delay from the upgrade.
      */
     public static function ensure_linked_at(): void {
-        add_option( self::LINKED_AT_OPTION, time(), '', 'no' );
+        add_option( self::LINKED_AT_OPTION, time(), '', false );
     }
 
     /**

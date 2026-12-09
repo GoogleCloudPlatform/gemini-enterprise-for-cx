@@ -349,7 +349,6 @@ class Settings_Page {
             Review_Prompt::ensure_linked_at();
         }
 
-        $token_broker          = (string) get_option( 'gecx_token_broker_name', '' );
         $embed_enabled         = (bool) get_option( 'gecx_agent_enabled', 0 );
         $pdp_prompts_enabled   = (bool) get_option( 'gecx_pdp_prompts_enabled', 1 );
         $price_history_enabled = (bool) get_option( 'gecx_price_history_link_enabled', 0 );
@@ -743,9 +742,7 @@ class Settings_Page {
                                     <?php if ( ! empty( $nav_menus ) ) : ?>
                                         <optgroup label="<?php esc_attr_e( 'Menus (including page builder menus)', 'gemini-enterprise-for-cx' ); ?>">
                                             <?php foreach ( $nav_menus as $nav_menu ) : ?>
-                                                <?php if ( is_object( $nav_menu ) && isset( $nav_menu->term_id, $nav_menu->name ) ) : ?>
-                                                    <option value="<?php echo esc_attr( 'menu:' . $nav_menu->term_id ); ?>" <?php selected( $nav_menu_target, 'menu:' . $nav_menu->term_id ); ?>><?php echo esc_html( $nav_menu->name ); ?></option>
-                                                <?php endif; ?>
+                                                <option value="<?php echo esc_attr( 'menu:' . $nav_menu->term_id ); ?>" <?php selected( $nav_menu_target, 'menu:' . $nav_menu->term_id ); ?>><?php echo esc_html( $nav_menu->name ); ?></option>
                                             <?php endforeach; ?>
                                         </optgroup>
                                     <?php endif; ?>

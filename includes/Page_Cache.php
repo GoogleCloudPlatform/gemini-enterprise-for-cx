@@ -134,17 +134,13 @@ class Page_Cache {
             pantheon_wp_clear_edge_all();
         }
         // FlyingPress.
-        if ( class_exists( '\FlyingPress\Purge' ) && method_exists( '\FlyingPress\Purge', 'purge_pages' ) ) {
+        if ( class_exists( '\FlyingPress\Purge' ) ) {
             \FlyingPress\Purge::purge_pages();
         }
         // WP Engine.
         if ( class_exists( '\WpeCommon' ) ) {
-            if ( method_exists( '\WpeCommon', 'purge_memcached' ) ) {
-                \WpeCommon::purge_memcached();
-            }
-            if ( method_exists( '\WpeCommon', 'purge_varnish_cache' ) ) {
-                \WpeCommon::purge_varnish_cache();
-            }
+            \WpeCommon::purge_memcached();
+            \WpeCommon::purge_varnish_cache();
         }
         // Kinsta MU plugin.
         if ( isset( $GLOBALS['kinsta_cache'] ) && is_object( $GLOBALS['kinsta_cache'] ) && isset( $GLOBALS['kinsta_cache']->kinsta_cache_purge ) && is_object( $GLOBALS['kinsta_cache']->kinsta_cache_purge ) && method_exists( $GLOBALS['kinsta_cache']->kinsta_cache_purge, 'purge_complete_caches' ) ) {

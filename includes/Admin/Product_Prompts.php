@@ -106,7 +106,7 @@ class Product_Prompts {
             } else {
                 $product->delete_meta_data( '_gecx_suggested_prompts_override' );
             }
-            if ( ! is_object( $product_or_id ) && method_exists( $product, 'save' ) ) {
+            if ( ! is_object( $product_or_id ) ) {
                 $product->save();
             }
             return;
