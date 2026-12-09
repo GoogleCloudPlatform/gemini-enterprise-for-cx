@@ -38,7 +38,7 @@ class StorefrontTest extends TestCase {
 
         ob_start();
         $storefront->inject_chat_widget();
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $this->assertStringContainsString( '<gecx-woocommerce-chat-widget', $html );
         $this->assertStringNotContainsString( 'customer-jwt=', $html );
@@ -54,7 +54,7 @@ class StorefrontTest extends TestCase {
 
         ob_start();
         $storefront->inject_chat_widget();
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $this->assertStringContainsString( '<gecx-woocommerce-chat-widget', $html );
         $this->assertStringNotContainsString( 'customer-jwt=', $html );
@@ -228,7 +228,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_injection_on_product_page(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
@@ -237,7 +237,7 @@ class StorefrontTest extends TestCase {
 
         ob_start();
         $storefront->inject_suggested_prompts();
-        $html = ob_get_clean();
+        $html = (string) ob_get_clean();
 
         $this->assertStringContainsString( '<gecx-suggested-prompts', $html );
         $this->assertStringContainsString( 'chat-widget-selector="gecx-woocommerce-chat-widget"', $html );
@@ -245,7 +245,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_block_injection(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
@@ -261,7 +261,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_duplicate_prevention(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
@@ -270,7 +270,7 @@ class StorefrontTest extends TestCase {
 
         ob_start();
         $storefront->inject_suggested_prompts();
-        $first_html = ob_get_clean();
+        $first_html = (string) ob_get_clean();
         $this->assertStringContainsString( '<gecx-suggested-prompts', $first_html );
 
         // Subsequent injection should be skipped
@@ -338,7 +338,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_shortcode_marks_injected_and_prevents_auto_injection(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
@@ -362,7 +362,7 @@ class StorefrontTest extends TestCase {
     public function test_suggested_prompts_with_post_meta_override(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', "Is it waterproof?\nWhat sizes are available?" );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
@@ -375,7 +375,7 @@ class StorefrontTest extends TestCase {
     public function test_suggested_prompts_resolves_queried_object_id_outside_loop(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'Custom question outside loop?' );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         global $post;
         $post = null;
 
@@ -390,7 +390,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_block_injection_ignores_empty_content(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
@@ -409,7 +409,7 @@ class StorefrontTest extends TestCase {
 
     public function test_suggested_prompts_shortcode_works_when_auto_inject_disabled(): void {
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
         update_option( 'gecx_pdp_prompts_enabled', 0 ); // Auto-injection disabled
@@ -657,7 +657,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'bottom_center' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_bottom = ob_get_clean();
+        $html_bottom = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--bottom-center"', $html_bottom );
         $this->assertStringContainsString( 'position: fixed; bottom: calc(24px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);', $html_bottom );
@@ -666,7 +666,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'bottom_right' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_bottom_right = ob_get_clean();
+        $html_bottom_right = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--bottom-right"', $html_bottom_right );
         $this->assertStringContainsString( 'position: fixed; bottom: calc(20px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); right: 20px; z-index: 999999;', $html_bottom_right );
@@ -675,7 +675,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'center_right' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_right = ob_get_clean();
+        $html_right = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--center-right"', $html_right );
         $this->assertStringContainsString( 'position: fixed; top: 50%; right: 0; transform: translateY(-50%);', $html_right );
@@ -684,7 +684,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'center_left' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_center_left = ob_get_clean();
+        $html_center_left = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--center-left"', $html_center_left );
         $this->assertStringContainsString( 'position: fixed; top: 50%; left: 0; transform: translateY(-50%);', $html_center_left );
@@ -693,7 +693,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'bottom_left' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_bottom_left = ob_get_clean();
+        $html_bottom_left = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--bottom-left"', $html_bottom_left );
         $this->assertStringContainsString( 'position: fixed; bottom: calc(20px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); left: 20px; z-index: 999999;', $html_bottom_left );
@@ -702,7 +702,7 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'unknown_invalid_position' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_unknown = ob_get_clean();
+        $html_unknown = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'class="gecx-floating-button-container gecx-floating-button-container--bottom-center"', $html_unknown );
         $this->assertStringContainsString( 'position: fixed; bottom: calc(24px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);', $html_unknown );
@@ -714,25 +714,25 @@ class StorefrontTest extends TestCase {
         update_option( 'gecx_floating_position', 'bottom_right' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_rtl_bottom_right = ob_get_clean();
+        $html_rtl_bottom_right = (string) ob_get_clean();
         $this->assertStringContainsString( 'position: fixed; bottom: calc(20px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); left: 20px; z-index: 999999;', $html_rtl_bottom_right );
 
         update_option( 'gecx_floating_position', 'bottom_left' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_rtl_bottom_left = ob_get_clean();
+        $html_rtl_bottom_left = (string) ob_get_clean();
         $this->assertStringContainsString( 'position: fixed; bottom: calc(20px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px)); right: 20px; z-index: 999999;', $html_rtl_bottom_left );
 
         update_option( 'gecx_floating_position', 'center_right' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_rtl_center_right = ob_get_clean();
+        $html_rtl_center_right = (string) ob_get_clean();
         $this->assertStringContainsString( 'position: fixed; top: 50%; left: 0; transform: translateY(-50%); z-index: 999999;', $html_rtl_center_right );
 
         update_option( 'gecx_floating_position', 'center_left' );
         ob_start();
         $storefront->inject_chat_widget();
-        $html_rtl_center_left = ob_get_clean();
+        $html_rtl_center_left = (string) ob_get_clean();
         $this->assertStringContainsString( 'position: fixed; top: 50%; right: 0; transform: translateY(-50%); z-index: 999999;', $html_rtl_center_left );
 
         $wp_locale->text_direction = 'ltr';
@@ -1645,6 +1645,7 @@ JS;
     public function test_nav_menu_target_menu_reaches_page_builder_menus_without_a_location(): void {
         $storefront = $this->activate_widget();
         $menu_id    = wp_create_nav_menu( 'shop-header' );
+        $this->assertIsInt( $menu_id );
         update_option( 'gecx_nav_menu_target', 'menu:' . $menu_id );
 
         // Elementor's Nav Menu widget passes the menu slug and no location.
@@ -1655,6 +1656,7 @@ JS;
     public function test_nav_menu_target_menu_matches_the_menu_assigned_to_a_location(): void {
         $storefront = $this->activate_widget();
         $menu_id    = wp_create_nav_menu( 'primary-nav' );
+        $this->assertIsInt( $menu_id );
         set_theme_mod( 'nav_menu_locations', [ 'primary' => $menu_id ] );
         update_option( 'gecx_nav_menu_target', 'menu:' . $menu_id );
 
@@ -1822,6 +1824,7 @@ JS;
         $this->assertSame( [ 'id' => 'other' ], $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'other' ] ) );
 
         $exclusions = $storefront->add_wp_rocket_delay_exclusions( [ 'jquery' ] );
+        $this->assertIsArray( $exclusions );
         $this->assertContains( 'gecxStorefrontConfig', $exclusions );
         $this->assertContains( 'www.gstatic.com/gecx/chat-widget/woocommerce-chat-widget.js', $exclusions );
         $this->assertSame( 'jquery', $exclusions[0] );
@@ -1849,7 +1852,7 @@ JS;
         // product's overrides.
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'Is it grain free?' );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
 
         $config = $this->localized_storefront_config();
 
@@ -1865,7 +1868,7 @@ JS;
         update_option( 'gecx_button_label', 'Ask "Woo"' );
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'What does "grain free" mean?' );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
 
         $markup = $this->localized_storefront_config()['markup'];
 
@@ -1879,7 +1882,7 @@ JS;
             'post_password' => 'secret_pass',
         ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'Is the private-sale blend grain free?' );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         update_option( 'gecx_pdp_prompts_enabled', 1 );
 
         $config = $this->localized_storefront_config();
@@ -1908,11 +1911,11 @@ JS;
 
     public function test_pages_embedding_a_product_count_as_product_pages(): void {
         $post_1 = self::factory()->post->create( [ 'post_content' => 'Intro [product_page id="12"]' ] );
-        $this->go_to( get_permalink( $post_1 ) );
+        $this->go_to( (string) get_permalink( $post_1 ) );
         $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
 
         $post_2 = self::factory()->post->create( [ 'post_content' => '<!-- wp:woocommerce/single-product {"productId":12} /-->' ] );
-        $this->go_to( get_permalink( $post_2 ) );
+        $this->go_to( (string) get_permalink( $post_2 ) );
         $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
     }
 
@@ -1926,7 +1929,7 @@ JS;
     public function test_classic_prompts_hook_is_skipped_on_block_themes(): void {
         $storefront = $this->activate_widget();
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         $this->set_block_theme( true );
 
         ob_start();
@@ -1973,7 +1976,7 @@ JS;
         if ( [] !== $post_args ) {
             wp_update_post( array_merge( $post_args, [ 'ID' => $product_id ] ) );
         }
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         return $product_id;
     }
 
@@ -2004,9 +2007,9 @@ JS;
             foreach ( $wp_hook->callbacks as $priority => $callbacks ) {
                 foreach ( $callbacks as $callback ) {
                     $function = $callback['function'];
-                    if ( is_array( $function ) && $function[0] instanceof Storefront && $function[0] !== $storefront
+                    if ( is_array( $function ) && isset( $function[0], $function[1] ) && $function[0] instanceof Storefront && $function[0] !== $storefront && is_string( $function[1] )
                         && in_array( $function[1], [ 'inject_after_single_price_template', 'inject_price_history_link', 'inject_block_price_history_link', 'register_price_history_link_hook' ], true ) ) {
-                        remove_action( $hook, $function, $priority );
+                        remove_action( $hook, [ $function[0], $function[1] ], $priority );
                     }
                 }
             }
@@ -2024,7 +2027,7 @@ JS;
         $product->set_name( 'Price history product' );
         $product->set_status( 'publish' );
         $product_id = $product->save();
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
         $GLOBALS['post'] = get_post( $product_id );
         setup_postdata( $GLOBALS['post'] );
         return $product_id;
@@ -2236,7 +2239,7 @@ JS;
     public function test_price_history_link_is_not_rendered_off_product_pages(): void {
         $storefront = $this->activate_price_history_widget();
         $page_id    = self::factory()->post->create( [ 'post_type' => 'page' ] );
-        $this->go_to( get_permalink( $page_id ) );
+        $this->go_to( (string) get_permalink( $page_id ) );
 
         $this->assertSame( '', $this->render_classic_price_history_link( $storefront ) );
         $this->assertSame( self::PRICE_BLOCK_HTML, $storefront->inject_block_price_history_link( self::PRICE_BLOCK_HTML ) );
@@ -2253,7 +2256,7 @@ JS;
     public function test_price_history_link_is_not_rendered_for_products_that_cannot_be_bought(): void {
         $storefront = $this->activate_price_history_widget();
         $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
-        $this->go_to( get_permalink( $product_id ) );
+        $this->go_to( (string) get_permalink( $product_id ) );
 
         // No price, so WooCommerce reports it as not purchasable.
         $this->assertSame( '', $this->render_classic_price_history_link( $storefront ) );
@@ -2457,7 +2460,7 @@ JS;
 
         $storefront = $this->activate_price_history_widget();
         $page_id    = self::factory()->post->create( [ 'post_type' => 'page' ] );
-        $this->go_to( get_permalink( $page_id ) );
+        $this->go_to( (string) get_permalink( $page_id ) );
         $this->assertSame( '', $storefront->render_price_history_link_shortcode() );
     }
 }

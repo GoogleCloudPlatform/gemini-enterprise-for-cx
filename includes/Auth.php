@@ -345,7 +345,7 @@ class Auth {
      */
     public static function revoke_woocommerce_api_keys(): int {
         global $wpdb;
-        if ( ! isset( $wpdb ) || ! is_object( $wpdb ) ) {
+        if ( ! $wpdb instanceof \wpdb ) {
             return 0;
         }
 
@@ -714,7 +714,7 @@ class Auth {
                 self::log(
                     sprintf(
                         'Cart-Token refused: unrecognised issuer %s. Check the WooCommerce version against the accepted issuers.',
-                        wp_json_encode( $reported )
+                        (string) wp_json_encode( $reported )
                     ),
                     'warning'
                 );
@@ -754,7 +754,7 @@ class Auth {
      */
     private static function cart_token_refusal_reason( int $user_id ): ?array {
         $user = get_userdata( $user_id );
-        if ( ! $user ) {
+        if ( ! $user instanceof \WP_User ) {
             return [
                 'code'       => self::REFUSAL_CODE_USER_UNRESOLVED,
                 'capability' => null,

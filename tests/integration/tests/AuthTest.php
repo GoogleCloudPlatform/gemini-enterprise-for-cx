@@ -278,7 +278,7 @@ class AuthTest extends RestTestCase {
      */
     public function test_cart_token_user_is_dropped_when_request_is_not_store_api(): void {
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( 456 );
-        wp_set_current_user( $this->auth->authenticate_via_cart_token( 0 ) );
+        wp_set_current_user( (int) $this->auth->authenticate_via_cart_token( 0 ) );
         $this->assertSame( 456, get_current_user_id() );
 
         $request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
@@ -296,7 +296,7 @@ class AuthTest extends RestTestCase {
         foreach ( [ '/wc/store/v1/checkout', '/wc/store/v1/order/42', '' ] as $route ) {
             self::reset_cart_token_state();
             $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( 456 );
-            wp_set_current_user( $this->auth->authenticate_via_cart_token( 0 ) );
+            wp_set_current_user( (int) $this->auth->authenticate_via_cart_token( 0 ) );
             $this->assertSame( 456, get_current_user_id() );
 
             $request = new WP_REST_Request( 'GET', $route );
@@ -324,7 +324,7 @@ class AuthTest extends RestTestCase {
 
     public function test_cart_token_user_is_kept_when_request_is_store_api(): void {
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( 456 );
-        wp_set_current_user( $this->auth->authenticate_via_cart_token( 0 ) );
+        wp_set_current_user( (int) $this->auth->authenticate_via_cart_token( 0 ) );
 
         $request = new WP_REST_Request( 'GET', '/wc/store/v1/cart/add-item' );
         $this->auth->drop_cart_token_user_outside_store_api( $request );
@@ -615,6 +615,7 @@ class AuthTest extends RestTestCase {
     public function test_cart_token_never_resolves_to_privileged_user(): void {
         $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
+        $this->assertInstanceOf( WP_User::class, $admin );
 
         // Pins the capability: if roles stopped mapping to capabilities,
         // the assertions below would pass for the wrong reason.
@@ -628,6 +629,7 @@ class AuthTest extends RestTestCase {
     public function test_cart_token_never_resolves_to_shop_manager(): void {
         $manager_id = self::factory()->user->create( [ 'role' => 'shop_manager' ] );
         $manager    = get_userdata( $manager_id );
+        $this->assertInstanceOf( WP_User::class, $manager );
 
         $this->assertTrue( user_can( $manager, 'manage_woocommerce' ) );
 
@@ -794,6 +796,7 @@ class AuthTest extends RestTestCase {
     public function test_generate_and_verify_customer_jwt_success(): void {
         $user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         $user    = get_userdata( $user_id );
+        $this->assertInstanceOf( WP_User::class, $user );
         wp_set_current_user( $user_id );
 
         $jwt = Auth::generate_customer_jwt();
@@ -815,6 +818,7 @@ class AuthTest extends RestTestCase {
     public function test_generate_customer_jwt_never_claims_admin_for_administrator(): void {
         $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
+        $this->assertInstanceOf( WP_User::class, $admin );
         wp_set_current_user( $admin_id );
 
         $jwt = Auth::generate_customer_jwt();
@@ -835,6 +839,7 @@ class AuthTest extends RestTestCase {
     public function test_generate_admin_jwt_success(): void {
         $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
+        $this->assertInstanceOf( WP_User::class, $admin );
         wp_set_current_user( $admin_id );
 
         $jwt = Auth::generate_admin_jwt();
@@ -986,6 +991,7 @@ class AuthTest extends RestTestCase {
     public function test_generate_customer_jwt_never_claims_admin_for_explicit_admin_id(): void {
         $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
+        $this->assertInstanceOf( WP_User::class, $admin );
 
         $jwt = Auth::generate_customer_jwt( $admin_id );
         $this->assertNotNull( $jwt );
@@ -1002,6 +1008,7 @@ class AuthTest extends RestTestCase {
     public function test_customer_jwt_payload_is_not_filterable(): void {
         $user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         $user    = get_userdata( $user_id );
+        $this->assertInstanceOf( WP_User::class, $user );
         wp_set_current_user( $user_id );
 
         add_filter(
@@ -1037,6 +1044,7 @@ class AuthTest extends RestTestCase {
     public function test_admin_jwt_payload_is_not_filterable(): void {
         $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
+        $this->assertInstanceOf( WP_User::class, $admin );
         wp_set_current_user( $admin_id );
 
         add_filter(
@@ -1629,6 +1637,7 @@ class AuthTest extends RestTestCase {
         $first_admin    = reset( $admins );
         $first_admin_id = (int) ( is_object( $first_admin ) ? $first_admin->ID : $first_admin );
         $first_user     = get_userdata( $first_admin_id );
+        $this->assertInstanceOf( WP_User::class, $first_user );
 
         if ( ! defined( 'WP_CLI' ) && ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             $this->assertNull( Auth::generate_existing_rs256_admin_jwt() );
