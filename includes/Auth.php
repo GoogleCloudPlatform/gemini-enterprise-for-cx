@@ -362,7 +362,7 @@ class Auth {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce exposes no API for deleting keys by description, and keys are not cached.
         $deleted = $wpdb->query(
-            $wpdb->prepare(
+            (string) $wpdb->prepare(
                 'DELETE FROM %i WHERE description LIKE %s AND permissions = %s',
                 $table,
                 $description_like,

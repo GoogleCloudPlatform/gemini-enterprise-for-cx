@@ -316,7 +316,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
             // while tracked transients were already evicted via delete_transient() above.
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $wpdb->query(
-                $wpdb->prepare(
+                (string) $wpdb->prepare(
                     'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s',
                     $gecx_options_table,
                     $gecx_esc_oauth,
