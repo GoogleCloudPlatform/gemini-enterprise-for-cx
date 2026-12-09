@@ -91,7 +91,7 @@ class Settings_Page {
      */
     public function enqueue_admin_assets( string $hook ): void {
         $is_settings_page = ( $hook === $this->settings_page_hook );
-        $show_notice = ! get_option( 'gecx_dismiss_activation_notice', false ) && empty( get_option( 'gecx_agent_name' ) );
+        $show_notice = ! (bool) get_option( 'gecx_dismiss_activation_notice', false ) && empty( get_option( 'gecx_agent_name' ) );
 
         // Only load if we are on the settings page or if the notice is visible.
         if ( ! $is_settings_page && ! $show_notice ) {
@@ -177,7 +177,7 @@ class Settings_Page {
      * which request arrives first.
      */
     public function redirect_on_activation(): void {
-        if ( ! get_option( 'gecx_do_activation_redirect', false ) ) {
+        if ( ! (bool) get_option( 'gecx_do_activation_redirect', false ) ) {
             return;
         }
 
@@ -355,8 +355,8 @@ class Settings_Page {
         $price_history_enabled = (bool) get_option( 'gecx_price_history_link_enabled', 0 );
         $button_placement      = (string) get_option( 'gecx_button_placement', 'nav_menu' );
         $nav_menu_target       = Storefront::sanitize_nav_menu_target( get_option( 'gecx_nav_menu_target', '' ) );
-        $nav_menu_locations    = (array) get_registered_nav_menus();
-        $nav_menus             = (array) wp_get_nav_menus();
+        $nav_menu_locations    = get_registered_nav_menus();
+        $nav_menus             = wp_get_nav_menus();
         $floating_position     = (string) get_option( 'gecx_floating_position', 'bottom_center' );
         $display_style         = (string) get_option( 'gecx_button_display_style', 'responsive' );
         $button_label          = (string) get_option( 'gecx_button_label', '' );
@@ -736,7 +736,7 @@ class Settings_Page {
                                     <?php if ( ! empty( $nav_menu_locations ) ) : ?>
                                         <optgroup label="<?php esc_attr_e( 'Theme menu locations', 'gemini-enterprise-for-cx' ); ?>">
                                             <?php foreach ( $nav_menu_locations as $location_slug => $location_label ) : ?>
-                                                <option value="<?php echo esc_attr( 'location:' . $location_slug ); ?>" <?php selected( $nav_menu_target, 'location:' . $location_slug ); ?>><?php echo esc_html( (string) $location_label ); ?></option>
+                                                <option value="<?php echo esc_attr( 'location:' . $location_slug ); ?>" <?php selected( $nav_menu_target, 'location:' . $location_slug ); ?>><?php echo esc_html( $location_label ); ?></option>
                                             <?php endforeach; ?>
                                         </optgroup>
                                     <?php endif; ?>
@@ -744,7 +744,7 @@ class Settings_Page {
                                         <optgroup label="<?php esc_attr_e( 'Menus (including page builder menus)', 'gemini-enterprise-for-cx' ); ?>">
                                             <?php foreach ( $nav_menus as $nav_menu ) : ?>
                                                 <?php if ( is_object( $nav_menu ) && isset( $nav_menu->term_id, $nav_menu->name ) ) : ?>
-                                                    <option value="<?php echo esc_attr( 'menu:' . (int) $nav_menu->term_id ); ?>" <?php selected( $nav_menu_target, 'menu:' . (int) $nav_menu->term_id ); ?>><?php echo esc_html( (string) $nav_menu->name ); ?></option>
+                                                    <option value="<?php echo esc_attr( 'menu:' . $nav_menu->term_id ); ?>" <?php selected( $nav_menu_target, 'menu:' . $nav_menu->term_id ); ?>><?php echo esc_html( $nav_menu->name ); ?></option>
                                                 <?php endif; ?>
                                             <?php endforeach; ?>
                                         </optgroup>
@@ -842,7 +842,7 @@ class Settings_Page {
         }
 
         $screen = get_current_screen();
-        return $screen && $screen->id === $this->settings_page_hook;
+        return null !== $screen && $screen->id === $this->settings_page_hook;
     }
 
     /**
@@ -866,7 +866,7 @@ class Settings_Page {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
-        if ( get_option( 'gecx_dismiss_activation_notice', false ) ) {
+        if ( (bool) get_option( 'gecx_dismiss_activation_notice', false ) ) {
             return;
         }
         if ( ! empty( get_option( 'gecx_agent_name' ) ) ) {
@@ -880,7 +880,7 @@ class Settings_Page {
         }
         if ( function_exists( 'get_current_screen' ) ) {
             $screen = get_current_screen();
-            if ( $screen && ! empty( $this->settings_page_hook ) && $screen->id === $this->settings_page_hook ) {
+            if ( null !== $screen && ! empty( $this->settings_page_hook ) && $screen->id === $this->settings_page_hook ) {
                 return;
             }
         }

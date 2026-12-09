@@ -149,7 +149,7 @@ class Cart_Binding {
 
         $session     = ( function_exists( 'WC' ) && null !== WC()->session && is_object( WC()->session ) ) ? WC()->session : null;
         $customer_id = ( null !== $session && method_exists( $session, 'get_customer_id' ) ) ? (string) $session->get_customer_id() : '';
-        $user_id     = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+        $user_id     = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
 
         if ( $clear_meta && $user_id > 0 && null !== $session && ( self::is_table_backed( $session ) || self::can_persist_external_session( $session ) ) && $customer_id === (string) $user_id ) {
             $user_key    = (string) $user_id;
@@ -354,7 +354,7 @@ class Cart_Binding {
         $raw_agent_token = trim( (string) $request->get_param( 'cart_token' ) );
         $agent_key       = self::get_guest_cart_key( $raw_agent_token );
 
-        $user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+        $user_id = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
         // Handle logged-in shoppers before WC()->initialize_session(),
         // avoiding an unnecessary WC_Session_Handler boot and any cookie
         // migration while merging the agent's guest cart directly into the
@@ -894,7 +894,7 @@ class Cart_Binding {
      * @return string
      */
     private static function get_user_merged_ledger_meta_key(): string {
-        $blog_id = function_exists( 'get_current_blog_id' ) ? (int) get_current_blog_id() : 1;
+        $blog_id = function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 1;
         return '_gecx_merged_' . $blog_id;
     }
 
@@ -1200,7 +1200,7 @@ class Cart_Binding {
             if ( $prev_agent <= 0 && $prev_applied <= 0 ) {
                 continue;
             }
-            $curr_qty = isset( $current_agent[ $track_id ] ) ? (float) $current_agent[ $track_id ]['quantity'] : 0.0;
+            $curr_qty = isset( $current_agent[ $track_id ] ) ? $current_agent[ $track_id ]['quantity'] : 0.0;
             if ( $curr_qty >= $prev_agent ) {
                 continue;
             }
@@ -1246,7 +1246,7 @@ class Cart_Binding {
         // Next apply unchanged entries and positive deltas (new lines and quantity increases),
         // recording only the quantity actually applied alongside the seen agent quantity.
         foreach ( $current_agent as $track_id => $item ) {
-            $curr_qty     = (float) $item['quantity'];
+            $curr_qty     = $item['quantity'];
             $prev_entry   = isset( $prev_synced[ $track_id ] ) && is_array( $prev_synced[ $track_id ] ) ? $prev_synced[ $track_id ] : null;
             $prev_applied = null !== $prev_entry && isset( $prev_entry['quantity'] ) ? max( 0.0, (float) $prev_entry['quantity'] ) : 0.0;
             $prev_agent   = null !== $prev_entry && isset( $prev_entry['agent_qty'] ) ? max( 0.0, (float) $prev_entry['agent_qty'] ) : $prev_applied;
@@ -1283,9 +1283,12 @@ class Cart_Binding {
                         ];
                         continue;
                     }
-                    $sold_individually = (bool) $product->is_sold_individually();
-                    if ( $product->managing_stock() && ! $product->backorders_allowed() && null !== $product->get_stock_quantity() ) {
-                        $stock_cap = (int) $product->get_stock_quantity();
+                    $sold_individually = $product->is_sold_individually();
+                    if ( $product->managing_stock() && ! $product->backorders_allowed() ) {
+                        $stock_qty = $product->get_stock_quantity();
+                        if ( null !== $stock_qty ) {
+                            $stock_cap = (float) $stock_qty;
+                        }
                     }
                 }
             }
@@ -1343,7 +1346,7 @@ class Cart_Binding {
                     ];
                     continue;
                 }
-                $add_qty = min( $add_qty, (float) $stock_cap );
+                $add_qty = min( $add_qty, $stock_cap );
             }
             $line['quantity'] = self::normalize_qty( $add_qty );
             self::strip_cached_line_totals( $line );
@@ -1477,16 +1480,16 @@ class Cart_Binding {
      * @param string   $target_key        Existing cart item key in `$merged`.
      * @param float    $incoming_qty      Quantity to add.
      * @param bool     $sold_individually Whether the product is sold individually.
-     * @param int|null $stock_cap         Maximum stock quantity, or null if uncapped.
+     * @param float|null $stock_cap         Maximum stock quantity, or null if uncapped.
      */
-    private static function combine_into_existing_cart_line( array &$merged, string $target_key, float $incoming_qty, bool $sold_individually, ?int $stock_cap ): void {
+    private static function combine_into_existing_cart_line( array &$merged, string $target_key, float $incoming_qty, bool $sold_individually, ?float $stock_cap ): void {
         $existing_qty = isset( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
         $combined_qty = $existing_qty + $incoming_qty;
         if ( $sold_individually ) {
             $combined_qty = max( $existing_qty, 1.0 );
         }
         if ( null !== $stock_cap ) {
-            $combined_qty = min( $combined_qty, max( $existing_qty, (float) $stock_cap ) );
+            $combined_qty = min( $combined_qty, max( $existing_qty, $stock_cap ) );
         }
         $merged[ $target_key ]['quantity'] = self::normalize_qty( $combined_qty );
         self::strip_cached_line_totals( $merged[ $target_key ] );
@@ -1562,7 +1565,7 @@ class Cart_Binding {
             return is_string( $cart_id ) ? $cart_id : '';
         }
         $id_parts = [ $product_id ];
-        if ( $variation_id && 0 !== $variation_id ) {
+        if ( 0 !== $variation_id ) {
             $id_parts[] = $variation_id;
         }
         if ( ! empty( $variation ) ) {
@@ -1781,7 +1784,7 @@ class Cart_Binding {
                 $this->_customer_id = $customer_id;
                 $this->_data        = $session_data;
                 $this->set_session_expiration();
-                return (int) $this->_session_expiration;
+                return $this->_session_expiration;
             },
             $session,
             \WC_Session_Handler::class
@@ -1802,6 +1805,6 @@ class Cart_Binding {
         if ( '' === $session_key || ! class_exists( '\Automattic\WooCommerce\StoreApi\Utilities\CartTokenUtils' ) ) {
             return '';
         }
-        return (string) \Automattic\WooCommerce\StoreApi\Utilities\CartTokenUtils::get_cart_token( $session_key );
+        return \Automattic\WooCommerce\StoreApi\Utilities\CartTokenUtils::get_cart_token( $session_key );
     }
 }

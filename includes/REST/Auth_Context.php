@@ -179,7 +179,7 @@ class Auth_Context {
             return false;
         }
         $wire_method = strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
-        return strtoupper( (string) $request->get_method() ) !== $wire_method;
+        return strtoupper( $request->get_method() ) !== $wire_method;
     }
 
     /**
@@ -368,7 +368,7 @@ class Auth_Context {
                 if ( is_multisite() ) {
                     $lookup_path   = '' !== $candidate_path ? $candidate_path . '/' : '/';
                     $resolved_site = get_site_by_path( $candidate['host'], $lookup_path );
-                    if ( ! is_object( $resolved_site ) || ! isset( $resolved_site->blog_id ) || (int) get_current_blog_id() !== (int) $resolved_site->blog_id ) {
+                    if ( ! is_object( $resolved_site ) || ! isset( $resolved_site->blog_id ) || get_current_blog_id() !== (int) $resolved_site->blog_id ) {
                         continue;
                     }
                 }
@@ -408,22 +408,22 @@ class Auth_Context {
             return null;
         }
 
-        $scheme = isset( $parts['scheme'] ) ? strtolower( (string) $parts['scheme'] ) : '';
+        $scheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
         if ( '' !== $scheme && 'http' !== $scheme && 'https' !== $scheme ) {
             return null;
         }
 
-        $port = isset( $parts['port'] ) ? (int) $parts['port'] : null;
+        $port = isset( $parts['port'] ) ? $parts['port'] : null;
         if ( ( 'https' === $scheme && 443 === $port ) || ( 'http' === $scheme && 80 === $port ) ) {
             $port = null;
         }
 
-        $raw_path = isset( $parts['path'] ) ? (string) $parts['path'] : '';
+        $raw_path = isset( $parts['path'] ) ? $parts['path'] : '';
         $trimmed  = trim( $raw_path, '/' );
         $path     = '' !== $trimmed ? '/' . $trimmed : '';
 
         return [
-            'host' => strtolower( (string) $parts['host'] ),
+            'host' => strtolower( $parts['host'] ),
             'port' => $port,
             'path' => $path,
         ];
@@ -436,8 +436,8 @@ class Auth_Context {
      */
     private static function get_allowed_origins(): array {
         $urls = [
-            (string) home_url(),
-            (string) site_url(),
+            home_url(),
+            site_url(),
         ];
 
         /**
@@ -453,7 +453,7 @@ class Auth_Context {
          *
          * @param array $urls Allowed URLs.
          */
-        $urls = (array) apply_filters( 'gecx_auth_context_allowed_origins', $urls );
+        $urls = apply_filters( 'gecx_auth_context_allowed_origins', $urls );
 
         $allowed = [];
         foreach ( $urls as $url ) {
@@ -511,7 +511,7 @@ class Auth_Context {
      * @return \WP_REST_Response
      */
     public function auth_context_handler( \WP_REST_Request $request ): \WP_REST_Response {
-        $current_user_id   = (int) get_current_user_id();
+        $current_user_id   = get_current_user_id();
         $effective_user_id = $current_user_id;
         $nonce_user_filter = null;
 
@@ -528,9 +528,9 @@ class Auth_Context {
         // membership on the current blog before minting a user-bound nonce or
         // customer JWT; non-member network users are downgraded to guest (0).
         if ( $effective_user_id > 0 && is_multisite() ) {
-            $blog_id   = (int) get_current_blog_id();
+            $blog_id   = get_current_blog_id();
             $is_super  = is_super_admin( $effective_user_id );
-            $is_member = (bool) is_user_member_of_blog( $effective_user_id, $blog_id );
+            $is_member = is_user_member_of_blog( $effective_user_id, $blog_id );
             if ( ! $is_member && ! $is_super ) {
                 $effective_user_id = 0;
             }
@@ -562,7 +562,7 @@ class Auth_Context {
         try {
             nocache_headers();
 
-            $nonce        = (string) wp_create_nonce( 'wp_rest' );
+            $nonce        = wp_create_nonce( 'wp_rest' );
             $customer_jwt = Auth::generate_customer_jwt( $effective_user_id );
         } finally {
             if ( null !== $nonce_user_filter ) {

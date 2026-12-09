@@ -929,7 +929,7 @@ class SyncStateTest extends RestTestCase {
 
     public function test_version_change_does_not_sync_without_manage_options(): void {
         $this->seed_upgraded_store();
-        $user_id = $this->factory()->user->create( [ 'role' => 'shop_manager' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'shop_manager' ] );
         wp_set_current_user( $user_id );
 
         $this->run_version_check();
@@ -1009,7 +1009,7 @@ class SyncStateTest extends RestTestCase {
 
     public function test_deferred_notices_are_kept_until_an_administrator_sees_them(): void {
         update_option( Admin::PENDING_NOTICES_OPTION, [ 'gecx_agent_unlinked' ] );
-        $user_id = $this->factory()->user->create( [ 'role' => 'shop_manager' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'shop_manager' ] );
         wp_set_current_user( $user_id );
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
 
@@ -1243,7 +1243,7 @@ class SyncStateTest extends RestTestCase {
             ''                                                 => false,
         ];
         foreach ( $cases as $url => $expected ) {
-            $this->assertSame( $expected, Auth::is_allowed_console_base_url( (string) $url ), 'URL: ' . $url );
+            $this->assertSame( $expected, Auth::is_allowed_console_base_url( $url ), 'URL: ' . $url );
         }
     }
 }

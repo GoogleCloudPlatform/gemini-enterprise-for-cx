@@ -63,7 +63,7 @@ $gecx_notify_started_at      = microtime( true );
 
 foreach ( $gecx_site_ids as $gecx_site_id ) {
     if ( null !== $gecx_site_id ) {
-        switch_to_blog( (int) $gecx_site_id );
+        switch_to_blog( $gecx_site_id );
     }
 
     try {
@@ -110,7 +110,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                 'Authorization'       => 'Bearer ' . $gecx_jwt,
             ];
 
-            $gecx_webhook_url = esc_url_raw( rtrim( (string) $gecx_console_url, '/' ) . '/woocommerce/webhook' );
+            $gecx_webhook_url = esc_url_raw( rtrim( $gecx_console_url, '/' ) . '/woocommerce/webhook' );
             $gecx_scheme      = (string) wp_parse_url( $gecx_webhook_url, PHP_URL_SCHEME );
 
             $gecx_notify_elapsed = microtime( true ) - $gecx_notify_started_at;
@@ -155,7 +155,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
             if ( ! empty( $gecx_webhook_id ) ) {
                 try {
                     $gecx_webhook = new \WC_Webhook( (int) $gecx_webhook_id );
-                    if ( $gecx_webhook->get_id() ) {
+                    if ( $gecx_webhook->get_id() > 0 ) {
                         $gecx_webhook->delete( true );
                     }
                 } catch ( \Exception $e ) {
@@ -175,8 +175,8 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                     ] );
                     if ( is_array( $gecx_webhook_ids ) ) {
                         foreach ( $gecx_webhook_ids as $gecx_candidate_id ) {
-                            $gecx_candidate = new \WC_Webhook( (int) $gecx_candidate_id );
-                            if ( $gecx_candidate->get_id() && 'order.created' === $gecx_candidate->get_topic() && 'GECX Agent Order Created' === $gecx_candidate->get_name() ) {
+                            $gecx_candidate = new \WC_Webhook( $gecx_candidate_id );
+                            if ( $gecx_candidate->get_id() > 0 && 'order.created' === $gecx_candidate->get_topic() && 'GECX Agent Order Created' === $gecx_candidate->get_name() ) {
                                 $gecx_candidate->delete( true );
                             }
                         }
@@ -408,7 +408,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
         // a product and has no meaning once the plugin is gone.
         delete_post_meta_by_key( '_gecx_suggested_prompts_override' );
         if ( function_exists( 'delete_metadata' ) && function_exists( 'get_current_blog_id' ) ) {
-            delete_metadata( 'user', 0, '_gecx_merged_' . (int) get_current_blog_id(), '', true );
+            delete_metadata( 'user', 0, '_gecx_merged_' . get_current_blog_id(), '', true );
         }
     } finally {
         if ( null !== $gecx_site_id ) {

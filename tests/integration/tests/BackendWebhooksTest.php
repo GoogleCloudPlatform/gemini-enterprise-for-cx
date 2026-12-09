@@ -40,7 +40,7 @@ class BackendWebhooksTest extends RestTestCase {
         $webhook->set_secret( 'cs_secret' );
         $webhook->set_status( $status );
         $webhook->set_api_version( 'wp_api_v3' );
-        return (int) $webhook->save();
+        return $webhook->save();
     }
 
     /**
@@ -305,13 +305,13 @@ class BackendWebhooksTest extends RestTestCase {
      */
     public function test_uninstall_deletes_backend_webhooks_on_every_site(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
 
         $this->link_agent();
         $ids = $this->seed_store();
 
-		$site_2 = (int) self::factory()->blog->create();
+		$site_2 = self::factory()->blog->create();
 		switch_to_blog( $site_2 );
 		$this->create_subsite_tables();
 		$this->link_agent();
@@ -334,10 +334,10 @@ class BackendWebhooksTest extends RestTestCase {
 	 */
 	public function test_network_deactivation_and_activation_manage_order_and_backend_webhooks_per_subsite(): void {
 		if ( ! is_multisite() ) {
-			$this->markTestSkipped( 'Multisite only.' );
+			self::markTestSkipped( 'Multisite only.' );
 		}
 
-		$site_2 = (int) self::factory()->blog->create();
+		$site_2 = self::factory()->blog->create();
 		switch_to_blog( $site_2 );
 		$this->create_subsite_tables();
 		$this->link_agent();

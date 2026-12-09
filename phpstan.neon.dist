@@ -28,7 +28,5 @@ parameters:
 		- LOGGED_IN_COOKIE
 		- WC_SESSION_CACHE_GROUP
 	strictRules:
-		# Enable strict rules in a follow-up PR once base level adoption is in place.
-		allRules: false
 		disallowedEmpty: false
 		strictArrayFilter: false

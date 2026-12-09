@@ -66,7 +66,7 @@ class Session_Attribution {
             return;
         }
         $cookie_path   = defined( 'COOKIEPATH' ) && '' !== (string) COOKIEPATH ? (string) COOKIEPATH : '/';
-        $cookie_domain = defined( 'COOKIE_DOMAIN' ) ? (string) COOKIE_DOMAIN : '';
+        $cookie_domain = defined( 'COOKIE_DOMAIN' ) && is_string( COOKIE_DOMAIN ) ? COOKIE_DOMAIN : '';
         $is_secure     = is_ssl();
         setcookie(
             self::SESSION_COOKIE_NAME,
@@ -403,7 +403,7 @@ class Session_Attribution {
      */
     public static function check_session_permissions( \WP_REST_Request $request ) {
         $nonce = $request->get_header( 'X-WP-Nonce' );
-        if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
+        if ( null === $nonce || '' === $nonce || false === wp_verify_nonce( $nonce, 'wp_rest' ) ) {
             return new \WP_Error( 'rest_forbidden', __( 'Invalid nonce.', 'gemini-enterprise-for-cx' ), [ 'status' => 403 ] );
         }
         return true;

@@ -93,8 +93,8 @@ class Order_Webhook {
         if ( ! empty( $webhook_id ) && class_exists( 'WC_Webhook' ) ) {
             try {
                 $webhook = new \WC_Webhook( (int) $webhook_id );
-                if ( $webhook->get_id() ) {
-                    $secret = (string) $webhook->get_secret();
+                if ( $webhook->get_id() > 0 ) {
+                    $secret = $webhook->get_secret();
                 }
             } catch ( \Exception $e ) {
                 $secret = '';
@@ -148,7 +148,7 @@ class Order_Webhook {
             if ( ! empty( $existing_webhook_id ) ) {
                 try {
                     $webhook = new \WC_Webhook( (int) $existing_webhook_id );
-                    if ( ! $webhook->get_id() ) {
+                    if ( $webhook->get_id() <= 0 ) {
                         $webhook = null;
                     }
                 } catch ( \Exception $e ) {
@@ -164,9 +164,9 @@ class Order_Webhook {
                 ] );
                 if ( is_array( $existing_webhook_ids ) ) {
                     foreach ( $existing_webhook_ids as $candidate_id ) {
-                        $candidate = new \WC_Webhook( (int) $candidate_id );
-                        if ( $candidate->get_id() && 'order.created' === $candidate->get_topic() && 'GECX Agent Order Created' === $candidate->get_name() ) {
-                            if ( empty( $webhook ) || ! $webhook->get_id() ) {
+                        $candidate = new \WC_Webhook( $candidate_id );
+                        if ( $candidate->get_id() > 0 && 'order.created' === $candidate->get_topic() && 'GECX Agent Order Created' === $candidate->get_name() ) {
+                            if ( empty( $webhook ) || $webhook->get_id() <= 0 ) {
                                 $webhook = $candidate;
                                 update_option( 'gecx_webhook_id', $webhook->get_id() );
                             } elseif ( $candidate->get_id() !== $webhook->get_id() ) {
@@ -178,8 +178,8 @@ class Order_Webhook {
             }
 
             $desired_status  = ( 1 === (int) get_option( 'gecx_agent_enabled', 1 ) ) ? 'active' : 'paused';
-            $current_user_id = (int) get_current_user_id();
-            if ( empty( $webhook ) || ! $webhook->get_id() ) {
+            $current_user_id = get_current_user_id();
+            if ( empty( $webhook ) || $webhook->get_id() <= 0 ) {
                 $webhook = new \WC_Webhook();
                 $webhook->set_name( 'GECX Agent Order Created' );
                 $webhook->set_user_id( $current_user_id );
@@ -306,7 +306,7 @@ class Order_Webhook {
                 ] );
                 if ( is_array( $webhook_ids ) ) {
                     foreach ( $webhook_ids as $candidate_id ) {
-                        $candidate = new \WC_Webhook( (int) $candidate_id );
+                        $candidate = new \WC_Webhook( $candidate_id );
                         if ( $candidate->get_id() > 0 && 'order.created' === $candidate->get_topic() && 'GECX Agent Order Created' === $candidate->get_name() ) {
                             if ( null === $primary ) {
                                 $primary = $candidate;
@@ -469,7 +469,7 @@ class Order_Webhook {
                     ] );
                     if ( is_array( $webhook_ids ) ) {
                         foreach ( $webhook_ids as $candidate_id ) {
-                            $candidate = new \WC_Webhook( (int) $candidate_id );
+                            $candidate = new \WC_Webhook( $candidate_id );
                             if ( $candidate->get_id() > 0 && 'order.created' === $candidate->get_topic() && 'GECX Agent Order Created' === $candidate->get_name() ) {
                                 try {
                                     $candidate->delete( true );
@@ -594,14 +594,15 @@ class Order_Webhook {
      * mismatch here usually means a gecx_active_agent_name filter that
      * answers differently in WP-Cron than on the page.
      *
-     * @param bool  $should_deliver Whether WooCommerce intends to deliver the webhook.
+     * @param mixed $should_deliver Whether WooCommerce intends to deliver the webhook.
      * @param mixed $webhook        WC_Webhook instance or webhook ID.
      * @param mixed $arg            Hook argument (order ID or WC_Order).
      * @return bool
      */
     public function gate_order_webhook_delivery( $should_deliver, $webhook, $arg ): bool {
+        $should_deliver = (bool) $should_deliver;
         if ( ! $should_deliver || ! $this->is_gecx_order_webhook( $webhook ) ) {
-            return (bool) $should_deliver;
+            return $should_deliver;
         }
 
         if ( empty( get_option( 'gecx_agent_name', '' ) ) || 1 !== (int) get_option( 'gecx_agent_enabled', 0 ) ) {
@@ -628,7 +629,7 @@ class Order_Webhook {
             Auth::log(
                 sprintf(
                     'Order %d is attributed to session project %s, which is not the project of the linked agent; delivering for the backend to decide.',
-                    (int) $order->get_id(),
+                    $order->get_id(),
                     (string) strtok( substr( $session_id, strlen( 'projects/' ) ), '/' )
                 ),
                 'warning'
@@ -692,27 +693,27 @@ class Order_Webhook {
         } elseif ( $order instanceof \WC_Order && method_exists( $order, 'get_items' ) ) {
             foreach ( $order->get_items() as $item ) {
                 if ( is_object( $item ) ) {
-                    $qty   = method_exists( $item, 'get_quantity' ) ? max( 1, (int) $item->get_quantity() ) : 1;
+                    $qty   = method_exists( $item, 'get_quantity' ) ? max( 1, $item->get_quantity() ) : 1;
                     $total = method_exists( $item, 'get_total' ) ? (float) $item->get_total() : 0.0;
                     $line_items[] = [
                         'product_id'   => method_exists( $item, 'get_product_id' ) ? (int) $item->get_product_id() : 0,
                         'variation_id' => method_exists( $item, 'get_variation_id' ) ? (int) $item->get_variation_id() : 0,
-                        'name'         => method_exists( $item, 'get_name' ) ? (string) $item->get_name() : '',
-                        'price'        => method_exists( $order, 'get_item_total' ) ? (float) $order->get_item_total( $item, false, false ) : round( $total / $qty, 4 ),
-                        'quantity'     => method_exists( $item, 'get_quantity' ) ? (int) $item->get_quantity() : 0,
+                        'name'         => method_exists( $item, 'get_name' ) ? $item->get_name() : '',
+                        'price'        => method_exists( $order, 'get_item_total' ) ? $order->get_item_total( $item, false, false ) : round( $total / $qty, 4 ),
+                        'quantity'     => method_exists( $item, 'get_quantity' ) ? $item->get_quantity() : 0,
                     ];
                 }
             }
         }
 
         return [
-            'id'             => isset( $payload['id'] ) ? (int) $payload['id'] : ( $order instanceof \WC_Order ? (int) $order->get_id() : (int) $resource_id ),
+            'id'             => isset( $payload['id'] ) ? (int) $payload['id'] : ( $order instanceof \WC_Order ? $order->get_id() : (int) $resource_id ),
             // Empty when unknown rather than a guessed 'USD': GECX falls back to the
             // store's catalog currency, and a guess can't be told from a real USD order.
-            'currency'       => isset( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_currency' ) ? (string) $order->get_currency() : '' ),
+            'currency'       => isset( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_currency' ) ? $order->get_currency() : '' ),
             'total'          => isset( $payload['total'] ) ? (string) $payload['total'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_total' ) ? (string) $order->get_total() : '0.00' ),
             'total_tax'      => isset( $payload['total_tax'] ) ? (string) $payload['total_tax'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_total_tax' ) ? (string) $order->get_total_tax() : '0.00' ),
-            'shipping_total' => isset( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_shipping_total' ) ? (string) $order->get_shipping_total() : '0.00' ),
+            'shipping_total' => isset( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_shipping_total' ) ? $order->get_shipping_total() : '0.00' ),
             'meta_data'      => '' !== $session_id ? [
                 [
                     'key'   => '_gecx_session_id',
