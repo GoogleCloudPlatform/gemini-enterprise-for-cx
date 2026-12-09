@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace {
 	// Stand-ins for page cache plugins, recording that they were asked to purge.
 	if ( ! function_exists( 'rocket_clean_domain' ) ) {
-		function rocket_clean_domain( $lang = '', $filesystem = null ): bool {
+		function rocket_clean_domain(): bool {
 			$GLOBALS['gecx_test_page_cache_purges'][] = 'wp-rocket';
 			return true;
 		}

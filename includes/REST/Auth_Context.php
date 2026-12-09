@@ -368,7 +368,7 @@ class Auth_Context {
                 if ( is_multisite() ) {
                     $lookup_path   = '' !== $candidate_path ? $candidate_path . '/' : '/';
                     $resolved_site = get_site_by_path( $candidate['host'], $lookup_path );
-                    if ( ! is_object( $resolved_site ) || ! isset( $resolved_site->blog_id ) || get_current_blog_id() !== (int) $resolved_site->blog_id ) {
+                    if ( ! is_object( $resolved_site ) || get_current_blog_id() !== (int) $resolved_site->blog_id ) {
                         continue;
                     }
                 }
@@ -471,9 +471,9 @@ class Auth_Context {
      * and /gecx/v1/refresh-token so cross-origin documents cannot read the
      * response even if preflighted.
      *
-     * @param bool             $served  Whether the request has already been served.
+     * @param bool              $served  Whether the request has already been served.
      * @param \WP_HTTP_Response $result  Result to send to the client.
-     * @param \WP_REST_Request  $request Request used to generate the response.
+     * @param mixed             $request Request used to generate the response.
      * @param \WP_REST_Server   $server  Server instance.
      * @return bool
      */

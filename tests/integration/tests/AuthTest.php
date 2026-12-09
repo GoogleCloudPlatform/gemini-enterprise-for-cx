@@ -48,6 +48,10 @@ class AuthTest extends RestTestCase {
         $this->ensure_user_with_id( 456, 'shopper456', 'customer' );
     }
 
+    private function clear_unknown_issuer_reports(): void {
+        $this->unknown_issuer_reports = [];
+    }
+
     public function test_bypass_if_no_token(): void {
         unset( $_SERVER['HTTP_CART_TOKEN'] );
         $this->assertEquals( 0, $this->auth->authenticate_via_cart_token( 0 ) );
@@ -417,10 +421,10 @@ class AuthTest extends RestTestCase {
      * not hold.
      */
     public function test_refusal_reason_distinguishes_unresolved_user_from_capability(): void {
-        $refused_actions = [];
+        $refused_actions = new \ArrayObject();
         add_action(
             'gecx_cart_token_refused',
-            static function ( ...$args ) use ( &$refused_actions ) {
+            static function ( ...$args ) use ( $refused_actions ) {
                 $refused_actions[] = $args;
             },
             10,
@@ -431,16 +435,16 @@ class AuthTest extends RestTestCase {
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
         $this->assertSame(
             [ [ 99999, Auth::REFUSAL_CODE_USER_UNRESOLVED, null ] ],
-            $refused_actions
+            $refused_actions->getArrayCopy()
         );
 
-        $refused_actions = [];
-        $admin_id        = self::factory()->user->create( [ 'role' => 'administrator' ] );
+        $refused_actions->exchangeArray( [] );
+        $admin_id                   = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( $admin_id );
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
         $this->assertSame(
             [ [ $admin_id, Auth::REFUSAL_CODE_CAPABILITY_HELD, 'manage_options' ] ],
-            $refused_actions
+            $refused_actions->getArrayCopy()
         );
     }
 
@@ -918,7 +922,7 @@ class AuthTest extends RestTestCase {
         // and right before writing gecx_private_key.
         update_option( 'gecx_public_key', '-----BEGIN PUBLIC KEY-----\nWORKER_A_KEY\n-----END PUBLIC KEY-----' );
         delete_option( 'gecx_private_key' );
-        add_option( 'gecx_keypair_lock', time(), '', 'no' );
+        add_option( 'gecx_keypair_lock', time(), '', false );
 
         $result = Auth::get_or_generate_keypair();
         $this->assertNull( $result );
@@ -1086,7 +1090,6 @@ class AuthTest extends RestTestCase {
 
         $keypair = Auth::get_or_generate_keypair();
         $this->assertNotNull( $keypair );
-        $this->assertTrue( is_array( $keypair ) );
         $this->assertFalse( empty( $keypair['public_key'] ) );
         $this->assertFalse( empty( $keypair['private_key'] ) );
         $this->assertStringContainsString( 'BEGIN PUBLIC KEY', $keypair['public_key'] );
@@ -1114,7 +1117,6 @@ class AuthTest extends RestTestCase {
 
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
-        $this->assertTrue( is_array( $encrypted ) );
 
         $decrypted = Auth::decrypt_private_key( $encrypted );
         $this->assertEquals( $keypair['private_key'], $decrypted );
@@ -1328,7 +1330,6 @@ class AuthTest extends RestTestCase {
 
         $keypair = Auth::get_or_generate_keypair();
         $this->assertNotNull( $keypair );
-        $this->assertTrue( is_array( $keypair ) );
         $this->assertFalse( empty( $keypair['public_key'] ) );
         $this->assertFalse( empty( $keypair['private_key'] ) );
         $this->assertFalse( get_option( 'gecx_keypair_lock' ) );
@@ -1431,18 +1432,18 @@ class AuthTest extends RestTestCase {
         $token = $this->mint_token_with_payload( $payload );
 
         // First verification: fires action and sets throttling transient
-        $this->unknown_issuer_reports = [];
-        $_SERVER['HTTP_CART_TOKEN']   = $token;
+        $this->clear_unknown_issuer_reports();
+        $_SERVER['HTTP_CART_TOKEN'] = $token;
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
 
-        $this->assertCount( 1, $this->unknown_issuer_reports );
+        $this->assertCount( 1, $this->unknown_issuer_reports() );
         $this->assertTrue( ! empty( get_transient( 'gecx_unknown_iss_' . md5( 'https://unknown.issuer.example.com' ) ) ) );
 
         // Second verification: fires action, but error log is throttled by transient
-        $this->unknown_issuer_reports = [];
+        $this->clear_unknown_issuer_reports();
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
 
-        $this->assertCount( 1, $this->unknown_issuer_reports );
+        $this->assertCount( 1, $this->unknown_issuer_reports() );
     }
 
     /**
