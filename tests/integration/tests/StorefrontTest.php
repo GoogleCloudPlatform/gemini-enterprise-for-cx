@@ -2028,8 +2028,10 @@ JS;
         $product->set_status( 'publish' );
         $product_id = $product->save();
         $this->go_to( (string) get_permalink( $product_id ) );
-        $GLOBALS['post'] = get_post( $product_id );
-        setup_postdata( $GLOBALS['post'] );
+        $post = get_post( $product_id );
+        $this->assertInstanceOf( \WP_Post::class, $post );
+        $GLOBALS['post'] = $post;
+        setup_postdata( $post );
         return $product_id;
     }
 
