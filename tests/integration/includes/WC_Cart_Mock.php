@@ -17,14 +17,14 @@ class WC_Cart_Mock extends \WC_Cart {
 	/**
 	 * Session cart items.
 	 *
-	 * @var array
+	 * @var array<string, mixed>
 	 */
 	public array $session_cart = [];
 
 	/**
 	 * Cart for session.
 	 *
-	 * @var array
+	 * @var array<string, mixed>
 	 */
 	public array $cart_for_session = [];
 
@@ -51,7 +51,7 @@ class WC_Cart_Mock extends \WC_Cart {
 	/**
 	 * Gets cart for session.
 	 *
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	public function get_cart_for_session(): array {
 		return ! empty( $this->cart_for_session ) ? $this->cart_for_session : $this->session_cart;

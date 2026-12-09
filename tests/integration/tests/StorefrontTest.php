@@ -1114,7 +1114,7 @@ JS;
      * Runs storefront.js in a sandbox, fires chat-messenger-update-cart and
      * returns what the page observed, as decoded by the runner.
      *
-     * @param array $scenario Options read by the runner; see the JS below.
+     * @param array<string, mixed> $scenario Options read by the runner; see the JS below.
      * @return array<string, mixed>
      */
     private function run_cart_update_scenario( array $scenario ): array {
