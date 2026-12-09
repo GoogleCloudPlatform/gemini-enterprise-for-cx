@@ -63,7 +63,7 @@ class SyncStateTest extends RestTestCase {
     /**
      * Queue one mocked HTTP response.
      *
-     * @param mixed $response WP_Error or response array.
+     * @param array<string, mixed>|\WP_Error $response WP_Error or response array.
      */
     private function queue( $response ): void {
         $this->http_responses[] = $response;
@@ -284,7 +284,7 @@ class SyncStateTest extends RestTestCase {
         $this->assert_no_notice_code( 'gecx_agent_adopted' );
         // Recovering the binding has to bring the storefront widget back with
         // it, otherwise wp-admin shows connected while the storefront is dark.
-        $this->assertSame( 1, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 1, $this->int_option( 'gecx_agent_enabled' ) );
         $this->assertTrue( false !== get_option( 'gecx_sync_last_attempt' ) ); // Throttle is not released
     }
 
@@ -717,15 +717,16 @@ class SyncStateTest extends RestTestCase {
 
         $this->assertCount( 1, $this->http_requests );
         $request = $this->http_requests[0];
+        $headers = $this->request_headers( $request );
         $this->assertSame( self::SYNC_URL, $request['url'] );
         $this->assertEquals( 3, $request['args']['timeout'] );
-        $this->assertEquals( 'application/json', $request['args']['headers']['Content-Type'] );
-        $this->assertEquals( 'application/json', $request['args']['headers']['Accept'] );
-        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', (string) ( $request['args']['headers']['Authorization'] ?? '' ) );
+        $this->assertSame( 'application/json', $headers['Content-Type'] );
+        $this->assertSame( 'application/json', $headers['Accept'] );
+        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', $headers['Authorization'] ?? '' );
         // Certificate verification must stay at the WordPress default.
         $this->assertTrue( $request['args']['sslverify'] );
 
-        $body = json_decode( (string) $request['args']['body'], true );
+        $body = $this->request_json_body( $request );
         $this->assertEquals( 'agents/agent_a', $body['expected_agent_id'] );
         $this->assertArrayNotHasKey( 'admin_jwt', $body );
     }
@@ -782,10 +783,11 @@ class SyncStateTest extends RestTestCase {
         $request = $this->http_requests[0];
         $this->assertSame( self::UNLINK_URL, $request['url'] );
 
-        $body = json_decode( (string) $request['args']['body'], true );
+        $body    = $this->request_json_body( $request );
+        $headers = $this->request_headers( $request );
         $this->assertEquals( 'agents/agent_a', $body['agent_id'] );
         $this->assertArrayNotHasKey( 'admin_jwt', $body );
-        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', (string) ( $request['args']['headers']['Authorization'] ?? '' ) );
+        $this->assertMatchesRegularExpression( '/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/', $headers['Authorization'] ?? '' );
 
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
     }
@@ -827,7 +829,7 @@ class SyncStateTest extends RestTestCase {
 
         $this->sync( '' );
 
-        $this->assertSame( 1, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 1, $this->int_option( 'gecx_agent_enabled' ) );
         $reloaded = new WC_Webhook( $wh_id );
         $this->assertSame( 'active', $reloaded->get_status() );
     }
@@ -866,7 +868,8 @@ class SyncStateTest extends RestTestCase {
     private function run_version_check(): void {
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $admin->console_sync->maybe_sync_on_version_change();
-        $user_id = (int) get_option( Admin::VERSION_SYNC_USER_OPTION, 0 );
+        $raw_user_id = get_option( Admin::VERSION_SYNC_USER_OPTION, 0 );
+        $user_id     = is_numeric( $raw_user_id ) ? (int) $raw_user_id : 0;
         if ( $user_id > 0 ) {
             $admin->console_sync->run_scheduled_version_sync( $user_id );
         }
@@ -1102,7 +1105,7 @@ class SyncStateTest extends RestTestCase {
         $this->assertCount( 1, $this->http_requests );
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
         $this->assertFalse( get_option( 'gecx_token_broker_name' ) );
-        $this->assertSame( 0, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 0, $this->int_option( 'gecx_agent_enabled' ) );
     }
 
     public function test_unlinked_store_ignores_agent_on_synced(): void {
@@ -1145,7 +1148,7 @@ class SyncStateTest extends RestTestCase {
 
         $this->sync( '' );
 
-        $this->assertSame( 1, (int) get_option( Admin::STORE_AUTH_INVALID_OPTION ) );
+        $this->assertSame( 1, $this->int_option( Admin::STORE_AUTH_INVALID_OPTION ) );
         $this->assert_notice_code( 'gecx_sync_api_keys_invalid' );
     }
 
@@ -1214,7 +1217,7 @@ class SyncStateTest extends RestTestCase {
         $this->sync( '' );
 
         $this->assertSame( 'agents/agent_recovered', get_option( 'gecx_agent_name' ) );
-        $this->assertSame( 0, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 0, $this->int_option( 'gecx_agent_enabled' ) );
         $this->assertSame( 'paused', ( new WC_Webhook( $wh_id ) )->get_status() );
     }
 

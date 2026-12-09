@@ -52,6 +52,62 @@ class CartBindingTest extends RestTestCase {
 		return $session;
 	}
 
+	/**
+	 * Validates that every cart entry is keyed by string and holds an array line.
+	 *
+	 * @param array<int|string, mixed> $cart Raw cart lines.
+	 * @return array<string, array<int|string, mixed>>
+	 */
+	private function assert_cart_lines( array $cart ): array {
+		$lines = [];
+		foreach ( $cart as $key => $line ) {
+			$this->assertIsString( $key );
+			$this->assertIsArray( $line );
+			$lines[ $key ] = $line;
+		}
+		return $lines;
+	}
+
+	/**
+	 * Reads and validates the cart array from a WooCommerce session instance.
+	 *
+	 * @return array<string, array<int|string, mixed>>
+	 */
+	private function session_cart( ?WC_Session $session = null ): array {
+		$raw = ( $session ?? $this->binding_session() )->get( 'cart' );
+		$this->assertIsArray( $raw );
+		return $this->assert_cart_lines( $raw );
+	}
+
+	/**
+	 * Reads and validates the serialized cart array from a woocommerce_sessions row.
+	 *
+	 * @return array<string, array<int|string, mixed>>
+	 */
+	private function stored_cart( string $session_key ): array {
+		$row = $this->get_wc_session( $session_key );
+		if ( null === $row || ! isset( $row['cart'] ) ) {
+			return [];
+		}
+		$raw  = $row['cart'];
+		$cart = is_string( $raw ) ? maybe_unserialize( $raw ) : $raw;
+		$this->assertIsArray( $cart );
+		return $this->assert_cart_lines( $cart );
+	}
+
+	/**
+	 * Reads and validates the persistent cart lines stored in user meta.
+	 *
+	 * @return array<string, array<int|string, mixed>>
+	 */
+	private function persistent_cart( int $user_id ): array {
+		$meta = get_user_meta( $user_id, '_woocommerce_persistent_cart_' . get_current_blog_id(), true );
+		$this->assertIsArray( $meta );
+		$cart = $meta['cart'] ?? [];
+		$this->assertIsArray( $cart );
+		return $this->assert_cart_lines( $cart );
+	}
+
     /**
      * Stores a session row holding the given cart lines.
      *
@@ -94,8 +150,9 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( 200, $response->get_status() );
         $headers = $response->get_headers();
         $this->assertStringContainsString( 'no-store', $headers['Cache-Control'] ?? '' );
-        $this->assertSame( [ 'binding' ], array_keys( $response->get_data() ) );
-        $this->assertSame( 'agent' === $response->get_data()['binding'], isset( $headers['Cart-Token'] ) );
+        $data = $this->rest_data( $response );
+        $this->assertSame( [ 'binding' ], array_keys( $data ) );
+        $this->assertSame( 'agent' === $data['binding'], isset( $headers['Cart-Token'] ) );
         return $response;
     }
 
@@ -103,10 +160,10 @@ class CartBindingTest extends RestTestCase {
      * Calls the cart-session route and returns its decoded response payload.
      *
      * @param string|null $cart_token Optional cart token.
-     * @return array<string, mixed>
+     * @return array<int|string, mixed>
      */
     private function bind( ?string $cart_token ): array {
-        return $this->bind_response( $cart_token )->get_data();
+        return $this->rest_data( $this->bind_response( $cart_token ) );
     }
 
     public function test_route_requires_a_rest_nonce_and_a_same_origin_request(): void {
@@ -190,16 +247,16 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( 't_browser_cart', $this->binding_session()->get_customer_id() );
         $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
 
-        $merged = $this->binding_session()->get( 'cart' );
-        $this->assertIsArray( $merged );
+        $merged = $this->session_cart();
         $this->assertCount( 2, $merged );
         $this->assertSame( 9, $merged['b']['product_id'] );
         $this->assertSame( 17510, $merged['a']['product_id'] );
 
         // Repeat calls with the same token are idempotent because the agent row was drained.
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
-        $this->assertCount( 2, $this->binding_session()->get( 'cart' ) );
-        $this->assertSame( 1, $this->binding_session()->get( 'cart' )['a']['quantity'] );
+        $after_repeat = $this->session_cart();
+        $this->assertCount( 2, $after_repeat );
+        $this->assertSame( 1, $after_repeat['a']['quantity'] );
     }
 
     public function test_merge_combines_matching_lines_and_preserves_variations_and_item_data(): void {
@@ -246,7 +303,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
 
-        $merged = $this->binding_session()->get( 'cart' );
+        $merged = $this->session_cart();
         $this->assertCount( 3, $merged );
         $this->assertSame( 5, $merged['existing_simple']['quantity'] );
         $this->assertArrayNotHasKey( 'line_total', $merged['existing_simple'] );
@@ -281,7 +338,7 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
         $this->assertSame( 't_custom_cookie', $this->binding_session()->get_customer_id() );
         $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
-        $this->assertCount( 2, $this->binding_session()->get( 'cart' ) );
+        $this->assertCount( 2, $this->session_cart() );
     }
 
     public function test_rebinds_a_cookied_guest_with_an_empty_cart_to_the_agent_cart(): void {
@@ -303,7 +360,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
         $this->assertSame( 't_cached_browser_cart', $this->binding_session()->get_customer_id() );
-        $this->assertCount( 2, $this->binding_session()->get( 'cart' ) );
+        $this->assertCount( 2, $this->session_cart() );
     }
 
     public function test_defers_for_a_cookied_guest_while_both_carts_are_empty(): void {
@@ -359,20 +416,19 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
         $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
 
-        $user_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
-        $this->assertIsArray( $user_cart );
+        $user_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $user_cart );
         $this->assertSame( 1, $user_cart['u1']['quantity'] );
         $this->assertSame( 2, $user_cart['shared']['quantity'] );
 
-        $saved_meta = get_user_meta( 42, '_woocommerce_persistent_cart_' . get_current_blog_id(), true );
-        $this->assertSame( 2, $saved_meta['cart']['shared']['quantity'] ?? null );
-        $this->assertSame( self::AGENT_CART_LINES, maybe_unserialize( $this->get_wc_session( 't_agent_cart' )['cart'] ?? '' ) );
+        $saved_meta_cart = $this->persistent_cart( 42 );
+        $this->assertSame( 2, $saved_meta_cart['shared']['quantity'] ?? null );
+        $this->assertSame( self::AGENT_CART_LINES, $this->stored_cart( 't_agent_cart' ) );
 
         // Repeat calls do not re-add lines because gecx_merged recorded the synced quantity.
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
-        $user_cart_after = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $user_cart_after = $this->stored_cart( '42' );
         $this->assertSame( 1, $user_cart_after['u1']['quantity'] );
         $this->assertSame( 2, $user_cart_after['shared']['quantity'] );
     }
@@ -403,13 +459,12 @@ class CartBindingTest extends RestTestCase {
         $agent_token = $this->generate_jwt( 't_agent_cart' );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
         $this->assertNull( WC()->session );
-        $this->assertSame( self::AGENT_CART_LINES, maybe_unserialize( $this->get_wc_session( 't_agent_cart' )['cart'] ?? '' ) );
+        $this->assertSame( self::AGENT_CART_LINES, $this->stored_cart( 't_agent_cart' ) );
 
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
 
-        $user_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
-        $this->assertIsArray( $user_cart );
+        $user_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $user_cart );
         $this->assertSame( 1, $user_cart['u1']['quantity'] );
         $this->assertSame( 1, $user_cart['a']['quantity'] );
@@ -464,18 +519,16 @@ class CartBindingTest extends RestTestCase {
 
         // Only the agent's lines were merged into user 42; the separate guest
         // cookie row is left untouched for WooCommerce's login migration.
-        $user_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
-        $this->assertIsArray( $user_cart );
+        $user_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $user_cart );
         $this->assertSame( 1, $user_cart['u1']['quantity'] );
         $this->assertSame( 1, $user_cart['a']['quantity'] );
         $this->assertArrayNotHasKey( 'g1', $user_cart );
 
-        $guest_cart = maybe_unserialize( $this->get_wc_session( $guest_key )['cart'] ?? '' );
-        $this->assertIsArray( $guest_cart );
+        $guest_cart = $this->stored_cart( $guest_key );
         $this->assertCount( 1, $guest_cart );
         $this->assertSame( 1, $guest_cart['g1']['quantity'] );
-        $this->assertSame( self::AGENT_CART_LINES, maybe_unserialize( $this->get_wc_session( 't_agent_cart' )['cart'] ?? '' ) );
+        $this->assertSame( self::AGENT_CART_LINES, $this->stored_cart( 't_agent_cart' ) );
     }
 
     public function test_hydrates_external_redis_like_session_handler_that_overrides_save_data(): void {
@@ -506,8 +559,9 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( 't_redis_browser_session', $redis_handler->get_customer_id() );
         $this->assertSame( 1, $redis_handler->cookie_set_calls );
         $this->assertSame( 1, $redis_handler->save_calls );
-        $this->assertCount( 1, $redis_handler->get( 'cart' ) );
-        $this->assertSame( 17510, $redis_handler->get( 'cart' )['a']['product_id'] );
+        $redis_cart = $this->session_cart( $redis_handler );
+        $this->assertCount( 1, $redis_cart );
+        $this->assertSame( 17510, $redis_cart['a']['product_id'] );
 
         // Repeat call is idempotent because t_agent_cart was drained.
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
@@ -584,7 +638,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $response );
         $this->assertSame( 'session_not_initialized', $response->get_error_code() );
-        $this->assertSame( 500, $response->get_error_data()['status'] ?? 0 );
+        $this->assertSame( 500, $this->error_status( $response ) );
     }
 
     private function clear_wc_session(): void {
@@ -688,8 +742,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
 
-        $merged = $this->binding_session()->get( 'cart' );
-        $this->assertIsArray( $merged );
+        $merged = $this->session_cart();
         $this->assertCount( 3, $merged );
         $this->assertSame( 1, $merged['solo_existing']['quantity'] );
         $this->assertSame( 1, $merged['agent_solo_new']['quantity'] );
@@ -810,8 +863,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
 
-        $merged = $this->binding_session()->get( 'cart' );
-        $this->assertIsArray( $merged );
+        $merged = $this->session_cart();
         $this->assertCount( 5, $merged );
         $this->assertSame( 3, $merged[ $small_key ]['quantity'] );
         $this->assertSame( 1, $merged[ $large_key ]['quantity'] );
@@ -851,7 +903,7 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
 
-        $merged = $this->binding_session()->get( 'cart' );
+        $merged = $this->session_cart();
         $this->assertCount( 3, $merged );
         $this->assertSame( 1, $merged['a']['quantity'] );
         $this->assertSame( 1, $merged['b']['quantity'] );
@@ -875,8 +927,9 @@ class CartBindingTest extends RestTestCase {
 
         $agent_token = $this->generate_jwt( 't_agent_cart' );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertSame( 3, $this->binding_session()->get( 'cart' )['shared']['quantity'] );
-        $this->assertSame( 1, $this->binding_session()->get( 'cart' )['agent_only']['quantity'] );
+        $cart_after_first = $this->session_cart();
+        $this->assertSame( 3, $cart_after_first['shared']['quantity'] );
+        $this->assertSame( 1, $cart_after_first['agent_only']['quantity'] );
 
         // Agent increases agent_only from 1 -> 4 and reduces agent_shared from 2 -> 1.
         $this->given_session_with_cart(
@@ -887,16 +940,18 @@ class CartBindingTest extends RestTestCase {
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertSame( 2, $this->binding_session()->get( 'cart' )['shared']['quantity'] );
-        $this->assertSame( 4, $this->binding_session()->get( 'cart' )['agent_only']['quantity'] );
+        $cart_after_update = $this->session_cart();
+        $this->assertSame( 2, $cart_after_update['shared']['quantity'] );
+        $this->assertSame( 4, $cart_after_update['agent_only']['quantity'] );
 
         // Agent removes both lines from t_agent_cart: agent_only is deleted and
         // shared drops back to the 1 unit the shopper originally put in their cart.
         $this->given_session_with_cart( 't_agent_cart', [] );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertCount( 1, $this->binding_session()->get( 'cart' ) );
-        $this->assertSame( 1, $this->binding_session()->get( 'cart' )['shared']['quantity'] );
-        $this->assertArrayNotHasKey( 'agent_only', $this->binding_session()->get( 'cart' ) );
+        $cart_after_remove = $this->session_cart();
+        $this->assertCount( 1, $cart_after_remove );
+        $this->assertSame( 1, $cart_after_remove['shared']['quantity'] );
+        $this->assertArrayNotHasKey( 'agent_only', $cart_after_remove );
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
     }
 
@@ -922,13 +977,13 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $error );
         $this->assertSame( 'cart_merge_failed', $error->get_error_code() );
-        $this->assertSame( 500, $error->get_error_data()['status'] ?? 0 );
-        $this->assertSame( self::AGENT_CART_LINES, maybe_unserialize( $this->get_wc_session( 't_agent_cart' )['cart'] ?? '' ) );
-        $this->assertCount( 1, maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' ) );
+        $this->assertSame( 500, $this->error_status( $error ) );
+        $this->assertSame( self::AGENT_CART_LINES, $this->stored_cart( 't_agent_cart' ) );
+        $this->assertCount( 1, $this->stored_cart( '42' ) );
 
         // Subsequent retry after DB recovery succeeds without losing or doubling lines.
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
-        $user_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $user_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $user_cart );
         $this->assertSame( 1, $user_cart['a']['quantity'] );
     }
@@ -947,7 +1002,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
 
-        $merged = $this->binding_session()->get( 'cart' );
+        $merged = $this->session_cart();
         $this->assertCount( 3, $merged );
         $this->assertSame( 1, $merged['b']['quantity'] );
         $this->assertSame( 4, $merged['c']['quantity'] );
@@ -1081,14 +1136,15 @@ class CartBindingTest extends RestTestCase {
         $saved_meta = get_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, true );
         $this->assertIsArray( $saved_meta );
         $this->assertArrayNotHasKey( 'gecx_merged', $saved_meta );
-        $this->assertCount( 4, $saved_meta['cart'] ?? [] );
+        $this->assertIsArray( $saved_meta['cart'] ?? null );
+        $this->assertCount( 4, $saved_meta['cart'] );
 
         // Next REST bind reads _gecx_merged_{blog_id} and keeps 1 of each item.
         WC()->session = null;
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
 
-        $after_rebind = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $after_rebind = $this->stored_cart( '42' );
         $this->assertCount( 4, $after_rebind );
         $this->assertSame( 1, $after_rebind[ $key_a ]['quantity'] );
         $this->assertSame( 1, $after_rebind[ $key_c ]['quantity'] );
@@ -1105,7 +1161,7 @@ class CartBindingTest extends RestTestCase {
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $after_d = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $after_d = $this->stored_cart( '42' );
         $this->assertCount( 5, $after_d );
         $this->assertSame( 1, $after_d[ $key_a ]['quantity'] );
         $this->assertSame( 1, $after_d[ $key_c ]['quantity'] );
@@ -1177,7 +1233,7 @@ class CartBindingTest extends RestTestCase {
         WC()->session = null;
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
-        $rebuilt_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $rebuilt_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $rebuilt_cart );
         $this->assertSame( 1, $rebuilt_cart[ $key_a ]['quantity'] );
         $this->assertSame( 1, $rebuilt_cart[ $key_u ]['quantity'] );
@@ -1216,11 +1272,11 @@ class CartBindingTest extends RestTestCase {
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertSame( 3, $this->binding_session()->get( 'cart' )['shopper_capped']['quantity'] );
+        $this->assertSame( 3, $this->session_cart()['shopper_capped']['quantity'] );
 
         $this->given_session_with_cart( 't_agent_cart', [] );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertSame( 2, $this->binding_session()->get( 'cart' )['shopper_capped']['quantity'] );
+        $this->assertSame( 2, $this->session_cart()['shopper_capped']['quantity'] );
 
         // Case 2: Sold individually, shopper has 1, agent adds 1 -> no change, answer 'existing'.
         // When the agent later removes its line, the shopper's line of 1 is preserved.
@@ -1230,7 +1286,7 @@ class CartBindingTest extends RestTestCase {
                 'shopper_solo' => [ 'product_id' => $solo_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
             ]
         );
-        $this->given_session_with_cart( 't_solo_browser', $this->binding_session()->get( 'cart' ) );
+        $this->given_session_with_cart( 't_solo_browser', $this->session_cart() );
         $solo_agent_token = $this->generate_jwt( 't_solo_agent' );
         $this->given_session_with_cart(
             't_solo_agent',
@@ -1239,12 +1295,13 @@ class CartBindingTest extends RestTestCase {
             ]
         );
         $this->assertSame( self::EXISTING, $this->bind( $solo_agent_token ) );
-        $this->assertSame( 1, $this->binding_session()->get( 'cart' )['shopper_solo']['quantity'] );
+        $this->assertSame( 1, $this->session_cart()['shopper_solo']['quantity'] );
 
         $this->given_session_with_cart( 't_solo_agent', [] );
         $this->assertSame( self::EXISTING, $this->bind( $solo_agent_token ) );
-        $this->assertArrayHasKey( 'shopper_solo', $this->binding_session()->get( 'cart' ) );
-        $this->assertSame( 1, $this->binding_session()->get( 'cart' )['shopper_solo']['quantity'] );
+        $solo_cart = $this->session_cart();
+        $this->assertArrayHasKey( 'shopper_solo', $solo_cart );
+        $this->assertSame( 1, $solo_cart['shopper_solo']['quantity'] );
     }
 
     public function test_guest_merged_ledger_wins_over_stale_user_meta_on_relogin_migration(): void {
@@ -1352,7 +1409,7 @@ class CartBindingTest extends RestTestCase {
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
 
-        $final_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $final_cart = $this->stored_cart( '42' );
         $this->assertCount( 4, $final_cart );
         $this->assertSame( 1, $final_cart[ $key_a ]['quantity'] );
         $this->assertSame( 1, $final_cart[ $key_b ]['quantity'] );
@@ -1435,11 +1492,11 @@ class CartBindingTest extends RestTestCase {
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $direct_token ) );
 
-        $row_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $row_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $row_cart );
         $this->assertSame( 1, $row_cart[ $key_a ]['quantity'] );
         $this->assertSame( 1, $row_cart[ $key_u ]['quantity'] );
-        $meta_cart = get_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, true )['cart'] ?? [];
+        $meta_cart = $this->persistent_cart( 42 );
         $this->assertCount( 2, $meta_cart );
         $this->assertSame( 1, $meta_cart[ $key_a ]['quantity'] );
 
@@ -1516,7 +1573,7 @@ class CartBindingTest extends RestTestCase {
         );
         $this->assertSame( self::MERGED, $this->bind( $variant_token ) );
 
-        $variant_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $variant_cart = $this->stored_cart( '42' );
         $this->assertCount( 4, $variant_cart );
         $this->assertSame( 1, $variant_cart[ $key_a ]['quantity'] );
         $this->assertSame( 1, $variant_cart[ $key_c ]['quantity'] );
@@ -1565,14 +1622,22 @@ class CartBindingTest extends RestTestCase {
         $meta_ledger = get_user_meta( 42, '_gecx_merged_' . $blog_id, true );
         $this->assertIsArray( $meta_ledger );
         $this->assertArrayHasKey( 't_agent_cart', $meta_ledger );
+        $this->assertIsArray( $meta_ledger['t_agent_cart'] );
         $meta_entry = reset( $meta_ledger['t_agent_cart'] );
+        $this->assertIsArray( $meta_entry );
         $this->assertSame( 0, $meta_entry['quantity'] );
         $this->assertSame( 1, $meta_entry['agent_qty'] );
         $this->assertSame( '', $meta_entry['target_key'] );
 
-        $row_ledger = maybe_unserialize( $this->get_wc_session( '42' )['gecx_merged'] ?? '' );
+        $session_row = $this->get_wc_session( '42' );
+        $this->assertIsArray( $session_row );
+        $raw_ledger = $session_row['gecx_merged'] ?? '';
+        $row_ledger = is_string( $raw_ledger ) ? maybe_unserialize( $raw_ledger ) : $raw_ledger;
         $this->assertIsArray( $row_ledger );
+        $this->assertArrayHasKey( 't_agent_cart', $row_ledger );
+        $this->assertIsArray( $row_ledger['t_agent_cart'] );
         $row_entry = reset( $row_ledger['t_agent_cart'] );
+        $this->assertIsArray( $row_entry );
         $this->assertSame( 0, $row_entry['quantity'] );
         $this->assertSame( 1, $row_entry['agent_qty'] );
         $this->assertSame( '', $row_entry['target_key'] );
@@ -1585,7 +1650,7 @@ class CartBindingTest extends RestTestCase {
         WC()->cart    = null;
 
         $this->assertSame( self::EXISTING, $this->bind( $agent_token ) );
-        $after_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $after_cart = $this->stored_cart( '42' );
         $this->assertCount( 1, $after_cart );
         $this->assertSame( 1, $after_cart[ $key_a ]['quantity'] );
     }
@@ -1643,7 +1708,7 @@ class CartBindingTest extends RestTestCase {
         WC()->session = null;
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $user_agent_token ) );
-        $this->assertSame( [], maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? 'a:0:{}' ) );
+        $this->assertSame( [], $this->stored_cart( '42' ) );
         $user_meta_after_order = get_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, true );
         $this->assertSame( [], is_array( $user_meta_after_order ) ? ( $user_meta_after_order['cart'] ?? [] ) : [] );
 
@@ -1656,7 +1721,7 @@ class CartBindingTest extends RestTestCase {
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $user_agent_token ) );
-        $user_cart_with_d = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $user_cart_with_d = $this->stored_cart( '42' );
         $this->assertSame( [ $key_d ], array_keys( $user_cart_with_d ) );
         $this->assertSame( 1, $user_cart_with_d[ $key_d ]['quantity'] );
 
@@ -1706,7 +1771,7 @@ class CartBindingTest extends RestTestCase {
         WC()->session->init_session_cookie();
         WC()->cart = null;
         $this->assertSame( self::EXISTING, $this->bind( $guest_agent_token ) );
-        $this->assertSame( [], maybe_unserialize( $this->get_wc_session( $guest_key )['cart'] ?? 'a:0:{}' ) );
+        $this->assertSame( [], $this->stored_cart( $guest_key ) );
 
         $this->given_session_with_cart(
             't_agent_order_guest',
@@ -1719,7 +1784,7 @@ class CartBindingTest extends RestTestCase {
         WC()->session->init_session_cookie();
         WC()->cart = null;
         $this->assertSame( self::MERGED, $this->bind( $guest_agent_token ) );
-        $guest_cart_with_d = maybe_unserialize( $this->get_wc_session( $guest_key )['cart'] ?? '' );
+        $guest_cart_with_d = $this->stored_cart( $guest_key );
         $this->assertSame( [ $key_d ], array_keys( $guest_cart_with_d ) );
         $this->assertSame( 1, $guest_cart_with_d[ $key_d ]['quantity'] );
     }
@@ -1821,7 +1886,7 @@ class CartBindingTest extends RestTestCase {
             );
             $this->assertSame( self::MERGED, $this->bind( $token ) );
 
-            $final_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+            $final_cart = $this->stored_cart( '42' );
             $this->assertCount( 4, $final_cart );
             $this->assertSame( 1, $final_cart[ $key_a ]['quantity'] );
             $this->assertSame( 1, $final_cart[ $key_c ]['quantity'] );
@@ -1882,7 +1947,7 @@ class CartBindingTest extends RestTestCase {
 
         // Shopper's ledger still records quantity => 1 for A, so re-binding with {A:1} gives {A:1, U:1}, not {A:2, U:1}.
         $this->assertSame( self::EXISTING, $this->bind( $token ) );
-        $after_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
+        $after_cart = $this->stored_cart( '42' );
         $this->assertCount( 2, $after_cart );
         $this->assertSame( 1, $after_cart[ $key_a ]['quantity'] );
         $this->assertSame( 1, $after_cart[ $key_u ]['quantity'] );

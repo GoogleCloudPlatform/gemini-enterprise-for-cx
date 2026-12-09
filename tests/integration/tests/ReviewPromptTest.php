@@ -93,7 +93,9 @@ class ReviewPromptTest extends RestTestCase {
         if ( PHP_VERSION_ID < 80100 ) {
             $property->setAccessible( true );
         }
-        return (string) $property->getValue( $admin->settings_page );
+        $hook = $property->getValue( $admin->settings_page );
+        $this->assertIsString( $hook );
+        return $hook;
     }
 
     // ---------------------------------------------------------------- Eligibility.
@@ -273,24 +275,24 @@ class ReviewPromptTest extends RestTestCase {
     public function test_route_stores_each_action_for_the_current_user_only(): void {
         $response = $this->post_action( 'snooze' );
         $this->assertSame( 200, $response->get_status() );
-        $this->assertSame( 'snoozed', $response->get_data()['state'] );
+        $this->assertSame( 'snoozed', $this->rest_data( $response )['state'] );
         $this->assertSame( 'snoozed', Review_Prompt::get_user_state( 1 )['state'] );
 
-        $this->assertSame( 'done', $this->post_action( 'done' )->get_data()['state'] );
+        $this->assertSame( 'done', $this->rest_data( $this->post_action( 'done' ) )['state'] );
         $this->assertSame( 'done', Review_Prompt::get_user_state( 1 )['state'] );
 
         $other = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $this->assertSame( '', Review_Prompt::get_user_state( $other )['state'] );
 
         wp_set_current_user( $other );
-        $this->assertSame( 'dismissed', $this->post_action( 'dismiss' )->get_data()['state'] );
+        $this->assertSame( 'dismissed', $this->rest_data( $this->post_action( 'dismiss' ) )['state'] );
         $this->assertSame( 'done', Review_Prompt::get_user_state( 1 )['state'] );
     }
 
     public function test_route_makes_the_third_snooze_a_dismissal(): void {
         $this->post_action( 'snooze' );
         $this->post_action( 'snooze' );
-        $this->assertSame( 'dismissed', $this->post_action( 'snooze' )->get_data()['state'] );
+        $this->assertSame( 'dismissed', $this->rest_data( $this->post_action( 'snooze' ) )['state'] );
     }
 
     // ---------------------------------------------------------------- Order signal.
@@ -306,13 +308,12 @@ class ReviewPromptTest extends RestTestCase {
         ( new REST_API() )->session_attribution->attach_session_to_order_metadata( $order, [] );
 
         $this->assertSame( 'projects/123/locations/global/commerceSessions/sess-c1', $order->get_meta( '_gecx_session_id' ) );
-        $first = get_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION );
-        $this->assertGreaterThan( 0, (int) $first );
+        $this->assertGreaterThan( 0, $this->int_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
 
         // A later order does not move it.
         update_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION, 1000 );
         ( new REST_API() )->session_attribution->attach_session_to_order_metadata( new WC_Order(), [] );
-        $this->assertSame( 1000, (int) get_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
+        $this->assertSame( 1000, $this->int_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
     }
 
     public function test_classic_checkout_without_a_chat_session_records_nothing(): void {
@@ -340,7 +341,7 @@ class ReviewPromptTest extends RestTestCase {
         ( new REST_API() )->session_attribution->attach_session_to_order_metadata_store_api( $order, $request );
 
         $this->assertSame( 'projects/123/locations/global/commerceSessions/sess-b1', $order->get_meta( '_gecx_session_id' ) );
-        $this->assertGreaterThan( 0, (int) get_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
+        $this->assertGreaterThan( 0, $this->int_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
     }
 
     public function test_store_api_checkout_without_a_chat_session_records_nothing(): void {
@@ -372,7 +373,7 @@ class ReviewPromptTest extends RestTestCase {
 
         $this->assertFalse( get_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
         $this->assertTrue( Review_Prompt::has_attributed_order() );
-        $this->assertGreaterThan( 0, (int) get_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
+        $this->assertGreaterThan( 0, $this->int_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION ) );
     }
 
     public function test_backfill_finds_a_completed_order(): void {
@@ -455,13 +456,13 @@ class ReviewPromptTest extends RestTestCase {
         $request->set_body_params( [ 'agent_name' => self::AGENT ] );
         $this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
 
-        $first = (int) get_option( Review_Prompt::LINKED_AT_OPTION );
+        $first = $this->int_option( Review_Prompt::LINKED_AT_OPTION );
         $this->assertGreaterThan( 0, $first );
 
         // Linking the same agent again keeps the original time.
         update_option( Review_Prompt::LINKED_AT_OPTION, $first - 10 * DAY_IN_SECONDS );
         $this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
-        $this->assertSame( $first - 10 * DAY_IN_SECONDS, (int) get_option( Review_Prompt::LINKED_AT_OPTION ) );
+        $this->assertSame( $first - 10 * DAY_IN_SECONDS, $this->int_option( Review_Prompt::LINKED_AT_OPTION ) );
     }
 
     public function test_relinking_after_an_unlink_keeps_the_link_time(): void {
@@ -472,7 +473,7 @@ class ReviewPromptTest extends RestTestCase {
         $request->set_body_params( [ 'agent_name' => 'projects/123/locations/global/agents/other' ] );
         rest_get_server()->dispatch( $request );
 
-        $this->assertEqualsWithDelta( time() - 20 * DAY_IN_SECONDS, (int) get_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
+        $this->assertEqualsWithDelta( time() - 20 * DAY_IN_SECONDS, $this->int_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
     }
 
     public function test_swapping_the_linked_agent_restarts_the_clock(): void {
@@ -483,7 +484,7 @@ class ReviewPromptTest extends RestTestCase {
         $request->set_body_params( [ 'agent_name' => 'projects/123/locations/global/agents/other' ] );
         rest_get_server()->dispatch( $request );
 
-        $this->assertEqualsWithDelta( time(), (int) get_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
+        $this->assertEqualsWithDelta( time(), $this->int_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
     }
 
     public function test_sync_adopting_an_agent_records_the_link_time(): void {
@@ -504,7 +505,7 @@ class ReviewPromptTest extends RestTestCase {
         $this->new_admin()->console_sync->sync_agent_state( '' );
 
         $this->assertSame( 'agents/agent_a', get_option( 'gecx_agent_name' ) );
-        $this->assertEqualsWithDelta( time(), (int) get_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
+        $this->assertEqualsWithDelta( time(), $this->int_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
     }
 
     public function test_settings_page_starts_the_clock_for_a_store_linked_before_the_upgrade(): void {
@@ -513,7 +514,7 @@ class ReviewPromptTest extends RestTestCase {
 
         $html = $this->render_page( $this->new_admin() );
 
-        $this->assertEqualsWithDelta( time(), (int) get_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
+        $this->assertEqualsWithDelta( time(), $this->int_option( Review_Prompt::LINKED_AT_OPTION ), 5 );
         // Waits the full 14 days from the upgrade.
         $this->assertStringNotContainsString( 'gecx-review-prompt', $html );
     }

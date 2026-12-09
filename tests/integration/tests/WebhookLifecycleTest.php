@@ -109,6 +109,7 @@ class WebhookLifecycleTest extends RestTestCase {
 
         $minimized = $this->rest_api->order_webhook->minimize_order_webhook_payload( $full_payload, 'order', 4242, $webhook_id );
 
+        $this->assertIsArray( $minimized );
         $this->assertSame(
             [
                 'id',
@@ -156,6 +157,7 @@ class WebhookLifecycleTest extends RestTestCase {
         // No currency in the payload and no WC_Order for the ID: the plugin must not guess 'USD'.
         $minimized = $this->rest_api->order_webhook->minimize_order_webhook_payload( [ 'id' => 987654 ], 'order', 987654, $webhook_id );
 
+        $this->assertIsArray( $minimized );
         $this->assertSame( '', $minimized['currency'] );
     }
 
@@ -339,7 +341,7 @@ class WebhookLifecycleTest extends RestTestCase {
         $this->assertInstanceOf( WP_REST_Response::class, $response );
         // The WooCommerce keys survive an unlink, so this call is not evidence
         // that the merchant chose to re-link.
-        $this->assertSame( 1, (int) get_option( Admin::MERCHANT_UNLINKED_OPTION ) );
+        $this->assertSame( 1, $this->int_option( Admin::MERCHANT_UNLINKED_OPTION ) );
     }
 
     public function test_link_agent_ends_unlink_but_respects_merchant_disable(): void {
@@ -354,7 +356,7 @@ class WebhookLifecycleTest extends RestTestCase {
 
         $this->assertSame( 'projects/123/locations/global/agents/agent-2', get_option( 'gecx_agent_name' ) );
         $this->assertFalse( get_option( Admin::MERCHANT_UNLINKED_OPTION ) );
-        $this->assertSame( 0, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 0, $this->int_option( 'gecx_agent_enabled' ) );
         $this->assertSame( 'paused', ( new WC_Webhook( $webhook_id ) )->get_status() );
     }
 
@@ -454,9 +456,10 @@ class WebhookLifecycleTest extends RestTestCase {
         // Verify that the uninstall webhook notification was sent using the RS256 Bearer JWT without X-WC-Webhook-Signature
         $this->assertTrue( ! empty( $this->http_requests ) );
         $last_req = end( $this->http_requests );
-        $this->assertSame( 'plugin/uninstalled', $last_req['args']['headers']['X-WC-Webhook-Topic'] );
-        $this->assertTrue( isset( $last_req['args']['headers']['Authorization'] ) );
-        $this->assertArrayNotHasKey( 'X-WC-Webhook-Signature', $last_req['args']['headers'] );
+        $headers  = $this->request_headers( $last_req );
+        $this->assertSame( 'plugin/uninstalled', $headers['X-WC-Webhook-Topic'] );
+        $this->assertTrue( isset( $headers['Authorization'] ) );
+        $this->assertArrayNotHasKey( 'X-WC-Webhook-Signature', $headers );
     }
 
     public function test_uninstall_sends_bearer_jwt_without_hmac_signature(): void {
@@ -472,7 +475,7 @@ class WebhookLifecycleTest extends RestTestCase {
 
         $last_req = end( $this->http_requests );
         $this->assertIsArray( $last_req );
-        $headers  = $last_req['args']['headers'];
+        $headers = $this->request_headers( $last_req );
 
         // The RS256 Bearer JWT is the sole credential on plugin/uninstalled.
         $this->assertTrue( isset( $headers['Authorization'] ) );
@@ -484,9 +487,11 @@ class WebhookLifecycleTest extends RestTestCase {
         $this->assertCount( 3, $parts );
 
         $header = json_decode( Auth::from_base_64_url( $parts[0] ), true );
+        $this->assertIsArray( $header );
         $this->assertSame( 'RS256', $header['alg'] );
 
         $claims = json_decode( Auth::from_base_64_url( $parts[1] ), true );
+        $this->assertIsArray( $claims );
         $this->assertSame( Auth::get_sanitized_store_domain(), $claims['iss'] );
         $this->assertSame( 'gecx.cloud.google.com', $claims['aud'] );
         $this->assertTrue( $claims['is_admin'] );
@@ -507,7 +512,7 @@ class WebhookLifecycleTest extends RestTestCase {
 
         $this->assertTrue( ! empty( $this->http_requests ) );
         $last_req = end( $this->http_requests );
-        $headers  = $last_req['args']['headers'];
+        $headers  = $this->request_headers( $last_req );
 
         $this->assertSame( 'plugin/uninstalled', $headers['X-WC-Webhook-Topic'] );
         $this->assertTrue( isset( $headers['Authorization'] ) );
@@ -657,7 +662,7 @@ class WebhookLifecycleTest extends RestTestCase {
         $this->assertSame( 'paused', $real_reloaded->get_status(), 'Real GECX webhook must be updated' );
 
         // Primary stored option must be updated to the real webhook ID
-        $this->assertSame( $real_id, (int) get_option( 'gecx_webhook_id' ), 'Stored ID must be updated to real GECX webhook' );
+        $this->assertSame( $real_id, $this->int_option( 'gecx_webhook_id' ), 'Stored ID must be updated to real GECX webhook' );
     }
 
     public function test_minimize_order_webhook_payload_from_order_items_using_get_item_total(): void {
@@ -687,7 +692,10 @@ class WebhookLifecycleTest extends RestTestCase {
 
         $minimized = $this->rest_api->order_webhook->minimize_order_webhook_payload( $payload, 'order', $order_id, $webhook_id );
 
+        $this->assertIsArray( $minimized );
+        $this->assertIsArray( $minimized['line_items'] );
         $this->assertCount( 1, $minimized['line_items'] );
+        $this->assertIsArray( $minimized['line_items'][0] );
         $this->assertSame( $product_id, $minimized['line_items'][0]['product_id'] );
         $this->assertSame( 3, $minimized['line_items'][0]['quantity'] );
         // 99.99 / 3 = 33.33

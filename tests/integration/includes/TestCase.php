@@ -124,6 +124,69 @@ abstract class TestCase extends PolyfilledTestCase {
 	}
 
 	/**
+	 * Returns a REST response payload after asserting it is an array.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	protected function rest_data( \WP_REST_Response $response ): array {
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		return $data;
+	}
+
+	/**
+	 * Returns the HTTP status code stored in a WP_Error's error data.
+	 */
+	protected function error_status( \WP_Error $error ): int {
+		$data = $error->get_error_data();
+		$this->assertIsArray( $data );
+		$this->assertArrayHasKey( 'status', $data );
+		$this->assertIsInt( $data['status'] );
+		return $data['status'];
+	}
+
+	/**
+	 * Returns an option value cast to int after asserting it is scalar.
+	 */
+	protected function int_option( string $option ): int {
+		$value = get_option( $option );
+		$this->assertTrue( is_scalar( $value ) );
+		return (int) $value;
+	}
+
+	/**
+	 * Returns the headers map from a recorded HTTP request.
+	 *
+	 * @param array{url: string, args: array<string, mixed>} $request Recorded HTTP request.
+	 * @return array<string, string>
+	 */
+	protected function request_headers( array $request ): array {
+		$raw = $request['args']['headers'] ?? null;
+		$this->assertIsArray( $raw );
+		$headers = [];
+		foreach ( $raw as $key => $value ) {
+			$this->assertIsString( $key );
+			$this->assertTrue( is_scalar( $value ) );
+			$headers[ $key ] = (string) $value;
+		}
+		return $headers;
+	}
+
+	/**
+	 * Decodes the JSON body of a recorded HTTP request.
+	 *
+	 * @param array{url: string, args: array<string, mixed>} $request Recorded HTTP request.
+	 * @return array<int|string, mixed>
+	 */
+	protected function request_json_body( array $request ): array {
+		$body = $request['args']['body'] ?? null;
+		$this->assertIsString( $body );
+		$decoded = json_decode( $body, true );
+		$this->assertIsArray( $decoded );
+		return $decoded;
+	}
+
+	/**
 	 * Clears captured WooCommerce cookies mid-test.
 	 */
 	protected function clear_cookies(): void {
@@ -186,7 +249,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * Reads a session from the real woocommerce_sessions table.
 	 *
 	 * @param string $session_key Session key.
-	 * @return array<string, mixed>|null Unserialized session array or null.
+	 * @return array<int|string, mixed>|null Unserialized session array or null.
 	 */
 	protected function get_wc_session( string $session_key ): ?array {
 		global $wpdb;
@@ -196,7 +259,11 @@ abstract class TestCase extends PolyfilledTestCase {
 				$session_key
 			)
 		);
-		return null !== $val ? maybe_unserialize( $val ) : null;
+		if ( null === $val ) {
+			return null;
+		}
+		$data = maybe_unserialize( $val );
+		return is_array( $data ) ? $data : null;
 	}
 
 	/**
@@ -432,14 +499,15 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * Decodes JWT payload segment to an array.
 	 *
 	 * @param string $jwt JWT string.
-	 * @return array<string, mixed>|null
+	 * @return array<int|string, mixed>|null
 	 */
 	protected function decode_jwt_payload( string $jwt ): ?array {
 		$parts = explode( '.', $jwt );
 		if ( count( $parts ) !== 3 ) {
 			return null;
 		}
-		return json_decode( $this->base64_url_decode( $parts[1] ), true );
+		$decoded = json_decode( $this->base64_url_decode( $parts[1] ), true );
+		return is_array( $decoded ) ? $decoded : null;
 	}
 
 	/**
@@ -528,7 +596,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 */
 	protected function get_inline_styles( string $handle ): string {
 		$after = wp_styles()->get_data( $handle, 'after' );
-		return is_array( $after ) ? implode( "\n", $after ) : '';
+		return is_array( $after ) ? implode( "\n", array_filter( $after, 'is_string' ) ) : '';
 	}
 }
 

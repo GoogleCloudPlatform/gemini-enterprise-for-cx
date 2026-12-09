@@ -185,7 +185,7 @@ class RestApiTest extends RestTestCase {
         $perm = Console_API::check_admin_permissions( new WP_REST_Request() );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_logged_in_without_nonce_fails_csrf(): void {
@@ -195,7 +195,7 @@ class RestApiTest extends RestTestCase {
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertEquals( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_cookie_with_valid_nonce_succeeds(): void {
@@ -214,7 +214,7 @@ class RestApiTest extends RestTestCase {
 
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_custom_cookie_prefix_fails_csrf_without_nonce(): void {
@@ -226,7 +226,7 @@ class RestApiTest extends RestTestCase {
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertEquals( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_api_key_auth_succeeds_without_nonce(): void {
@@ -259,7 +259,7 @@ class RestApiTest extends RestTestCase {
         $perm = Session_Attribution::check_session_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertEquals( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_session_route_is_guarded_by_the_same_origin_permission_check(): void {
@@ -299,7 +299,7 @@ class RestApiTest extends RestTestCase {
         $perm = Session_Attribution::check_save_session_permissions( $request );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_save_session_permissions_refuse_a_request_from_the_store_without_a_valid_nonce(): void {
@@ -312,7 +312,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_success(): void {
@@ -331,7 +331,7 @@ class RestApiTest extends RestTestCase {
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertEquals( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_secret_route_check_admin_permissions_non_admin(): void {
@@ -343,7 +343,7 @@ class RestApiTest extends RestTestCase {
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
-        $this->assertEquals( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_order_created_webhooks_handler_rejects_invalid_characters(): void {
@@ -354,7 +354,7 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_Error );
         $this->assertEquals( 'invalid_secret', $response->get_error_code() );
-        $this->assertEquals( 400, $response->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $response ) );
     }
 
     /**
@@ -376,7 +376,7 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_Error );
         $this->assertEquals( 'invalid_secret', $response->get_error_code() );
-        $this->assertEquals( 400, $response->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $response ) );
     }
 
     public function test_order_created_webhooks_handler_accepts_consumer_secret_at_the_length_bound(): void {
@@ -388,7 +388,9 @@ class RestApiTest extends RestTestCase {
 
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_REST_Response );
-        $webhook = new WC_Webhook( $response->get_data()['webhook_id'] );
+        $data = $this->rest_data( $response );
+        $this->assertIsInt( $data['webhook_id'] );
+        $webhook = new WC_Webhook( $data['webhook_id'] );
         $this->assertEquals( $max_secret, $webhook->get_secret() );
     }
 
@@ -400,7 +402,7 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_Error );
         $this->assertEquals( 'invalid_secret', $response->get_error_code() );
-        $this->assertEquals( 400, $response->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $response ) );
     }
 
     public function test_order_created_webhooks_handler_registers_webhook_with_consumer_secret(): void {
@@ -415,9 +417,8 @@ class RestApiTest extends RestTestCase {
         $this->assertEquals( 200, $response->get_status() );
         $this->assertFalse( get_option( 'gecx_consumer_secret' ) );
 
-        $webhook_id = get_option( 'gecx_webhook_id' );
-        $this->assertNotNull( $webhook_id );
-        $this->assertTrue( (int) $webhook_id > 0 );
+        $webhook_id = $this->int_option( 'gecx_webhook_id' );
+        $this->assertGreaterThan( 0, $webhook_id );
         $webhook = new WC_Webhook( $webhook_id );
         $this->assertSame( 'order.created', $webhook->get_topic() );
         $this->assertSame( 'cs_test_consumer_secret_12345', $webhook->get_secret() );
@@ -438,8 +439,8 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( $response instanceof WP_REST_Response );
         $this->assertEquals( 200, $response->get_status() );
 
-        $webhook_id = get_option( 'gecx_webhook_id' );
-        $this->assertNotNull( $webhook_id );
+        $webhook_id = $this->int_option( 'gecx_webhook_id' );
+        $this->assertGreaterThan( 0, $webhook_id );
         $webhook = new WC_Webhook( $webhook_id );
         $this->assertSame( 'cs_preferred_secret', $webhook->get_secret() );
 
@@ -492,7 +493,7 @@ class RestApiTest extends RestTestCase {
         $res = Order_Webhook::ensure_order_webhook( 'cs_test_secret' );
         $this->assertTrue( $res instanceof WP_Error );
         $this->assertEquals( 'woocommerce_not_active', $res->get_error_code() );
-        $this->assertEquals( 500, $res->get_error_data()['status'] );
+        $this->assertSame( 500, $this->error_status( $res ) );
     }
 
     public function test_ensure_order_webhook_missing_secret_returns_error(): void {
@@ -501,7 +502,7 @@ class RestApiTest extends RestTestCase {
         $res = Order_Webhook::ensure_order_webhook( '' );
         $this->assertTrue( $res instanceof WP_Error );
         $this->assertEquals( 'missing_secret', $res->get_error_code() );
-        $this->assertEquals( 400, $res->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res ) );
     }
 
     public function test_ensure_order_webhook_refuses_non_https_console_url(): void {
@@ -511,7 +512,7 @@ class RestApiTest extends RestTestCase {
         $res = Order_Webhook::ensure_order_webhook( 'cs_test_secret' );
         $this->assertTrue( $res instanceof WP_Error );
         $this->assertEquals( 'console_url_refused', $res->get_error_code() );
-        $this->assertEquals( 400, $res->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res ) );
     }
 
     public function test_ensure_order_webhook_refuses_malformed_console_url(): void {
@@ -521,7 +522,7 @@ class RestApiTest extends RestTestCase {
         $res = Order_Webhook::ensure_order_webhook( 'cs_test_secret' );
         $this->assertTrue( $res instanceof WP_Error );
         $this->assertEquals( 'console_url_refused', $res->get_error_code() );
-        $this->assertEquals( 400, $res->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res ) );
     }
 
     /**
@@ -538,7 +539,7 @@ class RestApiTest extends RestTestCase {
         $res = $rest_api->session_attribution->save_session_handler( $request );
         $this->assertTrue( $res instanceof WP_Error );
         $this->assertEquals( 'invalid_session_id', $res->get_error_code() );
-        $this->assertEquals( 400, $res->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res ) );
     }
 
     public function test_save_session_handler_rejects_invalid_characters_and_length(): void {
@@ -550,7 +551,7 @@ class RestApiTest extends RestTestCase {
         $res1 = $rest_api->session_attribution->save_session_handler( $request1 );
         $this->assertTrue( $res1 instanceof WP_Error );
         $this->assertEquals( 'invalid_session_id', $res1->get_error_code() );
-        $this->assertEquals( 400, $res1->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res1 ) );
 
         // Test excessive length (>256)
         $request2 = new WP_REST_Request();
@@ -558,7 +559,7 @@ class RestApiTest extends RestTestCase {
         $res2 = $rest_api->session_attribution->save_session_handler( $request2 );
         $this->assertTrue( $res2 instanceof WP_Error );
         $this->assertEquals( 'invalid_session_id', $res2->get_error_code() );
-        $this->assertEquals( 400, $res2->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res2 ) );
 
         // Test missing session ID
         $request3 = new WP_REST_Request();
@@ -566,7 +567,7 @@ class RestApiTest extends RestTestCase {
         $res3 = $rest_api->session_attribution->save_session_handler( $request3 );
         $this->assertTrue( $res3 instanceof WP_Error );
         $this->assertEquals( 'missing_session_id', $res3->get_error_code() );
-        $this->assertEquals( 400, $res3->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res3 ) );
 
         // Test path traversal attempt
         $request4 = new WP_REST_Request();
@@ -574,7 +575,7 @@ class RestApiTest extends RestTestCase {
         $res4 = $rest_api->session_attribution->save_session_handler( $request4 );
         $this->assertTrue( $res4 instanceof WP_Error );
         $this->assertEquals( 'invalid_session_id', $res4->get_error_code() );
-        $this->assertEquals( 400, $res4->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res4 ) );
 
         // Test unconstrained slashes / invalid structure
         $request5 = new WP_REST_Request();
@@ -582,7 +583,7 @@ class RestApiTest extends RestTestCase {
         $res5 = $rest_api->session_attribution->save_session_handler( $request5 );
         $this->assertTrue( $res5 instanceof WP_Error );
         $this->assertEquals( 'invalid_session_id', $res5->get_error_code() );
-        $this->assertEquals( 400, $res5->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $res5 ) );
     }
 
     public function test_save_session_handler_accepts_resource_name_format_with_slashes(): void {
@@ -829,9 +830,9 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_REST_Response );
         $this->assertEquals( 200, $response->get_status() );
-        $data = $response->get_data();
+        $data = $this->rest_data( $response );
         $this->assertTrue( $data['success'] );
-        $this->assertNotNull( $data['webhook_id'] );
+        $this->assertIsInt( $data['webhook_id'] );
         $this->assertFalse( get_option( 'gecx_consumer_secret' ) );
 
         $webhook = new WC_Webhook( $data['webhook_id'] );
@@ -853,8 +854,9 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_REST_Response );
         $this->assertEquals( 200, $response->get_status() );
-        $data = $response->get_data();
+        $data = $this->rest_data( $response );
         $this->assertTrue( $data['success'] );
+        $this->assertIsInt( $data['webhook_id'] );
 
         $webhook = new WC_Webhook( $data['webhook_id'] );
         $this->assertSame( 'cs_preexisting_secret', $webhook->get_secret() );
@@ -870,7 +872,7 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->order_webhook->order_created_webhooks_handler( $request );
         $this->assertTrue( $response instanceof WP_Error );
         $this->assertEquals( 'missing_secret', $response->get_error_code() );
-        $this->assertEquals( 400, $response->get_error_data()['status'] );
+        $this->assertSame( 400, $this->error_status( $response ) );
     }
 
     public function test_enable_wc_auth_for_custom_endpoints_returns_true_for_resolved_custom_routes(): void {
@@ -1095,9 +1097,10 @@ class RestApiTest extends RestTestCase {
 
 		$response = rest_get_server()->dispatch( $request );
 		$this->assertSame( 200, $response->get_status() );
-		$data = $response->get_data();
+		$data = $this->rest_data( $response );
 		$this->assertTrue( $data['success'] );
-		$this->assertFalse( empty( $data['customer_jwt'] ) );
+		$this->assertIsString( $data['customer_jwt'] );
+		$this->assertNotSame( '', $data['customer_jwt'] );
 		$pub_key = Auth::get_public_key();
 		$this->assertNotNull( $pub_key );
 		$this->assertTrue( $this->verify_rs256_jwt( $data['customer_jwt'], $pub_key ) );
@@ -1115,9 +1118,10 @@ class RestApiTest extends RestTestCase {
 
 		$response = rest_get_server()->dispatch( $request );
 		$this->assertSame( 200, $response->get_status() );
-		$data = $response->get_data();
+		$data = $this->rest_data( $response );
 		$this->assertTrue( $data['success'] );
-		$this->assertFalse( empty( $data['customer_jwt'] ) );
+		$this->assertIsString( $data['customer_jwt'] );
+		$this->assertNotSame( '', $data['customer_jwt'] );
 		$pub_key = Auth::get_public_key();
 		$this->assertNotNull( $pub_key );
 		$this->assertTrue( $this->verify_rs256_jwt( $data['customer_jwt'], $pub_key ) );
@@ -1155,8 +1159,8 @@ class RestApiTest extends RestTestCase {
         $response = rest_get_server()->dispatch( $request );
 
         $this->assertSame( 200, $response->get_status() );
-        $data = $response->get_data();
-        $this->assertTrue( isset( $data['public_key'] ) );
+        $data = $this->rest_data( $response );
+        $this->assertIsString( $data['public_key'] );
         $this->assertStringContainsString( 'BEGIN PUBLIC KEY', $data['public_key'] );
     }
 
@@ -1347,6 +1351,7 @@ class RestApiTest extends RestTestCase {
         $response->header( 'Cart-Token', 'a.cart.token' );
 
         $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
+        $this->assertInstanceOf( WP_REST_Response::class, $result );
 
         $this->assertSame( [ 'items' => [], 'items_count' => 0 ], $result->get_data() );
         $this->assertSame( 'a.cart.token', $result->get_headers()['Cart-Token'] );
@@ -1364,8 +1369,9 @@ class RestApiTest extends RestTestCase {
         $response = new WP_REST_Response( [ 'items_count' => 0 ] );
 
         $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
+        $this->assertInstanceOf( WP_REST_Response::class, $result );
 
-        $this->assertArrayNotHasKey( 'id', $result->get_data() );
+        $this->assertArrayNotHasKey( 'id', $this->rest_data( $result ) );
     }
 
     /**
@@ -1380,8 +1386,9 @@ class RestApiTest extends RestTestCase {
         $response->header( 'Cart-Token', 'a.cart.token' );
 
         $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
+        $this->assertInstanceOf( WP_REST_Response::class, $result );
 
-        $this->assertSame( 99, $result->get_data()['id'] );
+        $this->assertSame( 99, $this->rest_data( $result )['id'] );
     }
 
     public function test_post_dispatch_does_not_copy_the_cart_token_into_batch_sub_responses(): void {
@@ -1400,6 +1407,7 @@ class RestApiTest extends RestTestCase {
         $response = new WP_REST_Response( $payload );
 
         $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
+        $this->assertInstanceOf( WP_REST_Response::class, $result );
 
         $this->assertSame( $payload, $result->get_data() );
     }
@@ -1438,7 +1446,7 @@ class RestApiTest extends RestTestCase {
 
         $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
-        $this->assertSame( [], $result->get_data()['responses'][0]['headers'] );
+        $this->assertSame( [], $this->batch_responses( $result )[0]['headers'] );
     }
 
     /**
@@ -1467,7 +1475,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertSame(
             [ 'Nonce' => 'a-nonce', 'Cart-Hash' => 'a-hash' ],
-            $result->get_data()['responses'][0]['headers']
+            $this->batch_responses( $result )[0]['headers']
         );
     }
 
@@ -1485,10 +1493,11 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
+        $result    = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
+        $responses = $this->batch_responses( $result );
 
-        $this->assertSame( [ 'items_count' => 1, 'id' => 99 ], $result->get_data()['responses'][0]['body'] );
-        $this->assertSame( 200, $result->get_data()['responses'][0]['status'] );
+        $this->assertSame( [ 'items_count' => 1, 'id' => 99 ], $responses[0]['body'] );
+        $this->assertSame( 200, $responses[0]['status'] );
     }
 
     public function test_batch_body_stripping_covers_every_sub_response(): void {
@@ -1502,11 +1511,11 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
+        $result    = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
+        $responses = $this->batch_responses( $result );
 
-        $data = $result->get_data();
-        $this->assertSame( [], $data['responses'][0]['headers'] );
-        $this->assertSame( [], $data['responses'][1]['headers'] );
+        $this->assertSame( [], $responses[0]['headers'] );
+        $this->assertSame( [], $responses[1]['headers'] );
     }
 
     /**
@@ -1576,7 +1585,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertSame( 200, $response->get_status() );
 
-        $data = $response->get_data();
+        $data = $this->rest_data( $response );
         $this->assertTrue( $data['success'] );
         $this->assertIsString( $data['nonce'] );
         $this->assertNotSame( '', $data['nonce'] );
@@ -1609,7 +1618,7 @@ class RestApiTest extends RestTestCase {
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( 0, get_current_user_id() );
 
-        $data = $response->get_data();
+        $data = $this->rest_data( $response );
         $this->assertTrue( $data['success'] );
         $this->assertIsString( $data['nonce'] );
         $this->assertNotSame( '', $data['nonce'] );
@@ -1643,21 +1652,21 @@ class RestApiTest extends RestTestCase {
 		$cross_site_req->set_header( 'Sec-Fetch-Site', 'cross-site' );
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $cross_site_req );
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 
 		// Cross-origin Origin header is rejected.
 		$cross_origin_req = new WP_REST_Request( 'POST', '/gecx/v1/auth-context' );
 		$cross_origin_req->set_header( 'Origin', 'https://evil.example.net' );
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $cross_origin_req );
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 
 		// Cross-origin Referer header (without Origin) is rejected.
 		$cross_referer_req = new WP_REST_Request( 'POST', '/gecx/v1/auth-context' );
 		$cross_referer_req->set_header( 'Referer', 'https://evil.example.net/attack.html' );
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $cross_referer_req );
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 	}
 
 	public function test_auth_context_permissions_rejects_a_request_carrying_no_origin_signal(): void {
@@ -1671,7 +1680,7 @@ class RestApiTest extends RestTestCase {
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $request );
 
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 	}
 
 	public function test_auth_context_permissions_rejects_sec_fetch_site_none(): void {
@@ -1688,7 +1697,7 @@ class RestApiTest extends RestTestCase {
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $request );
 
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 	}
 
 	public function test_auth_context_permissions_accepts_a_same_origin_referer_without_origin(): void {
@@ -1757,7 +1766,7 @@ class RestApiTest extends RestTestCase {
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $request );
 
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 	}
 
 	public function test_auth_context_permissions_rejects_a_non_http_origin_scheme(): void {
@@ -1769,7 +1778,7 @@ class RestApiTest extends RestTestCase {
 		$perm = $rest_api->auth_context->check_auth_context_permissions( $request );
 
 		$this->assertInstanceOf( WP_Error::class, $perm );
-		$this->assertSame( 403, $perm->get_error_data()['status'] );
+		$this->assertSame( 403, $this->error_status( $perm ) );
 	}
 
 	/**
@@ -1813,7 +1822,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 'rest_method_not_allowed', $perm->get_error_code() );
-        $this->assertSame( 405, $perm->get_error_data()['status'] );
+        $this->assertSame( 405, $this->error_status( $perm ) );
     }
 
 	public function test_auth_context_permissions_accept_a_post_that_arrived_as_post(): void {
@@ -1849,7 +1858,7 @@ class RestApiTest extends RestTestCase {
         $perm = ( new REST_API() )->auth_context->check_refresh_token_permissions( $request );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     /**
@@ -1868,7 +1877,7 @@ class RestApiTest extends RestTestCase {
         $perm = ( new REST_API() )->auth_context->check_refresh_token_permissions( $request );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     /**
@@ -1887,7 +1896,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 'rest_method_not_allowed', $perm->get_error_code() );
-        $this->assertSame( 405, $perm->get_error_data()['status'] );
+        $this->assertSame( 405, $this->error_status( $perm ) );
     }
 
     public function test_refresh_token_response_is_not_cacheable(): void {
@@ -1922,7 +1931,7 @@ class RestApiTest extends RestTestCase {
         $perm = Auth_Context::verify_request_origin( $request );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
     }
 
     public function test_auth_context_handler_returns_guest_jwt_for_unauthenticated_user(): void {
@@ -1935,7 +1944,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertSame( 200, $response->get_status() );
 
-        $data = $response->get_data();
+        $data = $this->rest_data( $response );
         $this->assertTrue( $data['success'] );
         $this->assertIsString( $data['nonce'] );
         $this->assertNotSame( '', $data['nonce'] );
@@ -1956,7 +1965,7 @@ class RestApiTest extends RestTestCase {
 
             $this->assertSame( 200, $response->get_status() );
 
-            $data = $response->get_data();
+            $data = $this->rest_data( $response );
             $this->assertTrue( $data['success'] );
             $this->assertIsString( $data['nonce'] );
             $this->assertNotSame( '', $data['nonce'] );
@@ -2279,7 +2288,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertSame( 'rest_forbidden', $result->get_error_code() );
-        $this->assertSame( 403, $result->get_error_data()['status'] ?? 0 );
+        $this->assertSame( 403, $this->error_status( $result ) );
     }
 
     public function test_save_session_handler_soft_ignores_invalid_or_expired_cart_token(): void {
@@ -2541,7 +2550,8 @@ class RestApiTest extends RestTestCase {
 
 		$row = $this->get_wc_session( 't_concurrent_cart_111' );
 		$this->assertIsArray( $row );
-		$this->assertSame( $newer_cart, maybe_unserialize( $row['cart'] ) );
+		$raw_cart = $row['cart'];
+		$this->assertSame( $newer_cart, is_string( $raw_cart ) ? maybe_unserialize( $raw_cart ) : $raw_cart );
 		$this->assertSame( 'projects/123/locations/global/commerceSessions/shopper-sess', $row['gecx_session_id'] ?? null );
 		$this->assertSame( 0, WC()->cart->persistent_cart_updates );
 		$this->assertSame( 0, $this->session_mock()->save_data_calls );
@@ -2709,7 +2719,7 @@ class RestApiTest extends RestTestCase {
 		$junk_order                 = new WC_Order();
 		$_SERVER['HTTP_CART_TOKEN'] = '<script>alert(1)</script>';
 		$rest_api->session_attribution->attach_session_to_order_metadata_store_api( $junk_order, new WP_REST_Request( 'POST', '/wc/store/v1/checkout' ) );
-		$this->assertSame( '', (string) $junk_order->get_meta( '_gecx_session_id' ) );
+		$this->assertSame( '', $junk_order->get_meta( '_gecx_session_id' ) );
 
 		unset( $_SERVER['HTTP_CART_TOKEN'] );
 	}
@@ -2734,7 +2744,7 @@ class RestApiTest extends RestTestCase {
 
 		( new REST_API() )->session_attribution->attach_session_to_order_metadata_store_api( $order, $request );
 
-		$this->assertSame( '', (string) $order->get_meta( '_gecx_session_id' ) );
+		$this->assertSame( '', $order->get_meta( '_gecx_session_id' ) );
 	}
 
 	/**
@@ -2758,7 +2768,7 @@ class RestApiTest extends RestTestCase {
 
 		( new REST_API() )->session_attribution->attach_session_to_order_metadata_store_api( $order, $request );
 
-		$this->assertSame( '', (string) $order->get_meta( '_gecx_session_id' ) );
+		$this->assertSame( '', $order->get_meta( '_gecx_session_id' ) );
 	}
 
 	public function test_attach_session_to_order_metadata_store_api_uses_the_browser_session_cookie_on_a_cart_token_checkout_from_the_store(): void {
@@ -2802,8 +2812,11 @@ class RestApiTest extends RestTestCase {
         $this->assertNotNull( $session_row );
         $this->assertArrayHasKey( 'cart', $session_row );
 
-        $cart_data = maybe_unserialize( $session_row['cart'] );
+        $raw_cart  = $session_row['cart'];
+        $cart_data = is_string( $raw_cart ) ? maybe_unserialize( $raw_cart ) : $raw_cart;
+        $this->assertIsArray( $cart_data );
         $this->assertArrayHasKey( 'item_key_1', $cart_data );
+        $this->assertIsArray( $cart_data['item_key_1'] );
         $this->assertSame( 42, $cart_data['item_key_1']['product_id'] );
         $this->assertSame( 2, $cart_data['item_key_1']['quantity'] );
         $this->assertSame( 1, $this->session_mock()->save_data_calls );
@@ -2876,7 +2889,7 @@ class RestApiTest extends RestTestCase {
         $mismatch = new WP_REST_Request( 'GET', '/wp/v2/users' );
         $result   = $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, rest_get_server(), $mismatch );
         $this->assertInstanceOf( WP_Error::class, $result );
-        $this->assertSame( 403, $result->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $result ) );
 
         // The rejection must not unlock capabilities for anything running later
         // in the same request.
@@ -2939,7 +2952,7 @@ class RestApiTest extends RestTestCase {
         $cross_site_req->set_header( 'Referer', get_home_url( $site_b, '/shop/' ) );
         $perm = $rest_api->auth_context->check_auth_context_permissions( $cross_site_req );
         $this->assertInstanceOf( WP_Error::class, $perm );
-        $this->assertSame( 403, $perm->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $perm ) );
 
         // Same subsite Referer is accepted.
         $same_site_req = new WP_REST_Request( 'POST', '/gecx/v1/auth-context' );
@@ -2953,8 +2966,9 @@ class RestApiTest extends RestTestCase {
 
         Auth::get_or_generate_keypair();
         $response = $rest_api->auth_context->auth_context_handler( $same_site_req );
-        $data     = $response->get_data();
-        $payload  = $this->decode_jwt_payload( $data['customer_jwt'] );
+        $data     = $this->rest_data( $response );
+        $this->assertIsString( $data['customer_jwt'] );
+        $payload = $this->decode_jwt_payload( $data['customer_jwt'] );
         $this->assertNotNull( $payload );
         $this->assertSame( 0, $payload['user_id'] );
         $this->assertSame( '', $payload['user_email'] );
@@ -2989,7 +3003,8 @@ class RestApiTest extends RestTestCase {
 
         $guest_response = $rest_api->auth_context->auth_context_handler( $origin_only_req );
         $this->assertSame( 200, $guest_response->get_status() );
-        $guest_data    = $guest_response->get_data();
+        $guest_data = $this->rest_data( $guest_response );
+        $this->assertIsString( $guest_data['customer_jwt'] );
         $guest_payload = $this->decode_jwt_payload( $guest_data['customer_jwt'] );
         $this->assertNotNull( $guest_payload );
         $this->assertSame( 0, $guest_payload['user_id'] );
@@ -3003,8 +3018,9 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( $rest_api->auth_context->check_auth_context_permissions( $path_req ) );
 
         $member_response = $rest_api->auth_context->auth_context_handler( $path_req );
-        $member_data     = $member_response->get_data();
-        $member_payload  = $this->decode_jwt_payload( $member_data['customer_jwt'] );
+        $member_data     = $this->rest_data( $member_response );
+        $this->assertIsString( $member_data['customer_jwt'] );
+        $member_payload = $this->decode_jwt_payload( $member_data['customer_jwt'] );
         $this->assertNotNull( $member_payload );
         $this->assertSame( $user_id, $member_payload['user_id'] );
         $this->assertSame( 'rootmember@example.com', $member_payload['user_email'] );
@@ -3053,6 +3069,8 @@ class RestApiTest extends RestTestCase {
 
         $response = (object) [ 'data' => [] ];
         $prepared = $rest_api->session_attribution->add_session_id_to_order_rest_response( $response, $order );
+        $this->assertInstanceOf( \stdClass::class, $prepared );
+        $this->assertIsArray( $prepared->data );
         $this->assertSame( $omnichannel_session, $prepared->data['_gecx_session_id'] );
 
         $order->update_meta_data( '_gecx_session_id', 'invalid_unqualified_session' );
@@ -3078,11 +3096,29 @@ class RestApiTest extends RestTestCase {
     }
 
     /**
+     * Returns the sub-response envelopes from a Store API batch response.
+     *
+     * @return array<int, array<int|string, mixed>>
+     */
+    private function batch_responses( WP_REST_Response $response ): array {
+        $data = $this->rest_data( $response );
+        $this->assertArrayHasKey( 'responses', $data );
+        $this->assertIsArray( $data['responses'] );
+        $responses = [];
+        foreach ( $data['responses'] as $index => $entry ) {
+            $this->assertIsInt( $index );
+            $this->assertIsArray( $entry );
+            $responses[ $index ] = $entry;
+        }
+        return $responses;
+    }
+
+    /**
      * Runs the post-dispatch sync for a Store API cart request and returns
      * the woocommerce_items_in_cart and woocommerce_cart_hash cookies it set.
      *
      * @param array<string, string> $headers Further request headers.
-     * @return array<string, mixed>
+     * @return array<string, array{value: string, expire: int, secure: bool}>
      */
     private function cart_cookies_set_by( string $method, string $route, string $cart_token = '', array $headers = [] ): array {
         $request = new WP_REST_Request( $method, $route );
