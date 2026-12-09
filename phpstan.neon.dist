@@ -2,7 +2,7 @@ includes:
 	- phar://phpstan.phar/conf/bleedingEdge.neon
 
 parameters:
-	level: 6
+	level: 7
 	paths:
 		- gecx-agent.php
 		- uninstall.php

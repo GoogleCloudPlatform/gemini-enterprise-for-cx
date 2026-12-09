@@ -250,7 +250,9 @@ class SyncStateTest extends RestTestCase {
         // The destination comes from an option and a filter, and the body
         // carries a store-signed admin JWT, so the request must validate the
         // host and must not hand the body to a redirect target.
-        $args = end( $this->http_requests )['args'];
+        $last = end( $this->http_requests );
+        $this->assertIsArray( $last );
+        $args = $last['args'];
         $this->assertTrue( $args['reject_unsafe_urls'] );
         $this->assertSame( 0, $args['redirection'] );
     }

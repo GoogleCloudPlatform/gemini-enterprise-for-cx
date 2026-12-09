@@ -142,7 +142,7 @@ class Console_Sync {
 
         $cron_disabled = defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON;
         if ( ! $cron_disabled ) {
-            if ( ! wp_next_scheduled( Admin::VERSION_SYNC_CRON_HOOK ) ) {
+            if ( false === wp_next_scheduled( Admin::VERSION_SYNC_CRON_HOOK ) ) {
                 wp_schedule_single_event( time(), Admin::VERSION_SYNC_CRON_HOOK );
             }
             return;
@@ -517,7 +517,7 @@ class Console_Sync {
                     'Accept'        => 'application/json',
                     'Authorization' => 'Bearer ' . $admin_jwt,
                 ],
-                'body'        => wp_json_encode(
+                'body'        => (string) wp_json_encode(
                     [
                         'expected_agent_id' => $current_agent,
                     ]
@@ -604,11 +604,11 @@ class Console_Sync {
         // same thing. Validated raw and rejected, never sanitized into shape:
         // stripping characters would turn a name this store should refuse into
         // one it silently adopts.
-        if ( '' !== $actual && ! preg_match( Auth::RESOURCE_NAME_PATTERN, $actual ) ) {
+        if ( '' !== $actual && 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $actual ) ) {
             $this->log_sync( 'response agent id is not a valid resource name, ignoring' );
             return;
         }
-        if ( '' !== $actual_broker && ! preg_match( Auth::RESOURCE_NAME_PATTERN, $actual_broker ) ) {
+        if ( '' !== $actual_broker && 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $actual_broker ) ) {
             $this->log_sync( 'response token broker is not a valid resource name, ignoring' );
             return;
         }
@@ -791,7 +791,7 @@ class Console_Sync {
                     'Accept'        => 'application/json',
                     'Authorization' => 'Bearer ' . $admin_jwt,
                 ],
-                'body'        => wp_json_encode(
+                'body'        => (string) wp_json_encode(
                     [
                         'agent_id' => $agent_id,
                     ]

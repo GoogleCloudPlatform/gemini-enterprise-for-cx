@@ -443,7 +443,7 @@ class Cart_Binding {
      * WooCommerce has not, as it does not for most REST requests. Uses the
      * session handler the store configured (woocommerce_session_handler).
      *
-     * @return object|null
+     * @return \WC_Session|null
      */
     private static function get_session_handler() {
         if ( ! function_exists( 'WC' ) ) {
@@ -485,7 +485,7 @@ class Cart_Binding {
      * still verifies. Only a guest key that is the session WooCommerce kept is
      * the browser's.
      *
-     * @param object $session WC()->session.
+     * @param \WC_Session $session WC()->session.
      * @return string
      */
     private static function get_browser_guest_key( $session ): string {
@@ -630,6 +630,7 @@ class Cart_Binding {
      *
      * @param object $session WC()->session.
      * @return bool
+     * @phpstan-assert-if-true \WC_Session_Handler $session
      */
     private static function is_table_backed( $session ): bool {
         if ( ! $session instanceof \WC_Session_Handler ) {
@@ -951,9 +952,9 @@ class Cart_Binding {
      * `WC()->session` (table-backed or external Redis/Memcached) without
      * draining `$agent_key`. Must be called inside `with_merge_lock()`.
      *
-     * @param object $session               WC()->session for the browser.
-     * @param string $agent_key             Guest session key (`t_...`).
-     * @param bool   $set_cookie_if_missing Whether to set cookie on uncookied external session.
+     * @param \WC_Session $session               WC()->session for the browser.
+     * @param string      $agent_key             Guest session key (`t_...`).
+     * @param bool        $set_cookie_if_missing Whether to set cookie on uncookied external session.
      * @return \WP_REST_Response|\WP_Error
      */
     private static function sync_agent_into_browser_session( $session, string $agent_key, bool $set_cookie_if_missing ) {
@@ -982,10 +983,10 @@ class Cart_Binding {
             }
         }
         if ( null === $browser_lines ) {
-            $browser_lines = self::extract_cart_lines( method_exists( $session, 'get' ) ? $session->get( 'cart' ) : null );
+            $browser_lines = self::extract_cart_lines( $session->get( 'cart' ) );
         }
         if ( null === $ledger ) {
-            $ledger = self::extract_merged_ledger( method_exists( $session, 'get' ) ? $session->get( 'gecx_merged' ) : null );
+            $ledger = self::extract_merged_ledger( $session->get( 'gecx_merged' ) );
         }
 
         $prev_sync = isset( $ledger[ $agent_key ] ) && is_array( $ledger[ $agent_key ] ) ? $ledger[ $agent_key ] : [];
@@ -1009,10 +1010,10 @@ class Cart_Binding {
 
         $session->set( 'cart', $diff['cart'] );
         $session->set( 'gecx_merged', $ledger );
-        if ( '' !== $gecx_session_id && method_exists( $session, 'get' ) && empty( $session->get( 'gecx_session_id' ) ) ) {
+        if ( '' !== $gecx_session_id && empty( $session->get( 'gecx_session_id' ) ) ) {
             $session->set( 'gecx_session_id', $gecx_session_id );
         }
-        if ( $set_cookie_if_missing && ! empty( $diff['cart'] ) && '' === self::get_browser_guest_key( $session ) && ! Cart_Session::has_woocommerce_session_cookie() ) {
+        if ( $set_cookie_if_missing && ! empty( $diff['cart'] ) && '' === self::get_browser_guest_key( $session ) && ! Cart_Session::has_woocommerce_session_cookie() && method_exists( $session, 'set_customer_session_cookie' ) ) {
             $session->set_customer_session_cookie( true );
         }
         if ( ! $table_backed && method_exists( $session, 'save_data' ) ) {

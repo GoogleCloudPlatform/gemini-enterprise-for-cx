@@ -120,7 +120,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                 if ( class_exists( Auth::class ) ) {
                     Auth::log( 'Uninstall notification skipped for ' . $gecx_store_url . ': too little of the notification time budget remains to complete a request.', 'warning' );
                 }
-            } elseif ( is_string( $gecx_payload ) && 'https' === $gecx_scheme && ( function_exists( 'wp_http_validate_url' ) ? wp_http_validate_url( $gecx_webhook_url ) : filter_var( $gecx_webhook_url, FILTER_VALIDATE_URL ) ) ) {
+            } elseif ( is_string( $gecx_payload ) && 'https' === $gecx_scheme && false !== ( function_exists( 'wp_http_validate_url' ) ? wp_http_validate_url( $gecx_webhook_url ) : filter_var( $gecx_webhook_url, FILTER_VALIDATE_URL ) ) ) {
                 // Bounded at $gecx_notify_timeout_seconds for this site, and at
                 // $gecx_notify_budget_seconds across the whole network. Only
                 // sites that hold a store-signed RS256 JWT reach this.
@@ -186,39 +186,32 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                     }
                 }
             }
-        } elseif ( isset( $wpdb ) && is_object( $wpdb ) ) {
+        } elseif ( $wpdb instanceof \wpdb ) {
             // WooCommerce is deactivated or unavailable: clean up directly via $wpdb
             // so the webhook row does not survive and resume firing when WooCommerce
             // is re-activated later.
             $gecx_table_name   = $wpdb->prefix . 'wc_webhooks';
-            $gecx_table_exists = true;
-            if ( method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' ) ) {
-                $gecx_escaped_like = method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( $gecx_table_name ) : $gecx_table_name;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $gecx_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gecx_escaped_like ) ) === $gecx_table_name );
-            }
+            $gecx_escaped_like = $wpdb->esc_like( $gecx_table_name );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $gecx_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gecx_escaped_like ) ) === $gecx_table_name );
             if ( $gecx_table_exists ) {
                 if ( ! empty( $gecx_webhook_id ) ) {
-                    if ( method_exists( $wpdb, 'delete' ) ) {
-                        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                        $wpdb->delete( $gecx_table_name, [ 'webhook_id' => (int) $gecx_webhook_id ], [ '%d' ] );
-                    }
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                    $wpdb->delete( $gecx_table_name, [ 'webhook_id' => (int) $gecx_webhook_id ], [ '%d' ] );
                     if ( function_exists( 'wp_cache_delete' ) ) {
                         wp_cache_delete( (int) $gecx_webhook_id, 'webhooks' );
                     }
                 }
 
-                if ( method_exists( $wpdb, 'delete' ) ) {
-                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                    $wpdb->delete(
-                        $gecx_table_name,
-                        [
-                            'name'  => 'GECX Agent Order Created',
-                            'topic' => 'order.created',
-                        ],
-                        [ '%s', '%s' ]
-                    );
-                }
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $wpdb->delete(
+                    $gecx_table_name,
+                    [
+                        'name'  => 'GECX Agent Order Created',
+                        'topic' => 'order.created',
+                    ],
+                    [ '%s', '%s' ]
+                );
                 if ( function_exists( 'delete_transient' ) ) {
                     delete_transient( 'woocommerce_webhook_ids' );
                     delete_transient( 'woocommerce_webhook_ids_status_active' );
@@ -311,12 +304,12 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
             delete_transient( class_exists( Auth::class ) && defined( Auth::class . '::GUEST_JWT_CACHE_TRANSIENT' ) ? Auth::GUEST_JWT_CACHE_TRANSIENT : 'gecx_guest_jwt_cache' );
         }
 
-        if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) ) {
+        if ( $wpdb instanceof \wpdb ) {
             $gecx_options_table = $wpdb->prefix . 'options';
-            $gecx_esc_oauth     = ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( '_transient_gecx_oauth_state_' ) : '_transient_gecx_oauth_state_' ) . '%';
-            $gecx_esc_oauth_t   = ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( '_transient_timeout_gecx_oauth_state_' ) : '_transient_timeout_gecx_oauth_state_' ) . '%';
-            $gecx_esc_iss       = ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( '_transient_gecx_unknown_iss_' ) : '_transient_gecx_unknown_iss_' ) . '%';
-            $gecx_esc_iss_t     = ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( '_transient_timeout_gecx_unknown_iss_' ) : '_transient_timeout_gecx_unknown_iss_' ) . '%';
+            $gecx_esc_oauth     = $wpdb->esc_like( '_transient_gecx_oauth_state_' ) . '%';
+            $gecx_esc_oauth_t   = $wpdb->esc_like( '_transient_timeout_gecx_oauth_state_' ) . '%';
+            $gecx_esc_iss       = $wpdb->esc_like( '_transient_gecx_unknown_iss_' ) . '%';
+            $gecx_esc_iss_t     = $wpdb->esc_like( '_transient_timeout_gecx_unknown_iss_' ) . '%';
 
             // Clean up unindexed transient rows from wp_options on non-object-cache stores.
             // On persistent object cache stores (Redis/Memcached), transients expire by TTL
@@ -340,17 +333,14 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
         // Strip gecx_session_id from active WooCommerce customer session rows.
         // Note: session_value LIKE '%gecx_session_id%' performs an unindexed full scan of
         // woocommerce_sessions, acceptable only as a one-shot batch cleanup during uninstall.
-        if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'get_results' ) && method_exists( $wpdb, 'update' ) && method_exists( $wpdb, 'prepare' ) ) {
-            $gecx_sessions_table  = $wpdb->prefix . 'woocommerce_sessions';
-            $gecx_sessions_exists = true;
-            if ( method_exists( $wpdb, 'get_var' ) ) {
-                $gecx_escaped_sessions_table = method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( $gecx_sessions_table ) : $gecx_sessions_table;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                $gecx_sessions_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gecx_escaped_sessions_table ) ) === $gecx_sessions_table );
-            }
+        if ( $wpdb instanceof \wpdb ) {
+            $gecx_sessions_table         = $wpdb->prefix . 'woocommerce_sessions';
+            $gecx_escaped_sessions_table = $wpdb->esc_like( $gecx_sessions_table );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $gecx_sessions_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gecx_escaped_sessions_table ) ) === $gecx_sessions_table );
             if ( $gecx_sessions_exists ) {
-                $gecx_sessions_like        = '%' . ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( 'gecx_session_id' ) : 'gecx_session_id' ) . '%';
-                $gecx_merged_sessions_like = '%' . ( method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( 'gecx_merged' ) : 'gecx_merged' ) . '%';
+                $gecx_sessions_like        = '%' . $wpdb->esc_like( 'gecx_session_id' ) . '%';
+                $gecx_merged_sessions_like = '%' . $wpdb->esc_like( 'gecx_merged' ) . '%';
                 $gecx_batch_limit          = 500;
                 $gecx_max_batches          = 100;
                 $gecx_batch_count          = 0;

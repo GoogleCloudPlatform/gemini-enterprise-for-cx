@@ -183,7 +183,7 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
-        $order    = wc_create_order();
+        $order    = $this->create_wc_order();
         $order_id = $order->get_id();
 
         $this->assertFalse( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $order_id ) );
@@ -196,7 +196,7 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
-        $order = wc_create_order();
+        $order = $this->create_wc_order();
         $order->update_meta_data( '_gecx_session_id', 'invalid session spaces <script>' );
         $order->save();
         $order_id = $order->get_id();
@@ -211,7 +211,7 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
-        $order = wc_create_order();
+        $order = $this->create_wc_order();
         $order->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-123' );
         $order->save();
         $order_id = $order->get_id();
@@ -223,7 +223,7 @@ class WebhookLifecycleTest extends RestTestCase {
         $webhook_id = $this->create_gecx_webhook();
         $webhook    = new WC_Webhook( $webhook_id );
 
-        $order = wc_create_order();
+        $order = $this->create_wc_order();
         $order->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-123' );
         $order->save();
         $order_id = $order->get_id();
@@ -471,6 +471,7 @@ class WebhookLifecycleTest extends RestTestCase {
         include dirname( __DIR__, 3 ) . '/uninstall.php';
 
         $last_req = end( $this->http_requests );
+        $this->assertIsArray( $last_req );
         $headers  = $last_req['args']['headers'];
 
         // The RS256 Bearer JWT is the sole credential on plugin/uninstalled.
@@ -560,19 +561,19 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_agent_enabled', 1 );
 
         // Raw UUID (non-resource name format)
-        $order1 = wc_create_order();
+        $order1 = $this->create_wc_order();
         $order1->update_meta_data( '_gecx_session_id', 'TestSessionToken0123456789abcdefghijklmnopq' );
         $order1->save();
         $this->assertFalse( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $order1->get_id() ) );
 
         // Alphanumeric project ID instead of numeric project number
-        $order2 = wc_create_order();
+        $order2 = $this->create_wc_order();
         $order2->update_meta_data( '_gecx_session_id', 'projects/my-cool-project/locations/global/commerceSessions/sess-123' );
         $order2->save();
         $this->assertFalse( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $order2->get_id() ) );
 
         // Numeric project number (canonical resource name format) succeeds
-        $order3 = wc_create_order();
+        $order3 = $this->create_wc_order();
         $order3->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-123' );
         $order3->save();
         $this->assertTrue( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $order3->get_id() ) );
@@ -589,7 +590,7 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
-        $foreign = wc_create_order();
+        $foreign = $this->create_wc_order();
         $foreign->update_meta_data( '_gecx_session_id', 'projects/987654321/locations/global/commerceSessions/sess-123' );
         $foreign->save();
         $this->assertTrue( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $foreign->get_id() ) );
@@ -599,14 +600,14 @@ class WebhookLifecycleTest extends RestTestCase {
         $this->assertStringContainsString( 'project 987654321', $this->logs[0]['message'] );
 
         // A project number that merely starts with the linked one is another project.
-        $prefixed = wc_create_order();
+        $prefixed = $this->create_wc_order();
         $prefixed->update_meta_data( '_gecx_session_id', 'projects/1234/locations/global/omnichannelSessions/sess-123' );
         $prefixed->save();
         $this->assertTrue( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $prefixed->get_id() ) );
         $this->assertCount( 2, $this->logs );
         $this->assertStringContainsString( 'project 1234,', $this->logs[1]['message'] );
 
-        $own = wc_create_order();
+        $own = $this->create_wc_order();
         $own->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/omnichannelSessions/sess-123' );
         $own->save();
         $this->assertTrue( $this->rest_api->order_webhook->gate_order_webhook_delivery( true, $webhook, $own->get_id() ) );
@@ -662,7 +663,7 @@ class WebhookLifecycleTest extends RestTestCase {
     public function test_minimize_order_webhook_payload_from_order_items_using_get_item_total(): void {
         $webhook_id = $this->create_gecx_webhook();
 
-        $order = wc_create_order();
+        $order = $this->create_wc_order();
         $order->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-701' );
         $order->set_currency( 'USD' );
 

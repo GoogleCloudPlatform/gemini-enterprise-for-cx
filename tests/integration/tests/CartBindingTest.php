@@ -117,7 +117,9 @@ class CartBindingTest extends RestTestCase {
         $route  = $routes['/gecx/v1/cart-session'][0] ?? null;
         $this->assertNotNull( $route );
         $this->assertSame( [ 'POST' ], array_keys( $route['methods'] ) );
+        $this->assertArrayHasKey( 'permission_callback', $route );
         $check = $route['permission_callback'];
+        $this->assertIsCallable( $check );
 
 		$same_origin = new WP_REST_Request( 'POST', '/gecx/v1/cart-session' );
 		$same_origin->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );

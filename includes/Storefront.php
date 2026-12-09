@@ -332,7 +332,7 @@ class Storefront {
         $blocks_url        = plugins_url( $blocks_file, $this->plugin_file );
         wp_register_script(
             'gecx-editor-blocks',
-            $blocks_url,
+            '' !== $blocks_url ? $blocks_url : false,
             $blocks_asset['dependencies'],
             $blocks_asset['version'],
             true
@@ -853,7 +853,8 @@ class Storefront {
         if ( 1 !== preg_match( $pattern, $html, $match, PREG_OFFSET_CAPTURE ) ) {
             return null;
         }
-        if ( ! preg_match_all( '/<(\/?)ul\b[^>]*>/i', $html, $tags, PREG_OFFSET_CAPTURE | PREG_SET_ORDER, $match[0][1] ) ) {
+        $tag_count = preg_match_all( '/<(\/?)ul\b[^>]*>/i', $html, $tags, PREG_OFFSET_CAPTURE | PREG_SET_ORDER, $match[0][1] );
+        if ( false === $tag_count || 0 === $tag_count ) {
             return null;
         }
         $depth = 0;
@@ -1324,7 +1325,7 @@ class Storefront {
         }
 
         $product = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
-        if ( ! $product || ! $product->is_purchasable() ) {
+        if ( ! $product instanceof \WC_Product || ! $product->is_purchasable() ) {
             return 0;
         }
         // A store that hides prices (for guests, say) by blanking the price
@@ -1539,7 +1540,7 @@ class Storefront {
      * @return bool
      */
     protected function can_show_prompts_for_product( int $product_id ): bool {
-        if ( $product_id <= 0 || ! function_exists( 'wc_get_product' ) || ! wc_get_product( $product_id ) ) {
+        if ( $product_id <= 0 || ! function_exists( 'wc_get_product' ) || ! wc_get_product( $product_id ) instanceof \WC_Product ) {
             return false;
         }
         if ( 'publish' === get_post_status( $product_id ) && ! post_password_required( $product_id ) ) {
@@ -1574,7 +1575,8 @@ class Storefront {
                 ? $product->get_meta( '_gecx_suggested_prompts_override', true )
                 : get_post_meta( $product_id, '_gecx_suggested_prompts_override', true );
             if ( ! empty( $override ) ) {
-                $prompts_array = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) $override ) ) );
+                $lines         = preg_split( '/\r\n|\r|\n/', (string) $override );
+                $prompts_array = is_array( $lines ) ? array_filter( array_map( 'trim', $lines ) ) : [];
                 if ( ! empty( $prompts_array ) ) {
                     $attrs['static-prompts'] = wp_json_encode( array_values( $prompts_array ) );
                 }

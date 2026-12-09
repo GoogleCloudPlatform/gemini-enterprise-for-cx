@@ -148,12 +148,12 @@ class Console_API {
         // and would be written to gecx_agent_name.
         $agent_name = trim( (string) $request->get_param( 'agent_name' ) );
 
-        if ( '' === $agent_name || ! preg_match( Auth::RESOURCE_NAME_PATTERN, $agent_name ) ) {
+        if ( '' === $agent_name || 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $agent_name ) ) {
             return new \WP_Error( 'gecx_invalid_agent_name', __( 'Missing or malformed agent_name.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
 
         $token_broker = trim( (string) $request->get_param( 'token_broker_name' ) );
-        if ( '' !== $token_broker && ! preg_match( Auth::RESOURCE_NAME_PATTERN, $token_broker ) ) {
+        if ( '' !== $token_broker && 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $token_broker ) ) {
             return new \WP_Error( 'gecx_invalid_token_broker', __( 'Malformed token_broker_name.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
 
@@ -226,7 +226,7 @@ class Console_API {
         // caller must supply one, otherwise this endpoint is CSRF-able.
         // WooCommerce API key callers present no cookie and are authorized by
         // the capability check below instead.
-        $nonce_is_valid = ! empty( $nonce ) && wp_verify_nonce( $nonce, 'wp_rest' );
+        $nonce_is_valid = ! empty( $nonce ) && false !== wp_verify_nonce( $nonce, 'wp_rest' );
 
         if ( ! empty( $nonce ) && ! $nonce_is_valid ) {
             return new \WP_Error( 'rest_forbidden', __( 'Invalid nonce.', 'gemini-enterprise-for-cx' ), [ 'status' => 403 ] );

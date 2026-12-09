@@ -348,9 +348,11 @@ class Session_Attribution {
      * @param bool   $insert_when_missing Whether to insert a new row if none exists yet.
      */
     private static function persist_session_id_to_row( $wpdb, string $session_key, string $session_id, bool $insert_when_missing ): void {
+        $table = $wpdb->prefix . 'woocommerce_sessions';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct query required to sync WooCommerce session data across requests.
         $existing_session = $wpdb->get_var( $wpdb->prepare(
-            "SELECT session_value FROM {$wpdb->prefix}woocommerce_sessions WHERE session_key = %s",
+            'SELECT session_value FROM %i WHERE session_key = %s',
+            $table,
             $session_key
         ) );
 
@@ -378,9 +380,10 @@ class Session_Attribution {
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Direct query required to sync WooCommerce session data across requests.
         $sync_result = $wpdb->query( $wpdb->prepare(
-            "INSERT INTO {$wpdb->prefix}woocommerce_sessions (session_key, session_value, session_expiry)
+            'INSERT INTO %i (session_key, session_value, session_expiry)
              VALUES (%s, %s, %d)
-             ON DUPLICATE KEY UPDATE session_value = %s, session_expiry = %d",
+             ON DUPLICATE KEY UPDATE session_value = %s, session_expiry = %d',
+            $table,
             $session_key,
             $serialized_data,
             $expiry,
@@ -584,7 +587,7 @@ class Session_Attribution {
             'get_callback' => function( $order_array ) {
                 if ( function_exists( 'wc_get_order' ) ) {
                     $order = wc_get_order( $order_array['id'] );
-                    return $order ? $order->get_meta( '_gecx_session_id' ) : '';
+                    return false !== $order ? $order->get_meta( '_gecx_session_id' ) : '';
                 }
                 return '';
             },
