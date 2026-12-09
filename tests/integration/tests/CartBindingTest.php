@@ -55,8 +55,8 @@ class CartBindingTest extends RestTestCase {
     /**
      * Stores a session row holding the given cart lines.
      *
-     * @param string $session_key Session key.
-     * @param array  $lines       Cart lines keyed by cart item key.
+     * @param string               $session_key Session key.
+     * @param array<string, mixed> $lines       Cart lines keyed by cart item key.
      */
     private function given_session_with_cart( string $session_key, array $lines ): void {
         $this->set_wc_session( $session_key, [ 'cart' => maybe_serialize( $lines ) ] );
@@ -66,7 +66,8 @@ class CartBindingTest extends RestTestCase {
      * Gives the browser a session cookie that WooCommerce accepted, as it
      * does for a guest who added to their cart.
      *
-     * @param string $session_key Guest session key.
+     * @param string               $session_key Guest session key.
+     * @param array<string, mixed> $cart_lines  Optional cart lines to seed on the session.
      */
     private function given_browser_session( string $session_key, array $cart_lines = [] ): void {
         $_COOKIE['wp_woocommerce_session_test'] = $session_key . '||12345||12345||hash';
@@ -98,6 +99,12 @@ class CartBindingTest extends RestTestCase {
         return $response;
     }
 
+    /**
+     * Calls the cart-session route and returns its decoded response payload.
+     *
+     * @param string|null $cart_token Optional cart token.
+     * @return array<string, mixed>
+     */
     private function bind( ?string $cart_token ): array {
         return $this->bind_response( $cart_token )->get_data();
     }

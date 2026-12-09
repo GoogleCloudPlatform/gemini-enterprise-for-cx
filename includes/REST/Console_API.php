@@ -135,6 +135,9 @@ class Console_API {
 
     /**
      * Apply an agent link reported by Google Cloud.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return \WP_REST_Response|\WP_Error
      */
     public function link_agent_handler( \WP_REST_Request $request ) {
         // Both values are validated raw against Auth::RESOURCE_NAME_PATTERN,
@@ -193,6 +196,9 @@ class Console_API {
      * Accepts authenticated WooCommerce API key calls, or a browser session
      * cookie with a valid WP REST nonce. Either way the user must hold
      * manage_woocommerce or manage_options.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return true|\WP_Error
      */
     public static function check_admin_permissions( \WP_REST_Request $request ) {
         // A Cart-Token identifies a shopper session, never a store operator.
@@ -250,6 +256,9 @@ class Console_API {
 
     /**
      * Handle the GET request to retrieve the store's RSA public key PEM.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return \WP_REST_Response|\WP_Error
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- WP_REST_Server route callback signature.
     public function get_public_key_handler( \WP_REST_Request $request ) {
@@ -281,6 +290,9 @@ class Console_API {
      * Auth::is_request_to_route() resolves the route in the order
      * WordPress does. A request that cannot name a route yet is left to
      * WooCommerce's own answer rather than being granted one.
+     *
+     * @param bool                  $is_rest_api Whether WooCommerce considers this a REST API request.
+     * @param \WP_REST_Request|null $request     Optional REST request instance.
      */
     public function enable_wc_auth_for_custom_endpoints( bool $is_rest_api, $request = null ): bool {
         if ( $is_rest_api ) {
@@ -325,11 +337,11 @@ class Console_API {
      * asks whether someone is logged in still gets a truthful answer while
      * nothing gated by a capability can be exercised.
      *
-     * @param mixed $allcaps Array of key/value pairs where keys represent a capability name and boolean values represent whether the user has that capability.
-     * @param array $caps    Required primitive capabilities for the requested capability.
-     * @param array $args    Arguments that accompany the requested capability check.
-     * @param mixed $user    WP_User object.
-     * @return array Filtered capabilities map.
+     * @param mixed               $allcaps Array of key/value pairs where keys represent a capability name and boolean values represent whether the user has that capability.
+     * @param array<int, string>  $caps    Required primitive capabilities for the requested capability.
+     * @param array<int, mixed>   $args    Arguments that accompany the requested capability check.
+     * @param mixed               $user    WP_User object.
+     * @return array<string, mixed> Filtered capabilities map.
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress user_has_cap filter signature.
     public function restrict_widened_wc_auth_before_dispatch( $allcaps, $caps = [], $args = [], $user = null ): array {

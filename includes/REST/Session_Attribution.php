@@ -179,6 +179,9 @@ class Session_Attribution {
 
     /**
      * Handle the POST request to save the session ID in the WooCommerce customer session.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return \WP_REST_Response|\WP_Error
      */
     public function save_session_handler( \WP_REST_Request $request ) {
         // Validated raw against is_valid_session_id(), which is a strict
@@ -401,6 +404,9 @@ class Session_Attribution {
     /**
      * Check permissions for session API route.
      * Requires a valid WP REST nonce to prevent CSRF.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return true|\WP_Error
      */
     public static function check_session_permissions( \WP_REST_Request $request ) {
         $nonce = $request->get_header( 'X-WP-Nonce' );
@@ -512,6 +518,9 @@ class Session_Attribution {
 
     /**
      * Bind Session ID to Created Order
+     *
+     * @param \WC_Order            $order Order instance.
+     * @param array<string, mixed> $data  Posted checkout data.
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WooCommerce action callback signature.
     public function attach_session_to_order_metadata( $order, $data ): void {

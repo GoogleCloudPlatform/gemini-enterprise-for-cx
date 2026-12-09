@@ -918,8 +918,8 @@ class Storefront {
     /**
      * Inject agent button into Gutenberg Navigation Block (FSE / Block Themes).
      *
-     * @param string $block_content Rendered block HTML.
-     * @param array  $block         Block data array.
+     * @param string               $block_content Rendered block HTML.
+     * @param array<string, mixed> $block         Block data array.
      * @return string Modified block HTML.
      */
     public function inject_block_navigation_agent_button( string $block_content, array $block = [] ): string {
@@ -1119,8 +1119,8 @@ class Storefront {
     /**
      * Inject suggested prompts into WooCommerce Single Product Blocks (FSE / Block Themes).
      *
-     * @param string $block_content Rendered block HTML.
-     * @param array  $block         Block data array.
+     * @param string               $block_content Rendered block HTML.
+     * @param array<string, mixed> $block         Block data array.
      * @return string Modified block HTML.
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress render_block filter callback signature.
@@ -1247,9 +1247,9 @@ class Storefront {
      * After the block rather than inside its price container, which some
      * block themes style so that anything else in it is hidden.
      *
-     * @param string $block_content Rendered block HTML.
-     * @param array  $block         Block data array.
-     * @param mixed  $instance      WP_Block instance.
+     * @param string               $block_content Rendered block HTML.
+     * @param array<string, mixed> $block         Block data array.
+     * @param mixed                $instance      WP_Block instance.
      * @return string Modified block HTML.
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- WordPress render_block filter callback signature.
@@ -1405,7 +1405,7 @@ class Storefront {
     /**
      * Render suggested prompts via shortcode.
      *
-     * @param array $atts Shortcode attributes.
+     * @param array<string, mixed> $atts Shortcode attributes.
      * @return string HTML output.
      */
     public function render_suggested_prompts_shortcode( array $atts = [] ): string {
@@ -1635,7 +1635,7 @@ class Storefront {
     /**
      * Render the agent button custom element HTML.
      *
-     * @param array $overrides Attribute overrides.
+     * @param array<string, mixed> $overrides Attribute overrides.
      * @return string HTML output.
      */
     public function get_agent_button_html( array $overrides = [] ): string {
