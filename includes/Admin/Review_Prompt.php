@@ -142,7 +142,8 @@ class Review_Prompt {
      * @param string $new_agent      Agent name now linked.
      */
     public static function record_linked( string $previous_agent, string $new_agent ): void {
-        if ( 0 === (int) get_option( self::LINKED_AT_OPTION, 0 ) ) {
+        $raw_linked_at = get_option( self::LINKED_AT_OPTION, 0 );
+        if ( 0 === ( is_numeric( $raw_linked_at ) ? (int) $raw_linked_at : 0 ) ) {
             add_option( self::LINKED_AT_OPTION, time(), '', false );
             return;
         }
@@ -214,7 +215,8 @@ class Review_Prompt {
      * credentials Google reported as unusable is not asked for a review.
      */
     public static function is_agent_active(): bool {
-        return '' !== (string) get_option( 'gecx_agent_name', '' )
+        $agent_name = get_option( 'gecx_agent_name', '' );
+        return is_string( $agent_name ) && '' !== $agent_name
             && Admin::is_store_authorized()
             && (bool) get_option( 'gecx_agent_enabled', 0 )
             && ! Admin::is_merchant_unlinked();
@@ -229,12 +231,12 @@ class Review_Prompt {
     public static function get_user_state( int $user_id ): array {
         $stored = get_user_meta( $user_id, self::USER_META_KEY, true );
         $stored = is_array( $stored ) ? $stored : [];
-        $state  = isset( $stored['state'] ) ? (string) $stored['state'] : '';
+        $state  = isset( $stored['state'] ) && is_string( $stored['state'] ) ? $stored['state'] : '';
 
         return [
             'state'        => in_array( $state, [ 'done', 'dismissed', 'snoozed' ], true ) ? $state : '',
-            'snooze_until' => isset( $stored['snooze_until'] ) ? max( 0, (int) $stored['snooze_until'] ) : 0,
-            'snooze_count' => isset( $stored['snooze_count'] ) ? max( 0, (int) $stored['snooze_count'] ) : 0,
+            'snooze_until' => isset( $stored['snooze_until'] ) && is_numeric( $stored['snooze_until'] ) ? max( 0, (int) $stored['snooze_until'] ) : 0,
+            'snooze_count' => isset( $stored['snooze_count'] ) && is_numeric( $stored['snooze_count'] ) ? max( 0, (int) $stored['snooze_count'] ) : 0,
         ];
     }
 
@@ -275,7 +277,8 @@ class Review_Prompt {
             return false;
         }
 
-        $linked_at = (int) get_option( self::LINKED_AT_OPTION, 0 );
+        $raw_linked_at = get_option( self::LINKED_AT_OPTION, 0 );
+        $linked_at     = is_numeric( $raw_linked_at ) ? (int) $raw_linked_at : 0;
         if ( $linked_at <= 0 || time() - $linked_at < self::LINKED_DELAY ) {
             return false;
         }
@@ -362,7 +365,8 @@ class Review_Prompt {
      * @return \WP_REST_Response
      */
     public function rest_update_state( \WP_REST_Request $request ): \WP_REST_Response {
-        $state = self::apply_action( get_current_user_id(), (string) $request->get_param( 'action' ) );
+        $raw_action = $request->get_param( 'action' );
+        $state      = self::apply_action( get_current_user_id(), is_string( $raw_action ) ? $raw_action : '' );
 
         return new \WP_REST_Response(
             [
@@ -436,7 +440,7 @@ class Review_Prompt {
      * @return string Footer text.
      */
     public function filter_footer_text( $footer_text ): string {
-        $footer_text = (string) $footer_text;
+        $footer_text = is_scalar( $footer_text ) ? (string) $footer_text : '';
 
         if ( is_network_admin() || ! current_user_can( 'manage_options' ) || ! self::is_agent_active() ) {
             return $footer_text;
@@ -460,13 +464,11 @@ class Review_Prompt {
      * Static links, shown whatever the store's state, like other plugins' row
      * meta.
      *
-     * @param mixed  $links Row meta links.
-     * @param string $file  Plugin basename of the row.
+     * @param array<int|string, string> $links Row meta links.
+     * @param string                    $file  Plugin basename of the row.
      * @return array<int|string, string> Row meta links.
      */
     public function add_plugin_row_meta( $links, $file ): array {
-        $links = (array) $links;
-
         if ( plugin_basename( $this->plugin_file ) !== $file ) {
             return $links;
         }

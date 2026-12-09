@@ -222,7 +222,7 @@ class Cart_Binding {
                 if ( ! is_array( $entry ) ) {
                     continue;
                 }
-                if ( ! isset( $entry['agent_qty'] ) && isset( $entry['quantity'] ) ) {
+                if ( ! isset( $entry['agent_qty'] ) && isset( $entry['quantity'] ) && is_numeric( $entry['quantity'] ) ) {
                     $entry['agent_qty'] = self::normalize_qty( max( 0.0, (float) $entry['quantity'] ) );
                 }
                 $entry['quantity']         = 0;
@@ -350,7 +350,8 @@ class Cart_Binding {
             return new \WP_Error( 'session_not_initialized', __( 'WooCommerce session not active.', 'gemini-enterprise-for-cx' ), [ 'status' => 500 ] );
         }
 
-        $raw_agent_token = trim( (string) $request->get_param( 'cart_token' ) );
+        $raw_param       = $request->get_param( 'cart_token' );
+        $raw_agent_token = is_scalar( $raw_param ) ? trim( (string) $raw_param ) : '';
         $agent_key       = self::get_guest_cart_key( $raw_agent_token );
 
         $user_id = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
@@ -528,14 +529,14 @@ class Cart_Binding {
      * Extracts a normalized array of cart line items from raw session storage.
      *
      * @param mixed $raw_cart Serialized or array cart data.
-     * @return array<string, mixed>
+     * @return array<int|string, array<int|string, mixed>>
      */
     private static function extract_cart_lines( $raw_cart ): array {
         if ( empty( $raw_cart ) ) {
             return [];
         }
         $lines = is_string( $raw_cart ) ? maybe_unserialize( $raw_cart ) : $raw_cart;
-        return is_array( $lines ) ? $lines : [];
+        return is_array( $lines ) ? array_filter( $lines, 'is_array' ) : [];
     }
 
     /**
@@ -760,7 +761,8 @@ class Cart_Binding {
                             return $response;
                         }
                         $merged_ledger = self::extract_merged_ledger( $session->get( 'gecx_merged' ) );
-                        if ( 'merged' === ( $response->get_data()['binding'] ?? '' ) ) {
+                        $response_data = $response->get_data();
+                        if ( is_array( $response_data ) && 'merged' === ( $response_data['binding'] ?? '' ) ) {
                             $merged_cart = self::extract_cart_lines( $session->get( 'cart' ) );
                             self::update_persistent_user_cart( $user_id, $merged_cart );
                         }
@@ -835,7 +837,7 @@ class Cart_Binding {
      * agent keys.
      *
      * @param int $user_id WordPress user ID.
-     * @return array{cart: array<string, mixed>, ledger: array<string, mixed>, meta_ledger: array<string, mixed>}
+     * @return array{cart: array<int|string, array<int|string, mixed>>, ledger: array<string, mixed>, meta_ledger: array<string, mixed>}
      */
     private static function read_user_cart_state( int $user_id ): array {
         $user_key   = (string) $user_id;
@@ -1148,10 +1150,10 @@ class Cart_Binding {
      * cart) onto `$target_lines`, supporting additions, quantity updates, and
      * removals while respecting `sold_individually` and stock caps.
      *
-     * @param array<int|string, mixed> $target_lines Existing browser/user cart lines.
-     * @param array<int|string, mixed> $source_lines Current agent guest cart lines.
-     * @param array<string, mixed>     $prev_synced  Previously synced lines for this `$agent_key`.
-     * @return array{cart: array<int|string, mixed>, synced: array<string, mixed>, changed: bool}
+     * @param array<int|string, array<int|string, mixed>> $target_lines Existing browser/user cart lines.
+     * @param array<int|string, array<int|string, mixed>> $source_lines Current agent guest cart lines.
+     * @param array<string, mixed>                        $prev_synced  Previously synced lines for this `$agent_key`.
+     * @return array{cart: array<int|string, array<int|string, mixed>>, synced: array<string, mixed>, changed: bool}
      */
     private static function apply_agent_cart_diff( array $target_lines, array $source_lines, array $prev_synced ): array {
         $merged        = $target_lines;
@@ -1161,15 +1163,12 @@ class Cart_Binding {
 
         $current_agent = [];
         foreach ( $source_lines as $source_key => $line ) {
-            if ( ! is_array( $line ) ) {
-                continue;
-            }
-            $qty = isset( $line['quantity'] ) ? (float) $line['quantity'] : 0.0;
+            $qty = isset( $line['quantity'] ) && is_numeric( $line['quantity'] ) ? (float) $line['quantity'] : 0.0;
             if ( $qty <= 0 ) {
                 continue;
             }
-            $product_id   = isset( $line['product_id'] ) ? (int) $line['product_id'] : 0;
-            $variation_id = isset( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
+            $product_id   = isset( $line['product_id'] ) && is_numeric( $line['product_id'] ) ? (int) $line['product_id'] : 0;
+            $variation_id = isset( $line['variation_id'] ) && is_numeric( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
             if ( $product_id <= 0 && $variation_id <= 0 ) {
                 continue;
             }
@@ -1196,8 +1195,8 @@ class Cart_Binding {
             if ( ! is_array( $prev_entry ) ) {
                 continue;
             }
-            $prev_applied = isset( $prev_entry['quantity'] ) ? max( 0.0, (float) $prev_entry['quantity'] ) : 0.0;
-            $prev_agent   = isset( $prev_entry['agent_qty'] ) ? max( 0.0, (float) $prev_entry['agent_qty'] ) : $prev_applied;
+            $prev_applied = isset( $prev_entry['quantity'] ) && is_numeric( $prev_entry['quantity'] ) ? max( 0.0, (float) $prev_entry['quantity'] ) : 0.0;
+            $prev_agent   = isset( $prev_entry['agent_qty'] ) && is_numeric( $prev_entry['agent_qty'] ) ? max( 0.0, (float) $prev_entry['agent_qty'] ) : $prev_applied;
             if ( $prev_agent <= 0 && $prev_applied <= 0 ) {
                 continue;
             }
@@ -1212,7 +1211,7 @@ class Cart_Binding {
             $remaining_line  = 0.0;
 
             if ( null !== $match_key ) {
-                $existing_qty = isset( $merged[ $match_key ]['quantity'] ) ? (float) $merged[ $match_key ]['quantity'] : 0.0;
+                $existing_qty = isset( $merged[ $match_key ]['quantity'] ) && is_numeric( $merged[ $match_key ]['quantity'] ) ? (float) $merged[ $match_key ]['quantity'] : 0.0;
                 if ( $remove_qty > 0 && $existing_qty > 0 ) {
                     $actual_removed = min( $existing_qty, $remove_qty );
                     $new_target_qty = $existing_qty - $actual_removed;
@@ -1248,8 +1247,8 @@ class Cart_Binding {
         foreach ( $current_agent as $track_id => $item ) {
             $curr_qty     = $item['quantity'];
             $prev_entry   = isset( $prev_synced[ $track_id ] ) && is_array( $prev_synced[ $track_id ] ) ? $prev_synced[ $track_id ] : null;
-            $prev_applied = null !== $prev_entry && isset( $prev_entry['quantity'] ) ? max( 0.0, (float) $prev_entry['quantity'] ) : 0.0;
-            $prev_agent   = null !== $prev_entry && isset( $prev_entry['agent_qty'] ) ? max( 0.0, (float) $prev_entry['agent_qty'] ) : $prev_applied;
+            $prev_applied = null !== $prev_entry && isset( $prev_entry['quantity'] ) && is_numeric( $prev_entry['quantity'] ) ? max( 0.0, (float) $prev_entry['quantity'] ) : 0.0;
+            $prev_agent   = null !== $prev_entry && isset( $prev_entry['agent_qty'] ) && is_numeric( $prev_entry['agent_qty'] ) ? max( 0.0, (float) $prev_entry['agent_qty'] ) : $prev_applied;
 
             if ( $curr_qty < $prev_agent ) {
                 continue;
@@ -1264,8 +1263,8 @@ class Cart_Binding {
             $source_key   = $item['source_key'];
             $is_composite = $item['is_composite'];
             $sig          = $item['sig'];
-            $product_id   = isset( $line['product_id'] ) ? (int) $line['product_id'] : 0;
-            $variation_id = isset( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
+            $product_id   = isset( $line['product_id'] ) && is_numeric( $line['product_id'] ) ? (int) $line['product_id'] : 0;
+            $variation_id = isset( $line['variation_id'] ) && is_numeric( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
 
             $sold_individually = false;
             $stock_cap         = null;
@@ -1276,7 +1275,7 @@ class Cart_Binding {
                         $next_synced[ $track_id ] = [
                             'quantity'   => self::normalize_qty( $prev_applied ),
                             'agent_qty'  => self::normalize_qty( $curr_qty ),
-                            'target_key' => null !== $prev_entry ? (string) ( $prev_entry['target_key'] ?? '' ) : '',
+                            'target_key' => null !== $prev_entry && isset( $prev_entry['target_key'] ) && is_string( $prev_entry['target_key'] ) ? $prev_entry['target_key'] : '',
                             'source_key' => $source_key,
                             'sig'        => $sig,
                             'line'       => self::minimal_line_identity( $line ),
@@ -1311,9 +1310,9 @@ class Cart_Binding {
             }
 
             if ( null !== $target_key ) {
-                $before_qty = isset( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
+                $before_qty = isset( $merged[ $target_key ]['quantity'] ) && is_numeric( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
                 self::combine_into_existing_cart_line( $merged, $target_key, $delta_qty, $sold_individually, $stock_cap );
-                $after_qty      = isset( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
+                $after_qty      = isset( $merged[ $target_key ]['quantity'] ) && is_numeric( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
                 $actually_added = max( 0.0, $after_qty - $before_qty );
                 if ( $actually_added > 0 ) {
                     $changed = true;
@@ -1387,13 +1386,13 @@ class Cart_Binding {
      * Builds a map from canonical line signature to cart item key for
      * non-composite lines in `$lines`.
      *
-     * @param array<int|string, mixed> $lines Cart lines.
+     * @param array<int|string, array<int|string, mixed>> $lines Cart lines.
      * @return array<string, string>
      */
     private static function build_signature_map( array $lines ): array {
         $map = [];
         foreach ( $lines as $key => $existing_line ) {
-            if ( ! is_array( $existing_line ) || self::is_composite_cart_line( $existing_line ) ) {
+            if ( self::is_composite_cart_line( $existing_line ) ) {
                 continue;
             }
             $sig = self::cart_line_signature( $existing_line );
@@ -1408,9 +1407,9 @@ class Cart_Binding {
      * Locates the target cart item key in `$merged` corresponding to a
      * previously synced ledger entry.
      *
-     * @param array<int|string, mixed> $merged        Current target cart lines.
-     * @param array<string, string>    $signature_map Signature-to-key map on `$merged`.
-     * @param array<string, mixed>     $prev_entry    Entry from `gecx_merged[$agent_key]`.
+     * @param array<int|string, array<int|string, mixed>> $merged        Current target cart lines.
+     * @param array<string, string>                       $signature_map Signature-to-key map on `$merged`.
+     * @param array<string, mixed>                        $prev_entry    Entry from `gecx_merged[$agent_key]`.
      * @return string|null
      */
     private static function find_synced_target_key( array $merged, array $signature_map, array $prev_entry ): ?string {
@@ -1435,13 +1434,13 @@ class Cart_Binding {
     /**
      * Extracts compact product/variation identity fields for ledger storage.
      *
-     * @param array<string, mixed> $line Cart line array.
+     * @param array<int|string, mixed> $line Cart line array.
      * @return array{product_id: int, variation_id: int, variation: array<mixed>}
      */
     private static function minimal_line_identity( array $line ): array {
         return [
-            'product_id'   => isset( $line['product_id'] ) ? (int) $line['product_id'] : 0,
-            'variation_id' => isset( $line['variation_id'] ) ? (int) $line['variation_id'] : 0,
+            'product_id'   => isset( $line['product_id'] ) && is_numeric( $line['product_id'] ) ? (int) $line['product_id'] : 0,
+            'variation_id' => isset( $line['variation_id'] ) && is_numeric( $line['variation_id'] ) ? (int) $line['variation_id'] : 0,
             'variation'    => isset( $line['variation'] ) && is_array( $line['variation'] ) ? $line['variation'] : [],
         ];
     }
@@ -1460,7 +1459,7 @@ class Cart_Binding {
     /**
      * Strips cached line subtotal/tax fields so WooCommerce recalculates them.
      *
-     * @param array<string, mixed> $line Cart line (by reference).
+     * @param array<int|string, mixed> $line Cart line (by reference).
      */
     private static function strip_cached_line_totals( array &$line ): void {
         unset(
@@ -1476,14 +1475,14 @@ class Cart_Binding {
      * Combines an incoming quantity into an existing cart line in `$merged`,
      * enforcing `sold_individually` and stock caps and clearing stale totals.
      *
-     * @param array<int|string, mixed> $merged            Target cart lines array (by reference).
-     * @param string                   $target_key        Existing cart item key in `$merged`.
-     * @param float                    $incoming_qty      Quantity to add.
-     * @param bool                     $sold_individually Whether the product is sold individually.
-     * @param float|null               $stock_cap         Maximum stock quantity, or null if uncapped.
+     * @param array<int|string, array<int|string, mixed>> $merged            Target cart lines array (by reference).
+     * @param string                                      $target_key        Existing cart item key in `$merged`.
+     * @param float                                       $incoming_qty      Quantity to add.
+     * @param bool                                        $sold_individually Whether the product is sold individually.
+     * @param float|null                                  $stock_cap         Maximum stock quantity, or null if uncapped.
      */
     private static function combine_into_existing_cart_line( array &$merged, string $target_key, float $incoming_qty, bool $sold_individually, ?float $stock_cap ): void {
-        $existing_qty = isset( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
+        $existing_qty = isset( $merged[ $target_key ]['quantity'] ) && is_numeric( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
         $combined_qty = $existing_qty + $incoming_qty;
         if ( $sold_individually ) {
             $combined_qty = max( $existing_qty, 1.0 );
@@ -1499,18 +1498,18 @@ class Cart_Binding {
      * Whether two non-composite cart lines refer to the same product,
      * variation ID, and sorted variation attribute map.
      *
-     * @param mixed                $existing Existing cart line entry.
-     * @param array<string, mixed> $incoming Incoming cart line entry.
+     * @param mixed                    $existing Existing cart line entry.
+     * @param array<int|string, mixed> $incoming Incoming cart line entry.
      * @return bool
      */
     private static function lines_match_product_and_variation( $existing, array $incoming ): bool {
         if ( ! is_array( $existing ) || self::is_composite_cart_line( $existing ) ) {
             return false;
         }
-        $existing_pid = isset( $existing['product_id'] ) ? (int) $existing['product_id'] : 0;
-        $incoming_pid = isset( $incoming['product_id'] ) ? (int) $incoming['product_id'] : 0;
-        $existing_vid = isset( $existing['variation_id'] ) ? (int) $existing['variation_id'] : 0;
-        $incoming_vid = isset( $incoming['variation_id'] ) ? (int) $incoming['variation_id'] : 0;
+        $existing_pid = isset( $existing['product_id'] ) && is_numeric( $existing['product_id'] ) ? (int) $existing['product_id'] : 0;
+        $incoming_pid = isset( $incoming['product_id'] ) && is_numeric( $incoming['product_id'] ) ? (int) $incoming['product_id'] : 0;
+        $existing_vid = isset( $existing['variation_id'] ) && is_numeric( $existing['variation_id'] ) ? (int) $existing['variation_id'] : 0;
+        $incoming_vid = isset( $incoming['variation_id'] ) && is_numeric( $incoming['variation_id'] ) ? (int) $incoming['variation_id'] : 0;
         if ( $existing_pid !== $incoming_pid || $existing_vid !== $incoming_vid ) {
             return false;
         }
@@ -1525,7 +1524,7 @@ class Cart_Binding {
      * Extracts custom item data fields from a cart line, stripping standard
      * WooCommerce cart-line bookkeeping fields.
      *
-     * @param array<string, mixed> $line Cart line array.
+     * @param array<int|string, mixed> $line Cart line array.
      * @return array<int|string, mixed>
      */
     private static function extract_custom_cart_item_data( array $line ): array {
@@ -1571,7 +1570,7 @@ class Cart_Binding {
         if ( ! empty( $variation ) ) {
             $variation_key = '';
             foreach ( $variation as $key => $value ) {
-                $variation_key .= trim( (string) $key ) . trim( (string) $value );
+                $variation_key .= trim( (string) $key ) . ( is_scalar( $value ) ? trim( (string) $value ) : '' );
             }
             $id_parts[] = $variation_key;
         }
@@ -1581,7 +1580,7 @@ class Cart_Binding {
                 if ( is_array( $value ) || is_object( $value ) ) {
                     $value = http_build_query( (array) $value );
                 }
-                $cart_item_data_key .= trim( (string) $key ) . trim( (string) $value );
+                $cart_item_data_key .= trim( (string) $key ) . ( is_scalar( $value ) ? trim( (string) $value ) : '' );
             }
             $id_parts[] = $cart_item_data_key;
         }
@@ -1593,7 +1592,7 @@ class Cart_Binding {
      * Whether a cart line participates in parent/child bundle or composite key
      * references that must keep separate line entries.
      *
-     * @param array<string, mixed> $line Cart line array.
+     * @param array<int|string, mixed> $line Cart line array.
      * @return bool
      */
     private static function is_composite_cart_line( array $line ): bool {
@@ -1609,12 +1608,12 @@ class Cart_Binding {
      * Computes a canonical identity signature for a cart line based on
      * product_id, variation_id, variation attributes, and custom item data.
      *
-     * @param array<string, mixed> $line Cart line array.
+     * @param array<int|string, mixed> $line Cart line array.
      * @return string Signature, or '' when invalid.
      */
     private static function cart_line_signature( array $line ): string {
-        $product_id   = isset( $line['product_id'] ) ? (int) $line['product_id'] : 0;
-        $variation_id = isset( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
+        $product_id   = isset( $line['product_id'] ) && is_numeric( $line['product_id'] ) ? (int) $line['product_id'] : 0;
+        $variation_id = isset( $line['variation_id'] ) && is_numeric( $line['variation_id'] ) ? (int) $line['variation_id'] : 0;
         if ( $product_id <= 0 && $variation_id <= 0 ) {
             return '';
         }

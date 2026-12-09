@@ -69,7 +69,7 @@ class Product_Prompts {
      *                             or integer product post ID (from `woocommerce_process_product_meta`).
      */
     public function save_product_prompts_override_field( $product_or_id ): void {
-        if ( ! isset( $_POST['gecx_prompts_override_nonce'] ) || false === wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gecx_prompts_override_nonce'] ) ), 'gecx_save_prompts_override' ) ) {
+        if ( ! isset( $_POST['gecx_prompts_override_nonce'] ) || ! is_string( $_POST['gecx_prompts_override_nonce'] ) || false === wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['gecx_prompts_override_nonce'] ) ), 'gecx_save_prompts_override' ) ) {
             return;
         }
 
@@ -99,7 +99,7 @@ class Product_Prompts {
             $this->saved_product_prompt_ids[ $post_id ] = true;
         }
 
-        $override = isset( $_POST['_gecx_suggested_prompts_override'] ) ? sanitize_textarea_field( wp_unslash( $_POST['_gecx_suggested_prompts_override'] ) ) : '';
+        $override = isset( $_POST['_gecx_suggested_prompts_override'] ) && is_string( $_POST['_gecx_suggested_prompts_override'] ) ? sanitize_textarea_field( wp_unslash( $_POST['_gecx_suggested_prompts_override'] ) ) : '';
         if ( null !== $product && method_exists( $product, 'update_meta_data' ) && method_exists( $product, 'delete_meta_data' ) ) {
             if ( ! empty( $override ) ) {
                 $product->update_meta_data( '_gecx_suggested_prompts_override', $override );

@@ -188,7 +188,8 @@ class Session_Attribution {
         // allowlist. Sanitizing first can only remove the characters that
         // allowlist rejects, so it converts a 400 into a silently mangled
         // accept: "sess<script>alert(1)</script>" would be stored as "sess".
-        $session_id = trim( (string) $request->get_param( 'session_id' ) );
+        $raw_session_id = $request->get_param( 'session_id' );
+        $session_id     = is_scalar( $raw_session_id ) ? trim( (string) $raw_session_id ) : '';
         if ( empty( $session_id ) ) {
             return new \WP_Error( 'missing_session_id', __( 'Session ID is required.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
@@ -464,7 +465,8 @@ class Session_Attribution {
         if ( function_exists( 'WC' ) ) {
             $session = WC()->session;
             if ( null !== $session ) {
-                $session_id = (string) ( $session->get( 'gecx_session_id' ) ?? '' );
+                $raw_session_id = $session->get( 'gecx_session_id' );
+                $session_id     = is_string( $raw_session_id ) ? $raw_session_id : '';
             }
             if ( ! empty( $session_id ) ) {
                 return $session_id;
@@ -500,15 +502,15 @@ class Session_Attribution {
                     ) );
                     if ( ! empty( $raw ) ) {
                         $data = maybe_unserialize( $raw );
-                        if ( is_array( $data ) && ! empty( $data['gecx_session_id'] ) ) {
-                            return (string) $data['gecx_session_id'];
+                        if ( is_array( $data ) && isset( $data['gecx_session_id'] ) && is_string( $data['gecx_session_id'] ) && '' !== $data['gecx_session_id'] ) {
+                            return $data['gecx_session_id'];
                         }
                     }
                 }
             }
         }
 
-        if ( $include_cookie && isset( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) ) {
+        if ( $include_cookie && isset( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) && is_string( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) ) {
             $cookie_session_id = sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) );
             if ( self::is_valid_session_id( $cookie_session_id ) ) {
                 $session_id = $cookie_session_id;
@@ -571,8 +573,8 @@ class Session_Attribution {
                     ) );
                     if ( ! empty( $raw ) ) {
                         $data = maybe_unserialize( $raw );
-                        if ( is_array( $data ) && ! empty( $data['gecx_session_id'] ) ) {
-                            $session_id = (string) $data['gecx_session_id'];
+                        if ( is_array( $data ) && isset( $data['gecx_session_id'] ) && is_string( $data['gecx_session_id'] ) && '' !== $data['gecx_session_id'] ) {
+                            $session_id = $data['gecx_session_id'];
                         }
                     }
                 }

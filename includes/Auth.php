@@ -466,7 +466,7 @@ class Auth {
         if ( $request instanceof \WP_REST_Request ) {
             $cart_token = (string) $request->get_header( 'cart_token' );
         }
-        if ( empty( $cart_token ) && isset( $_SERVER['HTTP_CART_TOKEN'] ) ) {
+        if ( empty( $cart_token ) && isset( $_SERVER['HTTP_CART_TOKEN'] ) && is_string( $_SERVER['HTTP_CART_TOKEN'] ) ) {
             $cart_token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CART_TOKEN'] ) );
         }
         if ( empty( $cart_token ) ) {
@@ -869,14 +869,14 @@ class Auth {
             return false;
         }
 
-        if ( ! empty( $_SERVER['SCRIPT_FILENAME'] ) ) {
+        if ( isset( $_SERVER['SCRIPT_FILENAME'] ) && is_string( $_SERVER['SCRIPT_FILENAME'] ) && '' !== $_SERVER['SCRIPT_FILENAME'] ) {
             $script_filename = sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_FILENAME'] ) );
             if ( wp_normalize_path( $script_filename ) !== wp_normalize_path( rtrim( ABSPATH, '/\\' ) . '/index.php' ) ) {
                 return false;
             }
         }
 
-        $script = isset( $_SERVER['SCRIPT_NAME'] )
+        $script = isset( $_SERVER['SCRIPT_NAME'] ) && is_string( $_SERVER['SCRIPT_NAME'] )
             ? sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) )
             : '';
 
@@ -1011,7 +1011,7 @@ class Auth {
         // tier of this function returns the route WordPress itself would
         // dispatch, unaltered.
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Parsed as a URL, never output. See above.
-        $request_uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+        $request_uri = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
 
         // Duplicates the $_GET tier above and is unreachable under any SAPI
         // that populates $_GET, which is all of them. Kept because the tests
@@ -1107,7 +1107,8 @@ class Auth {
         // dispatched. Any non-empty structure, PATHINFO included, gets both
         // rule pairs described above. Plain-permalink stores still reach the
         // Store API through ?rest_route=, which the tiers above handle.
-        $structure = (string) get_option( 'permalink_structure', '' );
+        $raw_structure = get_option( 'permalink_structure', '' );
+        $structure     = is_string( $raw_structure ) ? $raw_structure : '';
         if ( '' === $structure ) {
             return '';
         }
@@ -1568,7 +1569,7 @@ class Auth {
     /**
      * Decrypts an encrypted private key structure using AES-256-GCM.
      *
-     * @param array<string, mixed> $encrypted_data Associative array containing iv, ciphertext, and tag.
+     * @param array<mixed> $encrypted_data Associative array containing iv, ciphertext, and tag.
      * @return string|null Decrypted private key PEM, or null on failure.
      */
     public static function decrypt_private_key( array $encrypted_data ): ?string {
@@ -1730,7 +1731,8 @@ class Auth {
     private static function acquire_keypair_lock(): bool {
         $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', false );
         if ( ! $lock_acquired ) {
-            $lock_time = (int) get_option( 'gecx_keypair_lock', 0 );
+            $raw_lock_time = get_option( 'gecx_keypair_lock', 0 );
+            $lock_time     = is_numeric( $raw_lock_time ) ? (int) $raw_lock_time : 0;
             if ( $lock_time > 0 && ( time() - $lock_time ) > self::KEYPAIR_LOCK_TTL_SECONDS ) {
                 delete_option( 'gecx_keypair_lock' );
                 $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', false );
@@ -1747,7 +1749,8 @@ class Auth {
      * without releasing.
      */
     private static function keypair_lock_holder_is_live(): bool {
-        $lock_time = (int) get_option( 'gecx_keypair_lock', 0 );
+        $raw_lock_time = get_option( 'gecx_keypair_lock', 0 );
+        $lock_time     = is_numeric( $raw_lock_time ) ? (int) $raw_lock_time : 0;
         if ( $lock_time <= 0 ) {
             return false;
         }
@@ -1953,7 +1956,8 @@ class Auth {
                 );
                 self::discard_keypair();
             } else {
-                $public_key = (string) get_option( 'gecx_public_key', '' );
+                $raw_public_key = get_option( 'gecx_public_key', '' );
+                $public_key     = is_string( $raw_public_key ) ? $raw_public_key : '';
                 $encrypted  = get_option( 'gecx_private_key', null );
                 $has_pub    = ! empty( $public_key );
                 $has_priv   = ! empty( $encrypted );
