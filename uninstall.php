@@ -70,8 +70,9 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
         $gecx_agent_name  = get_option( 'gecx_agent_name', '' );
         // Same allowlist as every other outbound call; '' means do not notify.
         $gecx_console_url = class_exists( Auth::class ) ? Auth::get_console_base_url() : '';
-        $gecx_store_url   = home_url();
-        $gecx_webhook_id  = get_option( 'gecx_webhook_id' );
+        $gecx_store_url      = home_url();
+        $gecx_raw_webhook_id = get_option( 'gecx_webhook_id' );
+        $gecx_webhook_id     = is_numeric( $gecx_raw_webhook_id ) ? (int) $gecx_raw_webhook_id : 0;
 
         // 1. Notify Google Backend via RS256 Bearer JWT.
         //
@@ -151,9 +152,9 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
         $gecx_wc_available = class_exists( 'WC_Webhook' );
 
         if ( $gecx_wc_available ) {
-            if ( ! empty( $gecx_webhook_id ) ) {
+            if ( $gecx_webhook_id > 0 ) {
                 try {
-                    $gecx_webhook = new \WC_Webhook( (int) $gecx_webhook_id );
+                    $gecx_webhook = new \WC_Webhook( $gecx_webhook_id );
                     if ( $gecx_webhook->get_id() > 0 ) {
                         $gecx_webhook->delete( true );
                     }
@@ -195,11 +196,11 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             $gecx_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $gecx_escaped_like ) ) === $gecx_table_name );
             if ( $gecx_table_exists ) {
-                if ( ! empty( $gecx_webhook_id ) ) {
+                if ( $gecx_webhook_id > 0 ) {
                     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                    $wpdb->delete( $gecx_table_name, [ 'webhook_id' => (int) $gecx_webhook_id ], [ '%d' ] );
+                    $wpdb->delete( $gecx_table_name, [ 'webhook_id' => $gecx_webhook_id ], [ '%d' ] );
                     if ( function_exists( 'wp_cache_delete' ) ) {
-                        wp_cache_delete( (int) $gecx_webhook_id, 'webhooks' );
+                        wp_cache_delete( $gecx_webhook_id, 'webhooks' );
                     }
                 }
 

@@ -148,11 +148,16 @@ class Cart_Session {
             if ( ! is_array( $sub_response ) || ! isset( $sub_response['headers'] ) || ! is_array( $sub_response['headers'] ) ) {
                 continue;
             }
+            $sub_stripped = false;
             foreach ( $sub_response['headers'] as $key => $value ) {
                 if ( strtolower( (string) $key ) === 'cart-token' ) {
-                    unset( $data['responses'][ $index ]['headers'][ $key ] );
-                    $stripped = true;
+                    unset( $sub_response['headers'][ $key ] );
+                    $sub_stripped = true;
+                    $stripped     = true;
                 }
+            }
+            if ( $sub_stripped ) {
+                $data['responses'][ $index ] = $sub_response;
             }
         }
 
@@ -207,7 +212,7 @@ class Cart_Session {
      * @return string The token, or '' when the request carries none.
      */
     public static function read_cart_token_from_server(): string {
-        if ( empty( $_SERVER['HTTP_CART_TOKEN'] ) ) {
+        if ( ! isset( $_SERVER['HTTP_CART_TOKEN'] ) || ! is_string( $_SERVER['HTTP_CART_TOKEN'] ) || '' === $_SERVER['HTTP_CART_TOKEN'] ) {
             return '';
         }
         $cart_token = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CART_TOKEN'] ) );
@@ -221,7 +226,7 @@ class Cart_Session {
      */
     public static function has_woocommerce_session_cookie(): bool {
         foreach ( $_COOKIE as $cookie_key => $cookie_val ) {
-            if ( strpos( (string) $cookie_key, 'wp_woocommerce_session_' ) === 0 && '' !== (string) $cookie_val ) {
+            if ( strpos( (string) $cookie_key, 'wp_woocommerce_session_' ) === 0 && is_scalar( $cookie_val ) && '' !== (string) $cookie_val ) {
                 return true;
             }
         }
@@ -260,7 +265,7 @@ class Cart_Session {
             $session = new \WC_Session_Handler();
         }
         $cookie = $session->get_session_cookie();
-        if ( ! is_array( $cookie ) || empty( $cookie[0] ) ) {
+        if ( ! is_array( $cookie ) || empty( $cookie[0] ) || ! is_scalar( $cookie[0] ) ) {
             return '';
         }
         return (string) $cookie[0];
@@ -398,8 +403,8 @@ class Cart_Session {
                 if ( ! is_array( $sub_request ) ) {
                     continue;
                 }
-                $sub_path   = isset( $sub_request['path'] ) ? (string) wp_parse_url( (string) $sub_request['path'], PHP_URL_PATH ) : '';
-                $sub_method = isset( $sub_request['method'] ) ? strtoupper( (string) $sub_request['method'] ) : 'POST';
+                $sub_path   = isset( $sub_request['path'] ) && is_string( $sub_request['path'] ) ? (string) wp_parse_url( $sub_request['path'], PHP_URL_PATH ) : '';
+                $sub_method = isset( $sub_request['method'] ) && is_string( $sub_request['method'] ) ? strtoupper( $sub_request['method'] ) : 'POST';
                 if (
                     in_array( $sub_method, [ 'POST', 'PUT', 'PATCH', 'DELETE' ], true ) &&
                     1 === preg_match( '#(^|/+)wc/store/v\d+/cart(/.*)?$#', $sub_path )

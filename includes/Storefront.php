@@ -409,7 +409,7 @@ class Storefront {
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- render_callback signature.
     public function render_suggested_prompts_block( $attributes = [], $content = '', $block = null ): string {
-        $product_id = is_array( $attributes ) && isset( $attributes['productId'] ) ? absint( $attributes['productId'] ) : 0;
+        $product_id = is_array( $attributes ) && isset( $attributes['productId'] ) && is_numeric( $attributes['productId'] ) ? absint( $attributes['productId'] ) : 0;
         if ( 0 === $product_id && is_object( $block ) && isset( $block->context['postId'] ) ) {
             $context_id = absint( $block->context['postId'] );
             if ( $context_id > 0 && $this->can_show_prompts_for_product( $context_id ) ) {
@@ -536,10 +536,11 @@ class Storefront {
             'gemini-enterprise-for-cx'
         );
 
-        $is_cart     = function_exists( 'is_cart' ) && is_cart();
-        $is_checkout = function_exists( 'is_checkout' ) && is_checkout();
-        $placement   = (string) get_option( 'gecx_button_placement', 'nav_menu' );
-        $config      = [
+        $is_cart       = function_exists( 'is_cart' ) && is_cart();
+        $is_checkout   = function_exists( 'is_checkout' ) && is_checkout();
+        $raw_placement = get_option( 'gecx_button_placement', 'nav_menu' );
+        $placement     = is_string( $raw_placement ) ? $raw_placement : 'nav_menu';
+        $config        = [
             'placement'        => $placement,
             // Markup is nested because wp_localize_script() runs
             // html_entity_decode() on every top-level string, which would turn
@@ -802,7 +803,7 @@ class Storefront {
      * @param string $location The 'theme_location' argument.
      */
     private function resolve_nav_menu_id( $menu, string $location ): int {
-        if ( ! empty( $menu ) ) {
+        if ( $menu instanceof \WP_Term || ( ( is_int( $menu ) || is_string( $menu ) ) && ! empty( $menu ) ) ) {
             $object = wp_get_nav_menu_object( $menu );
             if ( $object instanceof \WP_Term ) {
                 return $object->term_id;
@@ -939,8 +940,8 @@ class Storefront {
 
         // Avoid injecting into footer navigation blocks.
         if ( isset( $block['attrs'] ) && is_array( $block['attrs'] ) ) {
-            $aria_label = isset( $block['attrs']['ariaLabel'] ) ? (string) $block['attrs']['ariaLabel'] : '';
-            $class_name = isset( $block['attrs']['className'] ) ? (string) $block['attrs']['className'] : '';
+            $aria_label = isset( $block['attrs']['ariaLabel'] ) && is_string( $block['attrs']['ariaLabel'] ) ? $block['attrs']['ariaLabel'] : '';
+            $class_name = isset( $block['attrs']['className'] ) && is_string( $block['attrs']['className'] ) ? $block['attrs']['className'] : '';
             if ( false !== stripos( $aria_label, 'footer' ) || false !== stripos( $class_name, 'footer' ) ) {
                 return $block_content;
             }
@@ -985,7 +986,8 @@ class Storefront {
         $store_url     = esc_url( home_url() );
         $rest_url      = esc_url( rest_url() );
         $token_broker  = $this->get_token_broker();
-        $placement     = (string) get_option( 'gecx_button_placement', 'nav_menu' );
+        $raw_placement = get_option( 'gecx_button_placement', 'nav_menu' );
+        $placement     = is_string( $raw_placement ) ? $raw_placement : 'nav_menu';
         $floating_pos  = self::sanitize_floating_position( get_option( 'gecx_floating_position', self::DEFAULT_FLOATING_POSITION ) );
         ?>
         <?php if ( 'floating' === $placement ) : ?>
@@ -1034,7 +1036,8 @@ class Storefront {
      * @return string Agent resource name, or '' when the store is not linked.
      */
     public static function resolve_active_agent_name(): string {
-        $agent_name = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent_name = get_option( 'gecx_agent_name', '' );
+        $agent_name     = is_string( $raw_agent_name ) ? $raw_agent_name : '';
         return (string) apply_filters( 'gecx_active_agent_name', $agent_name );
     }
 
@@ -1075,7 +1078,8 @@ class Storefront {
      * Helper to get token broker.
      */
     protected function get_token_broker(): string {
-        $token_broker = (string) get_option( 'gecx_token_broker_name', '' );
+        $raw_token_broker = get_option( 'gecx_token_broker_name', '' );
+        $token_broker     = is_string( $raw_token_broker ) ? $raw_token_broker : '';
         return (string) apply_filters( 'gecx_token_broker_name', $token_broker );
     }
 
@@ -1412,9 +1416,9 @@ class Storefront {
     public function render_suggested_prompts_shortcode( array $atts = [] ): string {
         $product_id = 0;
         if ( isset( $atts['id'] ) ) {
-            $product_id = absint( $atts['id'] );
+            $product_id = is_numeric( $atts['id'] ) ? absint( $atts['id'] ) : 0;
         } elseif ( isset( $atts['product_id'] ) ) {
-            $product_id = absint( $atts['product_id'] );
+            $product_id = is_numeric( $atts['product_id'] ) ? absint( $atts['product_id'] ) : 0;
         } elseif ( is_product() ) {
             $product_id = self::resolve_current_product_id();
         }
@@ -1574,8 +1578,8 @@ class Storefront {
             $override = $product instanceof \WC_Product
                 ? $product->get_meta( '_gecx_suggested_prompts_override', true )
                 : get_post_meta( $product_id, '_gecx_suggested_prompts_override', true );
-            if ( ! empty( $override ) ) {
-                $lines         = preg_split( '/\r\n|\r|\n/', (string) $override );
+            if ( is_string( $override ) && '' !== $override ) {
+                $lines         = preg_split( '/\r\n|\r|\n/', $override );
                 $prompts_array = is_array( $lines ) ? array_filter( array_map( 'trim', $lines ) ) : [];
                 if ( ! empty( $prompts_array ) ) {
                     $attrs['static-prompts'] = wp_json_encode( array_values( $prompts_array ) );
@@ -1642,9 +1646,11 @@ class Storefront {
      */
     public function get_agent_button_html( array $overrides = [] ): string {
         $display_style       = self::sanitize_button_display_style( get_option( 'gecx_button_display_style', self::DEFAULT_DISPLAY_STYLE ) );
-        $label               = (string) get_option( 'gecx_button_label', '' );
+        $raw_label           = get_option( 'gecx_button_label', '' );
+        $label               = is_string( $raw_label ) ? $raw_label : '';
         $default_short_label = __( 'Shop', 'gemini-enterprise-for-cx' );
-        $short_label         = (string) get_option( 'gecx_button_short_label', $default_short_label );
+        $raw_short_label     = get_option( 'gecx_button_short_label', $default_short_label );
+        $short_label         = is_string( $raw_short_label ) ? $raw_short_label : '';
         if ( empty( $short_label ) ) {
             $short_label = $default_short_label;
         }
