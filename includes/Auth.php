@@ -294,7 +294,7 @@ class Auth {
         if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
             return false;
         }
-        if ( 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) ) ) {
+        if ( 'https' !== strtolower( $parts['scheme'] ?? '' ) ) {
             return false;
         }
         foreach ( [ 'user', 'pass', 'port', 'query', 'fragment' ] as $component ) {
@@ -302,11 +302,11 @@ class Auth {
                 return false;
             }
         }
-        if ( '' !== trim( (string) ( $parts['path'] ?? '' ), '/' ) ) {
+        if ( '' !== trim( $parts['path'] ?? '', '/' ) ) {
             return false;
         }
 
-        return in_array( strtolower( (string) $parts['host'] ), self::get_allowed_console_hosts(), true );
+        return in_array( strtolower( $parts['host'] ), self::get_allowed_console_hosts(), true );
     }
 
     /**
@@ -444,8 +444,8 @@ class Auth {
     public static function log( string $message, string $level = 'error' ): void {
         if ( function_exists( 'wc_get_logger' ) ) {
             $logger = wc_get_logger();
-            if ( is_object( $logger ) && method_exists( $logger, $level ) ) {
-                $logger->{$level}( $message, [ 'source' => 'gecx' ] );
+            if ( is_object( $logger ) && method_exists( $logger, 'log' ) ) {
+                $logger->log( $level, $message, [ 'source' => 'gecx' ] );
             }
         }
     }
@@ -1131,7 +1131,7 @@ class Auth {
         }
 
         $prefix = rest_get_url_prefix();
-        $prefix = trim( (string) $prefix, '/' );
+        $prefix = trim( $prefix, '/' );
         if ( '' === $prefix ) {
             return '';
         }
@@ -1223,7 +1223,7 @@ class Auth {
      */
     public static function generate_existing_rs256_admin_jwt( ?int $user_id = null, int $expiration = self::ADMIN_JWT_TTL_SECONDS, ?string $email = null ): ?string {
         if ( null === $user_id ) {
-            $logged_in_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
+            $logged_in_id = is_user_logged_in() ? get_current_user_id() : 0;
             $allow_unauthenticated_fallback = ( defined( 'WP_CLI' ) && WP_CLI )
                 || ( defined( 'WP_UNINSTALL_PLUGIN' ) && WP_UNINSTALL_PLUGIN );
             if ( $logged_in_id > 0 ) {
@@ -1262,7 +1262,7 @@ class Auth {
             if ( ! is_user_logged_in() ) {
                 return null;
             }
-            $user_id = (int) get_current_user_id();
+            $user_id = get_current_user_id();
         }
 
         if ( $user_id <= 0 ) {
@@ -1270,7 +1270,7 @@ class Auth {
         }
 
         // Verify user actually possesses administrator or shop manager capabilities.
-        $has_admin_cap = (bool) ( user_can( $user_id, 'manage_options' ) || user_can( $user_id, 'manage_woocommerce' ) );
+        $has_admin_cap = user_can( $user_id, 'manage_options' ) || user_can( $user_id, 'manage_woocommerce' );
         if ( ! $has_admin_cap ) {
             return null;
         }
@@ -1309,17 +1309,17 @@ class Auth {
         if ( ! $is_admin ) {
             // Customer JWT: authenticated user or guest ($user_id = 0).
             if ( null === $user_id ) {
-                $user_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
+                $user_id = is_user_logged_in() ? get_current_user_id() : 0;
             } elseif ( $user_id < 0 ) {
                 $user_id = 0;
             }
         }
 
-        $user_email = ! empty( $email ) ? (string) $email : '';
+        $user_email = ! empty( $email ) ? $email : '';
         if ( $user_id > 0 && empty( $user_email ) ) {
             $user = get_userdata( $user_id );
             if ( $user instanceof \WP_User ) {
-                $user_email = (string) $user->user_email;
+                $user_email = $user->user_email;
             }
         }
 
@@ -1334,7 +1334,7 @@ class Auth {
         $issued_at          = time();
         $expires_at         = $issued_at + $expiration;
         $store_domain       = self::get_sanitized_store_domain();
-        $is_cacheable_guest = ! $is_admin && 0 === (int) $user_id && '' === $user_email && '' !== $public_key && $expiration >= ( 2 * self::GUEST_JWT_CACHE_TTL_SECONDS );
+        $is_cacheable_guest = ! $is_admin && 0 === $user_id && '' === $user_email && '' !== $public_key && $expiration >= ( 2 * self::GUEST_JWT_CACHE_TTL_SECONDS );
         $cache_fingerprint  = '';
 
         // Guest JWTs carry zero shopper-specific data (user_id: 0, is_admin: false)
@@ -1343,7 +1343,7 @@ class Auth {
         // or user privileges, so storing it at rest in wp_options has minimal blast radius.
         // The fingerprint is derived from the public key rather than hashing private key bytes.
         if ( $is_cacheable_guest ) {
-            $cache_fingerprint = hash( 'sha256', (string) $store_domain . '|' . (string) $expiration . '|' . $public_key );
+            $cache_fingerprint = hash( 'sha256', $store_domain . '|' . (string) $expiration . '|' . $public_key );
             $cached_guest_jwt  = get_transient( self::GUEST_JWT_CACHE_TRANSIENT );
             if (
                 is_array( $cached_guest_jwt ) &&
@@ -1366,11 +1366,11 @@ class Auth {
         // reads a closed set of claims and discards the rest, so a filter could
         // not have attached anything it would honour.
         $payload = [
-            'iss'        => (string) $store_domain,
+            'iss'        => $store_domain,
             'aud'        => 'gecx.cloud.google.com',
             'user_id'    => (int) $user_id,
-            'user_email' => (string) $user_email,
-            'is_admin'   => (bool) $is_admin,
+            'user_email' => $user_email,
+            'is_admin'   => $is_admin,
             'iat'        => $issued_at,
             'exp'        => $expires_at,
         ];
@@ -1438,13 +1438,16 @@ class Auth {
         }
 
         // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- base64url decoding of a JWT segment, not obfuscation.
-        return (string) base64_decode(
+        $decoded = base64_decode(
             str_replace(
                 [ '-', '_' ],
                 [ '+', '/' ],
                 $input
-            )
+            ),
+            true
         );
+
+        return false === $decoded ? '' : $decoded;
     }
 
     /**
@@ -1493,7 +1496,7 @@ class Auth {
      * Sanitizes the store URL into a normalized domain without scheme or trailing slash.
      */
     public static function get_sanitized_store_domain(): string {
-        $raw_url = (string) home_url();
+        $raw_url = home_url();
         if ( empty( $raw_url ) ) {
             return '';
         }
@@ -1501,12 +1504,12 @@ class Auth {
         if ( ! is_array( $parsed ) || empty( $parsed['host'] ) ) {
             return rtrim( (string) preg_replace( '#^https?://#i', '', $raw_url ), '/' );
         }
-        $domain = (string) $parsed['host'];
-        if ( ! empty( $parsed['port'] ) && 80 !== (int) $parsed['port'] && 443 !== (int) $parsed['port'] ) {
+        $domain = $parsed['host'];
+        if ( ! empty( $parsed['port'] ) && 80 !== $parsed['port'] && 443 !== $parsed['port'] ) {
             $domain .= ':' . $parsed['port'];
         }
         if ( ! empty( $parsed['path'] ) && '/' !== $parsed['path'] ) {
-            $domain .= rtrim( (string) $parsed['path'], '/' );
+            $domain .= rtrim( $parsed['path'], '/' );
         }
         return $domain;
     }
@@ -1517,8 +1520,8 @@ class Auth {
      * @return string|null 32-byte binary encryption key, or null if WordPress salts are unavailable.
      */
     public static function get_encryption_key(): ?string {
-        $ikm  = (string) wp_salt( 'secure_auth' );
-        $salt = (string) wp_salt( 'auth' );
+        $ikm  = wp_salt( 'secure_auth' );
+        $salt = wp_salt( 'auth' );
         if ( empty( $ikm ) || empty( $salt ) ) {
             return null;
         }
@@ -1747,7 +1750,7 @@ class Auth {
                 $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', 'no' );
             }
         }
-        return (bool) $lock_acquired;
+        return $lock_acquired;
     }
 
     /**
@@ -1819,7 +1822,7 @@ class Auth {
         self::log(
             sprintf(
                 'Timed out after %d ms waiting for a concurrent process to publish a keypair.',
-                (int) ( self::KEYPAIR_WAIT_ATTEMPTS * self::KEYPAIR_WAIT_INTERVAL_MICROSECONDS / 1000 )
+                self::KEYPAIR_WAIT_ATTEMPTS * self::KEYPAIR_WAIT_INTERVAL_MICROSECONDS / 1000
             ),
             'warning'
         );

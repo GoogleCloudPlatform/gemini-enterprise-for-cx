@@ -435,7 +435,7 @@ class AuthTest extends RestTestCase {
         );
 
         $refused_actions = [];
-        $admin_id        = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id        = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( $admin_id );
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
         $this->assertSame(
@@ -449,7 +449,7 @@ class AuthTest extends RestTestCase {
      * can widen who the agent serves. Nothing else in the list moves with it.
      */
     public function test_privileged_caps_filter_can_narrow_the_list(): void {
-        $user_id = $this->factory()->user->create( [ 'role' => 'contributor' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'contributor' ] );
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( $user_id );
 
         $this->assertSame( 0, $this->auth->authenticate_via_cart_token( 0 ) );
@@ -469,7 +469,7 @@ class AuthTest extends RestTestCase {
      * disabling the check.
      */
     public function test_privileged_caps_filter_cannot_empty_the_list(): void {
-        $user_id = $this->factory()->user->create( [ 'role' => 'contributor' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'contributor' ] );
         $_SERVER['HTTP_CART_TOKEN'] = $this->generate_jwt( $user_id );
 
         add_filter(
@@ -528,7 +528,7 @@ class AuthTest extends RestTestCase {
      * must not touch their request.
      */
     public function test_dispatch_backstop_ignores_requests_without_a_cart_token(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $admin_id );
 
         $request = new WP_REST_Request();
@@ -605,7 +605,7 @@ class AuthTest extends RestTestCase {
      * not logged in as anyone.
      */
     public function test_cart_token_never_resolves_to_privileged_user(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
 
         // Pins the capability: if roles stopped mapping to capabilities,
@@ -618,7 +618,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_cart_token_never_resolves_to_shop_manager(): void {
-        $manager_id = $this->factory()->user->create( [ 'role' => 'shop_manager' ] );
+        $manager_id = self::factory()->user->create( [ 'role' => 'shop_manager' ] );
         $manager    = get_userdata( $manager_id );
 
         $this->assertTrue( user_can( $manager, 'manage_woocommerce' ) );
@@ -784,7 +784,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_generate_and_verify_customer_jwt_success(): void {
-        $user_id = $this->factory()->user->create( [ 'role' => 'customer' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         $user    = get_userdata( $user_id );
         wp_set_current_user( $user_id );
 
@@ -805,7 +805,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_generate_customer_jwt_never_claims_admin_for_administrator(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
         wp_set_current_user( $admin_id );
 
@@ -825,7 +825,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_generate_admin_jwt_success(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
         wp_set_current_user( $admin_id );
 
@@ -847,7 +847,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_generate_admin_jwt_custom_expiration(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $admin_id );
 
         $jwt = Auth::generate_admin_jwt( $admin_id, 600, 'custom_admin@example.org' );
@@ -880,7 +880,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_corrupt_private_key_is_replaced_and_signing_recovers_to_rs256(): void {
-        $user_id = $this->factory()->user->create( [ 'role' => 'customer' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         wp_set_current_user( $user_id );
 
         // Encrypt an invalid PEM string as the private key. It decrypts fine but
@@ -976,7 +976,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_generate_customer_jwt_never_claims_admin_for_explicit_admin_id(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
 
         $jwt = Auth::generate_customer_jwt( $admin_id );
@@ -992,7 +992,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_customer_jwt_payload_is_not_filterable(): void {
-        $user_id = $this->factory()->user->create( [ 'role' => 'customer' ] );
+        $user_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         $user    = get_userdata( $user_id );
         wp_set_current_user( $user_id );
 
@@ -1027,7 +1027,7 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_admin_jwt_payload_is_not_filterable(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $admin    = get_userdata( $admin_id );
         wp_set_current_user( $admin_id );
 
@@ -1155,7 +1155,8 @@ class AuthTest extends RestTestCase {
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
-        $raw_ciphertext    = base64_decode( $encrypted['ciphertext'] );
+        $raw_ciphertext    = base64_decode( $encrypted['ciphertext'], true );
+        $this->assertIsString( $raw_ciphertext );
         $tampered_raw      = $raw_ciphertext ^ "\xFF";
         $encrypted['ciphertext'] = base64_encode( $tampered_raw );
 
@@ -1167,7 +1168,8 @@ class AuthTest extends RestTestCase {
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
-        $raw_tag        = base64_decode( $encrypted['tag'] );
+        $raw_tag        = base64_decode( $encrypted['tag'], true );
+        $this->assertIsString( $raw_tag );
         $tampered_tag   = $raw_tag ^ "\x01";
         $encrypted['tag'] = base64_encode( $tampered_tag );
 
@@ -1179,7 +1181,8 @@ class AuthTest extends RestTestCase {
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
-        $raw_iv        = base64_decode( $encrypted['iv'] );
+        $raw_iv        = base64_decode( $encrypted['iv'], true );
+        $this->assertIsString( $raw_iv );
         $tampered_iv   = $raw_iv ^ "\x02";
         $encrypted['iv'] = base64_encode( $tampered_iv );
 

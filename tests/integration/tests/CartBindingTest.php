@@ -36,7 +36,7 @@ class CartBindingTest extends RestTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		wp_set_current_user( 0 );
-		$blog_id = (int) get_current_blog_id();
+		$blog_id = get_current_blog_id();
 		delete_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id );
 		delete_user_meta( 42, '_gecx_merged_' . $blog_id );
 		delete_user_meta( 42, '_woocommerce_load_saved_cart_after_login' );
@@ -71,7 +71,7 @@ class CartBindingTest extends RestTestCase {
     private function given_browser_session( string $session_key, array $cart_lines = [] ): void {
         $_COOKIE['wp_woocommerce_session_test'] = $session_key . '||12345||12345||hash';
         $this->binding_session()->set_customer_id( $session_key );
-        if ( $cart_lines ) {
+        if ( [] !== $cart_lines ) {
             // Held by the store's session handler, which need not be the
             // database table.
             WC()->session->set( 'cart', $cart_lines );
@@ -965,7 +965,7 @@ class CartBindingTest extends RestTestCase {
         $key_c    = $ref_cart->generate_cart_id( $prod_c, 0, [], [] );
         $key_d    = $ref_cart->generate_cart_id( $prod_d, 0, [], [] );
 
-        $blog_id   = (int) get_current_blog_id();
+        $blog_id   = get_current_blog_id();
         $user_init = [
             $key_u => [
                 'key'          => $key_u,
@@ -1118,7 +1118,7 @@ class CartBindingTest extends RestTestCase {
         $key_u    = $ref_cart->generate_cart_id( $prod_u_id, 0, [], [] );
         $key_a    = $ref_cart->generate_cart_id( $prod_a_id, 0, [], [] );
 
-        $blog_id   = (int) get_current_blog_id();
+        $blog_id   = get_current_blog_id();
         $user_init = [
             $key_u => [ 'key' => $key_u, 'product_id' => $prod_u_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
         ];
@@ -1256,7 +1256,7 @@ class CartBindingTest extends RestTestCase {
         $key_b    = $ref_cart->generate_cart_id( $prod_b, 0, [], [] );
         $key_c    = $ref_cart->generate_cart_id( $prod_c, 0, [], [] );
 
-        $blog_id   = (int) get_current_blog_id();
+        $blog_id   = get_current_blog_id();
         $user_init = [
             $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
         ];
@@ -1368,7 +1368,7 @@ class CartBindingTest extends RestTestCase {
         $key_a       = $ref_cart->generate_cart_id( $prod_a, 0, [], [] );
         $key_c       = $ref_cart->generate_cart_id( $prod_c, 0, [], [] );
         $key_d       = $ref_cart->generate_cart_id( $prod_d, 0, [], [] );
-        $blog_id     = (int) get_current_blog_id();
+        $blog_id     = get_current_blog_id();
         $cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 
         // Sequence 1: Logged in {U}, agent {A} -> bind {A:1, U:1} -> logout ->
@@ -1522,7 +1522,7 @@ class CartBindingTest extends RestTestCase {
 
         $ref_cart = new \WC_Cart();
         $key_a    = $ref_cart->generate_cart_id( $prod_a_id, 0, [], [] );
-        $blog_id  = (int) get_current_blog_id();
+        $blog_id  = get_current_blog_id();
 
         $line_a = [
             $key_a => [ 'key' => $key_a, 'product_id' => $prod_a_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
@@ -1597,7 +1597,7 @@ class CartBindingTest extends RestTestCase {
         $key_b       = $ref_cart->generate_cart_id( $prod_b, 0, [], [] );
         $key_a       = $ref_cart->generate_cart_id( $prod_a, 0, [], [] );
         $key_d       = $ref_cart->generate_cart_id( $prod_d, 0, [], [] );
-        $blog_id     = (int) get_current_blog_id();
+        $blog_id     = get_current_blog_id();
         $cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 
         // 1. Logged-in with {U}, agent {A}: bind gives {A:1, U:1}, order empties cart,
@@ -1732,7 +1732,7 @@ class CartBindingTest extends RestTestCase {
         $key_a       = $ref_cart->generate_cart_id( $prod_a, 0, [], [] );
         $key_c       = $ref_cart->generate_cart_id( $prod_c, 0, [], [] );
         $key_d       = $ref_cart->generate_cart_id( $prod_d, 0, [], [] );
-        $blog_id     = (int) get_current_blog_id();
+        $blog_id     = get_current_blog_id();
         $cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 
         try {
@@ -1836,7 +1836,7 @@ class CartBindingTest extends RestTestCase {
         $ref_cart = new \WC_Cart();
         $key_u    = $ref_cart->generate_cart_id( $prod_u, 0, [], [] );
         $key_a    = $ref_cart->generate_cart_id( $prod_a, 0, [], [] );
-        $blog_id  = (int) get_current_blog_id();
+        $blog_id  = get_current_blog_id();
 
         $user_u = [
             $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],

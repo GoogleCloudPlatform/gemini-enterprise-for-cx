@@ -171,7 +171,7 @@ class Connection {
             admin_url( 'admin.php?page=gemini-enterprise-for-cx' )
         );
 
-        $is_authorized = (bool) get_option( Admin::AUTH_COMPLETE_OPTION, false ) && ! get_option( Admin::STORE_AUTH_INVALID_OPTION, false );
+        $is_authorized = (bool) get_option( Admin::AUTH_COMPLETE_OPTION, false ) && ! (bool) get_option( Admin::STORE_AUTH_INVALID_OPTION, false );
         $admin_jwt     = $is_authorized ? Auth::generate_admin_jwt() : '';
 
         // rawurlencode() is required here: WordPress core's add_query_arg()

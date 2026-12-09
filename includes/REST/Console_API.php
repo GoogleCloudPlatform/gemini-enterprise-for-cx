@@ -168,8 +168,8 @@ class Console_API {
         delete_option( Auth::MERCHANT_UNLINKED_OPTION );
         delete_option( Admin::STORE_AUTH_INVALID_OPTION );
         Console_Sync::stamp_sync_window();
-        if ( defined( 'GECX_VERSION' ) && '' !== (string) GECX_VERSION ) {
-            update_option( Admin::PLUGIN_VERSION_OPTION, (string) GECX_VERSION, false );
+        if ( defined( 'GECX_VERSION' ) && '' !== GECX_VERSION ) {
+            update_option( Admin::PLUGIN_VERSION_OPTION, GECX_VERSION, false );
         }
         // Catalog sync follows the link, not the widget, so the backend's
         // webhooks paused by an unlink or deactivation resume either way.
@@ -177,7 +177,7 @@ class Console_API {
 
         // A widget the merchant switched off stays off until they switch it
         // back on, and so does the order webhook.
-        if ( ! get_option( Auth::MERCHANT_DISABLED_OPTION, false ) ) {
+        if ( ! (bool) get_option( Auth::MERCHANT_DISABLED_OPTION, false ) ) {
             update_option( 'gecx_agent_enabled', 1 );
             Order_Webhook::set_order_webhook_status( 'active' );
         }
@@ -340,7 +340,7 @@ class Console_API {
             self::$wc_auth_widened_by_gecx
             && ! self::$wc_auth_verified_for_dispatch
             && $user instanceof \WP_User
-            && (int) get_current_user_id() === (int) $user->ID
+            && get_current_user_id() === $user->ID
         ) {
             $restricted = [];
             foreach ( $allcaps as $cap => $granted ) {
@@ -371,7 +371,7 @@ class Console_API {
             return $result;
         }
         $route = $request instanceof \WP_REST_Request
-            ? ltrim( untrailingslashit( (string) $request->get_route() ), '/' )
+            ? ltrim( untrailingslashit( $request->get_route() ), '/' )
             : '';
         if ( ! in_array( $route, self::WC_AUTHENTICATED_ROUTES, true ) ) {
             self::$wc_auth_verified_for_dispatch = false;
