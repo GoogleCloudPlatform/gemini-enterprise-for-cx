@@ -97,6 +97,24 @@ abstract class TestCase extends PolyfilledTestCase {
 	}
 
 	/**
+	 * Returns the active WC_Session_Mock instance installed by set_up().
+	 */
+	protected function session_mock(): WC_Session_Mock {
+		$session = WC()->session;
+		$this->assertInstanceOf( WC_Session_Mock::class, $session );
+		return $session;
+	}
+
+	/**
+	 * Returns the active WC_Cart_Mock instance installed by set_up().
+	 */
+	protected function cart_mock(): WC_Cart_Mock {
+		$cart = WC()->cart;
+		$this->assertInstanceOf( WC_Cart_Mock::class, $cart );
+		return $cart;
+	}
+
+	/**
 	 * Tear down after each test.
 	 */
 	public function tear_down(): void {

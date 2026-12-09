@@ -95,7 +95,7 @@ class UninstallTest extends TestCase {
 			'search' => 'GECX Agent Order Created',
 			'limit'  => 50,
 		] );
-		$this->assertEmpty( $webhook_ids, 'GECX Webhook was not deleted by uninstall.' );
+		$this->assertSame( [], $webhook_ids, 'GECX Webhook was not deleted by uninstall.' );
 
 		// Verify _gecx_merged_* user meta and session row gecx_merged entries are removed.
 		$this->assertSame( '', get_user_meta( $user_id, '_gecx_merged_' . $blog_id, true ) );

@@ -208,7 +208,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
-        $this->assertSame( true, $rest_api->console->check_admin_permissions( $request ) );
+        $this->assertTrue( $rest_api->console->check_admin_permissions( $request ) );
     }
 
     public function test_secret_route_check_admin_permissions_invalid_nonce_fails_without_cookie(): void {
@@ -241,13 +241,13 @@ class RestApiTest extends RestTestCase {
         $request->set_header( 'Authorization', 'Basic Y2tfMTIzOmNzXzQ1Ng==' );
 
         $perm = $rest_api->console->check_admin_permissions( $request );
-        $this->assertSame( true, $perm );
+        $this->assertTrue( $perm );
 
         // Also succeeds with consumer_key param
         $param_request = new WP_REST_Request();
         $param_request->set_param( 'consumer_key', 'ck_12345' );
         $perm_param = $rest_api->console->check_admin_permissions( $param_request );
-        $this->assertSame( true, $perm_param );
+        $this->assertTrue( $perm_param );
     }
 
     public function test_session_route_check_session_permissions_success(): void {
@@ -256,7 +256,7 @@ class RestApiTest extends RestTestCase {
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $perm = $rest_api->session_attribution->check_session_permissions( $request );
-        $this->assertSame( true, $perm );
+        $this->assertTrue( $perm );
     }
 
     public function test_session_route_check_session_permissions_invalid_nonce(): void {
@@ -328,7 +328,7 @@ class RestApiTest extends RestTestCase {
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $perm = $rest_api->console->check_admin_permissions( $request );
-        $this->assertSame( true, $perm );
+        $this->assertTrue( $perm );
     }
 
     public function test_secret_route_check_admin_permissions_invalid_nonce(): void {
@@ -428,9 +428,9 @@ class RestApiTest extends RestTestCase {
         $this->assertNotNull( $webhook_id );
         $this->assertTrue( (int) $webhook_id > 0 );
         $webhook = new WC_Webhook( $webhook_id );
-        $this->assertEquals( 'order.created', $webhook->get_topic() );
-        $this->assertEquals( 'cs_test_consumer_secret_12345', $webhook->get_secret() );
-        $this->assertEquals( 'active', $webhook->get_status() );
+        $this->assertSame( 'order.created', $webhook->get_topic() );
+        $this->assertSame( 'cs_test_consumer_secret_12345', $webhook->get_secret() );
+        $this->assertSame( 'active', $webhook->get_status() );
     }
 
     public function test_order_created_webhooks_handler_ignores_legacy_shared_secret(): void {
@@ -450,7 +450,7 @@ class RestApiTest extends RestTestCase {
         $webhook_id = get_option( 'gecx_webhook_id' );
         $this->assertNotNull( $webhook_id );
         $webhook = new WC_Webhook( $webhook_id );
-        $this->assertEquals( 'cs_preferred_secret', $webhook->get_secret() );
+        $this->assertSame( 'cs_preferred_secret', $webhook->get_secret() );
 
         delete_option( 'gecx_api_secret' );
     }
@@ -474,24 +474,24 @@ class RestApiTest extends RestTestCase {
         $this->assertEquals( 200, $response->get_status() );
         $this->assertEquals( $webhook_id, get_option( 'gecx_webhook_id' ) );
         $updated_webhook = new WC_Webhook( $webhook_id );
-        $this->assertEquals( 'new_consumer_secret_updated', $updated_webhook->get_secret() );
+        $this->assertSame( 'new_consumer_secret_updated', $updated_webhook->get_secret() );
     }
 
     public function test_get_webhook_secret_helper_reads_webhook_only(): void {
         delete_option( 'gecx_api_secret' );
         delete_option( 'gecx_webhook_id' );
-        $this->assertEquals( '', Order_Webhook::get_webhook_secret() );
+        $this->assertSame( '', Order_Webhook::get_webhook_secret() );
 
         // The retired shared secret is never consulted, even when still present.
         update_option( 'gecx_api_secret', 'legacy_secret' );
-        $this->assertEquals( '', Order_Webhook::get_webhook_secret() );
+        $this->assertSame( '', Order_Webhook::get_webhook_secret() );
         delete_option( 'gecx_api_secret' );
 
         $webhook = new WC_Webhook();
         $webhook->set_secret( 'webhook_consumer_secret' );
         $webhook_id = $webhook->save();
         update_option( 'gecx_webhook_id', $webhook_id );
-        $this->assertEquals( 'webhook_consumer_secret', Order_Webhook::get_webhook_secret() );
+        $this->assertSame( 'webhook_consumer_secret', Order_Webhook::get_webhook_secret() );
     }
 
     public function test_ensure_order_webhook_woocommerce_not_active_returns_error(): void {
@@ -782,20 +782,20 @@ class RestApiTest extends RestTestCase {
 
         $created = Order_Webhook::ensure_order_webhook( 'cs_created_secret' );
         $this->assertTrue( $created instanceof WC_Webhook );
-        $this->assertEquals( 'order.created', $created->get_topic() );
-        $this->assertEquals( 'https://gecx.cloud.google.com/woocommerce/webhook', $created->get_delivery_url() );
-        $this->assertEquals( 'cs_created_secret', $created->get_secret() );
-        $this->assertEquals( 'active', $created->get_status() );
-        $this->assertEquals( 'wp_api_v3', $created->get_api_version() );
+        $this->assertSame( 'order.created', $created->get_topic() );
+        $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/webhook', $created->get_delivery_url() );
+        $this->assertSame( 'cs_created_secret', $created->get_secret() );
+        $this->assertSame( 'active', $created->get_status() );
+        $this->assertSame( 'wp_api_v3', $created->get_api_version() );
         $created_id = $created->get_id();
         $this->assertEquals( $created_id, get_option( 'gecx_webhook_id' ) );
 
         // Update existing webhook
         $updated = Order_Webhook::ensure_order_webhook( 'cs_updated_secret' );
         $this->assertTrue( $updated instanceof WC_Webhook );
-        $this->assertEquals( $created_id, $updated->get_id() );
-        $this->assertEquals( 'https://gecx.cloud.google.com/woocommerce/webhook', $updated->get_delivery_url() );
-        $this->assertEquals( 'cs_updated_secret', $updated->get_secret() );
+        $this->assertSame( $created_id, $updated->get_id() );
+        $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/webhook', $updated->get_delivery_url() );
+        $this->assertSame( 'cs_updated_secret', $updated->get_secret() );
     }
 
     public function test_ensure_order_webhook_deduplicates_existing_webhook_without_saved_option(): void {
@@ -815,11 +815,11 @@ class RestApiTest extends RestTestCase {
         // Call ensure_order_webhook - should locate existing webhook and update it rather than duplicating
         $result = Order_Webhook::ensure_order_webhook( 'cs_new_secret' );
         $this->assertTrue( $result instanceof WC_Webhook );
-        $this->assertEquals( $existing_id, $result->get_id() );
+        $this->assertSame( $existing_id, $result->get_id() );
         $this->assertEquals( $existing_id, get_option( 'gecx_webhook_id' ) );
         // A stale delivery URL is rewritten to the console webhook URL.
-        $this->assertEquals( 'https://gecx.cloud.google.com/woocommerce/webhook', $result->get_delivery_url() );
-        $this->assertEquals( 'cs_new_secret', $result->get_secret() );
+        $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/webhook', $result->get_delivery_url() );
+        $this->assertSame( 'cs_new_secret', $result->get_secret() );
         $this->assertCount( 1, \WC_Data_Store::load( 'webhook' )->search_webhooks( [ 'search' => 'GECX Agent Order Created' ] ) );
     }
 
@@ -840,9 +840,9 @@ class RestApiTest extends RestTestCase {
         $this->assertFalse( get_option( 'gecx_consumer_secret' ) );
 
         $webhook = new WC_Webhook( $data['webhook_id'] );
-        $this->assertEquals( 'order.created', $webhook->get_topic() );
-        $this->assertEquals( 'cs_explicit_webhooks_test_123', $webhook->get_secret() );
-        $this->assertEquals( 'https://gecx.cloud.google.com/woocommerce/webhook', $webhook->get_delivery_url() );
+        $this->assertSame( 'order.created', $webhook->get_topic() );
+        $this->assertSame( 'cs_explicit_webhooks_test_123', $webhook->get_secret() );
+        $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/webhook', $webhook->get_delivery_url() );
     }
 
     public function test_order_created_webhooks_handler_with_existing_secret(): void {
@@ -862,7 +862,7 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( $data['success'] );
 
         $webhook = new WC_Webhook( $data['webhook_id'] );
-        $this->assertEquals( 'cs_preexisting_secret', $webhook->get_secret() );
+        $this->assertSame( 'cs_preexisting_secret', $webhook->get_secret() );
     }
 
     public function test_order_created_webhooks_handler_missing_secret_returns_400(): void {
@@ -1584,9 +1584,11 @@ class RestApiTest extends RestTestCase {
 
         $data = $response->get_data();
         $this->assertTrue( $data['success'] );
-        $this->assertNotEmpty( $data['nonce'] );
+        $this->assertIsString( $data['nonce'] );
+        $this->assertNotSame( '', $data['nonce'] );
         $this->assertTrue( (bool) wp_verify_nonce( $data['nonce'], 'wp_rest' ) );
-        $this->assertNotEmpty( $data['customer_jwt'] );
+        $this->assertIsString( $data['customer_jwt'] );
+        $this->assertNotSame( '', $data['customer_jwt'] );
 
         $headers = $response->get_headers();
         $this->assertArrayHasKey( 'Cache-Control', $headers );
@@ -1616,8 +1618,10 @@ class RestApiTest extends RestTestCase {
 
         $data = $response->get_data();
         $this->assertTrue( $data['success'] );
-        $this->assertNotEmpty( $data['nonce'] );
-        $this->assertNotEmpty( $data['customer_jwt'] );
+        $this->assertIsString( $data['nonce'] );
+        $this->assertNotSame( '', $data['nonce'] );
+        $this->assertIsString( $data['customer_jwt'] );
+        $this->assertNotSame( '', $data['customer_jwt'] );
 
         // Verify the JWT was minted for user 77 (not guest user_id=0).
         $payload = $this->decode_jwt_payload( $data['customer_jwt'] );
@@ -1940,8 +1944,10 @@ class RestApiTest extends RestTestCase {
 
         $data = $response->get_data();
         $this->assertTrue( $data['success'] );
-        $this->assertNotEmpty( $data['nonce'] );
-        $this->assertNotEmpty( $data['customer_jwt'] );
+        $this->assertIsString( $data['nonce'] );
+        $this->assertNotSame( '', $data['nonce'] );
+        $this->assertIsString( $data['customer_jwt'] );
+        $this->assertNotSame( '', $data['customer_jwt'] );
     }
 
     public function test_auth_context_handler_returns_null_customer_jwt_when_no_secret(): void {
@@ -1960,7 +1966,8 @@ class RestApiTest extends RestTestCase {
 
             $data = $response->get_data();
             $this->assertTrue( $data['success'] );
-            $this->assertNotEmpty( $data['nonce'] );
+            $this->assertIsString( $data['nonce'] );
+            $this->assertNotSame( '', $data['nonce'] );
             $this->assertNull( $data['customer_jwt'] );
         } finally {
             remove_filter( 'salt', '__return_empty_string' );
@@ -1977,7 +1984,8 @@ class RestApiTest extends RestTestCase {
 
         $routes = rest_get_server()->get_routes();
         $route  = $routes['/gecx/v1/auth-context'] ?? null;
-        $this->assertNotEmpty( $route );
+        $this->assertIsArray( $route );
+        $this->assertNotSame( [], $route );
         $this->assertSame( [ 'POST' ], array_keys( $route[0]['methods'] ) );
     }
 
@@ -1992,7 +2000,7 @@ class RestApiTest extends RestTestCase {
             $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'ok' => true ], 200 ), null, $request );
         }
 
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, WC()->cart->persistent_cart_updates );
         $this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}woocommerce_sessions" ) );
     }
@@ -2021,7 +2029,7 @@ class RestApiTest extends RestTestCase {
         );
         $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), null, $read_only_batch );
 
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, WC()->cart->persistent_cart_updates );
         $this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}woocommerce_sessions" ) );
     }
@@ -2035,7 +2043,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request( 'POST', '/wc/store/v1/cart/update-customer' );
         $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
 
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, WC()->cart->persistent_cart_updates );
         $this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}woocommerce_sessions" ) );
     }
@@ -2054,7 +2062,7 @@ class RestApiTest extends RestTestCase {
 		$request  = new WP_REST_Request( 'POST', '/wc/store/v1/cart/add-item' );
 		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items_count' => 2 ], 200 ), null, $request );
 
-		$this->assertSame( 0, WC()->session->cookie_set_calls );
+		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
 		$this->assertSame( [], $this->cookies );
 		$this->assertSame( 1, WC()->cart->persistent_cart_updates );
 		$stored = $this->get_wc_session( 't_guest_session_123' );
@@ -2081,7 +2089,7 @@ class RestApiTest extends RestTestCase {
 
         $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), null, $request );
 
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 1, WC()->cart->persistent_cart_updates );
         $stored = $this->get_wc_session( 't_guest_session_123' );
         $this->assertNotNull( $stored );
@@ -2098,8 +2106,8 @@ class RestApiTest extends RestTestCase {
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
         $this->assertSame( 'projects/123/locations/global/commerceSessions/sess-1', WC()->session->get( 'gecx_session_id' ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
-        $this->assertSame( 0, WC()->session->save_data_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->save_data_calls );
 
         // Even when the browser already holds a WooCommerce session cookie,
         // save_session_handler updates only gecx_session_id in SQL and leaves
@@ -2107,8 +2115,8 @@ class RestApiTest extends RestTestCase {
         $_COOKIE['wp_woocommerce_session_test'] = 't_guest_session_123||12345||12345||hash';
         $res_with_cookie                        = $rest_api->session_attribution->save_session_handler( $request );
         $this->assertInstanceOf( WP_REST_Response::class, $res_with_cookie );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
-        $this->assertSame( 0, WC()->session->save_data_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->save_data_calls );
     }
 
     /**
@@ -2229,7 +2237,7 @@ class RestApiTest extends RestTestCase {
         $res = $rest_api->session_attribution->save_session_handler( $request );
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
 
         $stored = $this->get_wc_session( 't_agent_shopper_888' );
         $this->assertNotNull( $stored );
@@ -2238,7 +2246,7 @@ class RestApiTest extends RestTestCase {
 
     public function test_save_session_handler_rejects_cross_user_cart_token(): void {
         WC()->cart = new WC_Cart_Mock();
-        WC()->session->set_customer_id( 't_attacker_111' );
+        $this->session_mock()->set_customer_id( 't_attacker_111' );
 
         // 1. Guest caller presenting a Cart-Token for registered user ID '999' is rejected.
         $victim_user_token = $this->generate_jwt( '999' );
@@ -2325,7 +2333,7 @@ class RestApiTest extends RestTestCase {
 		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
 
 		// Not the request's own session handler, which names another session.
-		$this->assertSame( 0, WC()->session->cookie_set_calls );
+		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
 		$this->assertArrayHasKey( $cookie_name, $this->cookies );
 		$_COOKIE[ $cookie_name ] = $this->cookies[ $cookie_name ]['value'];
 		$verified_cookie         = ( new WC_Session_Handler() )->get_session_cookie();
@@ -2335,11 +2343,11 @@ class RestApiTest extends RestTestCase {
 		// Read-only Cart-Token GET bridges the cookie without writing cart data to DB, user meta, or WC()->session.
 		$this->assertNull( $this->get_wc_session( 't_guest_shopper_999' ) );
 		$this->assertSame( 0, WC()->cart->persistent_cart_updates );
-		$this->assertSame( 0, WC()->session->save_data_calls );
+		$this->assertSame( 0, $this->session_mock()->save_data_calls );
 	}
 
 	public function test_sync_cart_session_bridges_through_the_browser_session_handler_when_it_already_names_the_session(): void {
-		WC()->session->set_customer_id( 't_guest_shopper_999' );
+		$this->session_mock()->set_customer_id( 't_guest_shopper_999' );
 		WC()->cart                   = new WC_Cart_Mock();
 		WC()->cart->cart_for_session = [ 'item1' => [ 'product_id' => 42, 'quantity' => 2 ] ];
 
@@ -2349,9 +2357,9 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Referer', 'https://example.org/product/hoodie/' );
 		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
 
-		$this->assertSame( 1, WC()->session->cookie_set_calls );
-		$this->assertSame( 1, WC()->session->session_expiration_calls );
-		$this->assertLessThan( WC()->session->get_session_expiration_for_test(), time() );
+		$this->assertSame( 1, $this->session_mock()->cookie_set_calls );
+		$this->assertSame( 1, $this->session_mock()->session_expiration_calls );
+		$this->assertLessThan( $this->session_mock()->get_session_expiration_for_test(), time() );
 	}
 
 	/**
@@ -2382,7 +2390,7 @@ class RestApiTest extends RestTestCase {
 		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
 
 		$this->assertArrayNotHasKey( $cookie_name, $_COOKIE );
-		$this->assertSame( 0, WC()->session->cookie_set_calls );
+		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
 		$this->assertSame( [], $this->cookies );
 	}
 
@@ -2482,7 +2490,7 @@ class RestApiTest extends RestTestCase {
 		// Loaded from the shopper's cookie: the outer batch request carries no Cart-Token.
 		$cookie_name             = 'wp_woocommerce_session_' . COOKIEHASH;
 		$_COOKIE[ $cookie_name ] = 't_shopper_cookie_111||9999999999||9999999999||hash';
-		WC()->session->set_customer_id( 't_shopper_cookie_111' );
+		$this->session_mock()->set_customer_id( 't_shopper_cookie_111' );
 		WC()->session->set( 'gecx_session_id', 'projects/123/locations/global/commerceSessions/shopper-sess' );
 		WC()->cart                   = new WC_Cart_Mock();
 		WC()->cart->cart_for_session = [ 'shopper_item' => [ 'product_id' => 77, 'quantity' => 3 ] ];
@@ -2544,8 +2552,8 @@ class RestApiTest extends RestTestCase {
 		$this->assertSame( $newer_cart, maybe_unserialize( $row['cart'] ) );
 		$this->assertSame( 'projects/123/locations/global/commerceSessions/shopper-sess', $row['gecx_session_id'] ?? null );
 		$this->assertSame( 0, WC()->cart->persistent_cart_updates );
-		$this->assertSame( 0, WC()->session->save_data_calls );
-		$this->assertArrayNotHasKey( 'cart', WC()->session->get_session_data_for_test() );
+		$this->assertSame( 0, $this->session_mock()->save_data_calls );
+		$this->assertArrayNotHasKey( 'cart', $this->session_mock()->get_session_data_for_test() );
 
 		// Also verify an in-flight GET for an agent guest session already merged & deleted
 		// by /gecx/v1/cart-session does NOT resurrect the deleted row in woocommerce_sessions.
@@ -2654,7 +2662,7 @@ class RestApiTest extends RestTestCase {
 		$order = new WC_Order();
 
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( 't_order_shopper_111' );
+		$this->session_mock()->set_customer_id( 't_order_shopper_111' );
 
 		$this->set_wc_session( 't_order_shopper_111', [
 			'gecx_session_id' => 'projects/123/locations/global/commerceSessions/sess-order-1',
@@ -2670,7 +2678,7 @@ class RestApiTest extends RestTestCase {
 		$order = new WC_Order();
 
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( '' );
+		$this->session_mock()->set_customer_id( '' );
 
 		$token = $this->generate_jwt( 't_blocks_checkout_222' );
 		$this->set_wc_session( 't_blocks_checkout_222', [
@@ -2690,7 +2698,7 @@ class RestApiTest extends RestTestCase {
 		$order = new WC_Order();
 
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( '' );
+		$this->session_mock()->set_customer_id( '' );
 
 		// WooCommerce Blocks dispatches checkout internally, so the Cart-Token
 		// only survives on $_SERVER. Sanitizing it must leave the base64url
@@ -2724,7 +2732,7 @@ class RestApiTest extends RestTestCase {
 		$order = new WC_Order();
 
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( 't_sibling_cart_777' );
+		$this->session_mock()->set_customer_id( 't_sibling_cart_777' );
 		$_COOKIE['gecx_session_id'] = 'projects/123/locations/global/commerceSessions/shopper-sess';
 
 		$request = new WP_REST_Request( 'POST', '/wc/store/v1/checkout' );
@@ -2747,7 +2755,7 @@ class RestApiTest extends RestTestCase {
 
 		// Loaded from the shopper's cookie; the shopper has not chatted.
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( 't_shopper_cookie_111' );
+		$this->session_mock()->set_customer_id( 't_shopper_cookie_111' );
 
 		$this->set_wc_session( 't_sibling_cart_888', [
 			'gecx_session_id' => 'projects/123/locations/global/commerceSessions/sibling-sess',
@@ -2765,7 +2773,7 @@ class RestApiTest extends RestTestCase {
 		$order = new WC_Order();
 
 		WC()->session = new WC_Session_Mock();
-		WC()->session->set_customer_id( 't_agent_cart_555' );
+		$this->session_mock()->set_customer_id( 't_agent_cart_555' );
 		$_COOKIE['gecx_session_id'] = 'projects/123/locations/global/commerceSessions/shopper-sess';
 
 		$request = new WP_REST_Request( 'POST', '/wc/store/v1/checkout' );
@@ -2785,8 +2793,8 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request( 'POST', '/wc/store/v1/cart/add-item' );
         $this->send_cart_token( $request, $token );
 
-        WC()->session->set_customer_id( 't_guest_session_abc' );
-        WC()->cart->session_cart = [
+        $this->session_mock()->set_customer_id( 't_guest_session_abc' );
+        $this->cart_mock()->session_cart = [
             'item_key_1' => [
                 'key'        => 'item_key_1',
                 'product_id' => 42,
@@ -2806,12 +2814,12 @@ class RestApiTest extends RestTestCase {
         $this->assertArrayHasKey( 'item_key_1', $cart_data );
         $this->assertSame( 42, $cart_data['item_key_1']['product_id'] );
         $this->assertSame( 2, $cart_data['item_key_1']['quantity'] );
-        $this->assertSame( 1, WC()->session->save_data_calls );
+        $this->assertSame( 1, $this->session_mock()->save_data_calls );
     }
     public function test_sync_cart_session_skips_get_requests_and_non_2xx_responses(): void {
         $token    = $this->generate_jwt( 't_guest_session_skip' );
         $rest_api = new REST_API();
-        WC()->session->set_customer_id( 't_guest_session_skip' );
+        $this->session_mock()->set_customer_id( 't_guest_session_skip' );
 
         // A plain GET cart read (no Cart-Token) is never synced. Cart-Token cart
         // reads are intentionally bridged, see
@@ -2821,7 +2829,7 @@ class RestApiTest extends RestTestCase {
 
         $rest_api->cart_session->sync_cart_session_after_dispatch( $ok_response, null, $get_request );
         $this->assertNull( $this->get_wc_session( 't_guest_session_skip' ) );
-        $this->assertSame( 0, WC()->session->save_data_calls );
+        $this->assertSame( 0, $this->session_mock()->save_data_calls );
 
         $post_request = new WP_REST_Request( 'POST', '/wc/store/v1/cart/add-item' );
         $this->send_cart_token( $post_request, $token );
@@ -2829,7 +2837,7 @@ class RestApiTest extends RestTestCase {
 
         $rest_api->cart_session->sync_cart_session_after_dispatch( $err_response, null, $post_request );
         $this->assertNull( $this->get_wc_session( 't_guest_session_skip' ) );
-        $this->assertSame( 0, WC()->session->save_data_calls );
+        $this->assertSame( 0, $this->session_mock()->save_data_calls );
     }
     public function test_widened_wc_auth_strips_capabilities_before_rest_pre_dispatch_and_restores_on_dispatch(): void {
         $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
@@ -3153,17 +3161,8 @@ class RestApiTest extends RestTestCase {
 	 *
 	 * @param string $customer_id Customer ID.
 	 */
-	private function create_store_api_session_mock( string $customer_id ): \WC_Session {
-		return new class( $customer_id ) extends \WC_Session {
-			public int $save_data_calls = 0;
-
-			public function __construct( string $customer_id ) {
-				$this->_customer_id = $customer_id;
-			}
-			public function save_data(): void {
-				$this->save_data_calls++;
-			}
-		};
+	private function create_store_api_session_mock( string $customer_id ): WC_Custom_Session_Mock {
+		return new WC_Custom_Session_Mock( $customer_id );
 	}
 
 	/**

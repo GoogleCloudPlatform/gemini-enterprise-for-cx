@@ -261,10 +261,7 @@ class Auth_Context {
         if ( ! is_multisite() ) {
             return false;
         }
-        if ( defined( 'SUBDOMAIN_INSTALL' ) && SUBDOMAIN_INSTALL ) {
-            return false;
-        }
-        return true;
+        return ! is_subdomain_install();
     }
 
     /**

@@ -27,11 +27,20 @@
         "woocommerce/qit-cli": "^1.3",
         "yoast/wp-test-utils": "^1.2",
         "wp-phpunit/wp-phpunit": "^7.2",
-        "roots/wordpress": "^7.2"
+        "roots/wordpress": "^7.2",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "swissspidy/phpstan-no-private": "^1.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/extension-installer": "^1.4",
+        "php-stubs/woocommerce-stubs": "^11.0",
+        "php-stubs/wordpress-tests-stubs": "^7.0"
     },
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true,
             "roots/wordpress-core-installer": true
         },
         "platform": {
@@ -47,6 +56,7 @@
         "lint": "phpcs",
         "lint:all": "phpcs",
         "lint:fix": "phpcbf",
+        "phpstan": "phpstan analyse --memory-limit=2048M",
         "qit:validate": "qit woo:validate-zip"
     }
 }

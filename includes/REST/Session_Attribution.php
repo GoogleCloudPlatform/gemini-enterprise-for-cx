@@ -496,7 +496,7 @@ class Session_Attribution {
             }
         }
 
-        if ( $include_cookie && empty( $session_id ) && isset( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) ) {
+        if ( $include_cookie && isset( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) ) {
             $cookie_session_id = sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) );
             if ( self::is_valid_session_id( $cookie_session_id ) ) {
                 $session_id = $cookie_session_id;

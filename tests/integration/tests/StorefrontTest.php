@@ -140,21 +140,21 @@ class StorefrontTest extends TestCase {
         // Empty location (e.g. unassigned or default footer menu)
         $empty_args = (object) [ 'theme_location' => '' ];
         $result_empty = $storefront->inject_nav_menu_agent_button( $items, $empty_args );
-        $this->assertEquals( $items, $result_empty );
+        $this->assertSame( $items, $result_empty );
 
         // Null args
         $result_null = $storefront->inject_nav_menu_agent_button( $items, null );
-        $this->assertEquals( $items, $result_null );
+        $this->assertSame( $items, $result_null );
 
         // Top bar location (should be ignored to avoid injecting into utility headers)
         $top_args = (object) [ 'theme_location' => 'top' ];
         $result_top = $storefront->inject_nav_menu_agent_button( $items, $top_args );
-        $this->assertEquals( $items, $result_top );
+        $this->assertSame( $items, $result_top );
 
         // Explicit footer location
         $footer_args = (object) [ 'theme_location' => 'footer' ];
         $result_footer = $storefront->inject_nav_menu_agent_button( $items, $footer_args );
-        $this->assertEquals( $items, $result_footer );
+        $this->assertSame( $items, $result_footer );
 
         // Subsequent main menu location should successfully inject
         $main_args = (object) [ 'theme_location' => 'main' ];
@@ -186,7 +186,7 @@ class StorefrontTest extends TestCase {
         $content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Footer Link</li></ul></nav>';
         $result = $storefront->inject_block_navigation_agent_button( $content, $block );
 
-        $this->assertEquals( $content, $result );
+        $this->assertSame( $content, $result );
         $this->assertFalse( strpos( $result, 'gecx-agent-button' ) );
     }
 
@@ -204,7 +204,7 @@ class StorefrontTest extends TestCase {
         // Second menu call on same request should be skipped
         $items_second = '<li class="menu-item">Secondary/Footer Menu</li>';
         $result_second = $storefront->inject_nav_menu_agent_button( $items_second, $args );
-        $this->assertEquals( $items_second, $result_second );
+        $this->assertSame( $items_second, $result_second );
         $this->assertFalse( strpos( $result_second, 'gecx-agent-button' ) );
     }
 
@@ -222,7 +222,7 @@ class StorefrontTest extends TestCase {
         // Second block navigation call on same request should be skipped
         $content_second = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Footer Link</li></ul></nav>';
         $result_second = $storefront->inject_block_navigation_agent_button( $content_second, $block );
-        $this->assertEquals( $content_second, $result_second );
+        $this->assertSame( $content_second, $result_second );
         $this->assertFalse( strpos( $result_second, 'gecx-agent-button' ) );
     }
 
@@ -282,7 +282,7 @@ class StorefrontTest extends TestCase {
         // Block injection should also be skipped if already injected
         $block_html = '<div class="wp-block-woocommerce-add-to-cart-form">Cart</div>';
         $output     = $storefront->inject_block_suggested_prompts( $block_html );
-        $this->assertEquals( $block_html, $output );
+        $this->assertSame( $block_html, $output );
     }
 
     public function test_suggested_prompts_shortcode_rendering(): void {
@@ -356,7 +356,7 @@ class StorefrontTest extends TestCase {
         // Subsequent block filter should be skipped
         $block_html = '<div class="wp-block-woocommerce-add-to-cart-form">Cart</div>';
         $output     = $storefront->inject_block_suggested_prompts( $block_html );
-        $this->assertEquals( $block_html, $output );
+        $this->assertSame( $block_html, $output );
     }
 
     public function test_suggested_prompts_with_post_meta_override(): void {
@@ -399,7 +399,7 @@ class StorefrontTest extends TestCase {
 
         // Empty block content should return empty unmodified and not mark injected
         $empty_output = $storefront->inject_block_suggested_prompts( '   ' );
-        $this->assertEquals( '   ', $empty_output );
+        $this->assertSame( '   ', $empty_output );
 
         // Subsequent valid block should still be injected
         $block_html   = '<div class="wp-block-woocommerce-add-to-cart-form">Cart</div>';
@@ -818,7 +818,8 @@ class StorefrontTest extends TestCase {
 
         $script_path = $this->resolve_storefront_script_path();
         $js_code     = file_get_contents( $script_path );
-        $this->assertNotEmpty( $js_code );
+        $this->assertIsString( $js_code );
+        $this->assertNotSame( '', $js_code );
 
         $test_runner = <<<'JS'
 const fs = require('fs');
@@ -1746,7 +1747,7 @@ JS;
 
         $block = WP_Block_Type_Registry::get_instance()->get_registered( 'gecx/agent-button' );
         $this->assertInstanceOf( WP_Block_Type::class, $block );
-        $this->assertSame( 'gecx-editor-blocks', $block->editor_script );
+        $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
         $this->assertSame( [ $storefront, 'render_agent_button_shortcode' ], $block->render_callback );
         $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-editor-blocks']->textdomain );
         $this->assertSame( '', wp_scripts()->registered['gecx-editor-blocks']->translations_path );
@@ -1763,8 +1764,8 @@ JS;
 
         $block = WP_Block_Type_Registry::get_instance()->get_registered( 'gecx/suggested-prompts' );
         $this->assertInstanceOf( WP_Block_Type::class, $block );
-        $this->assertSame( 'gecx-editor-blocks', $block->editor_script );
-        $this->assertSame( [ 'postId' ], $block->uses_context );
+        $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
+        $this->assertSame( [ 'postId' ], $block->get_uses_context() );
         $this->assertSame( [ $storefront, 'render_suggested_prompts_block' ], $block->render_callback );
     }
 
