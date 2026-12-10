@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Google\Gemini_Enterprise_For_CX\Tests\Integration;
 
 use Google\Gemini_Enterprise_For_CX\Admin;
+use Google\Gemini_Enterprise_For_CX\Admin\Connection;
 use Google\Gemini_Enterprise_For_CX\Auth;
 use Google\Gemini_Enterprise_For_CX\Storefront;
 use WC_Product;
@@ -1168,5 +1169,25 @@ class AdminTest extends RestTestCase {
         $connected_html = (string) ob_get_clean();
 
         $this->assertStringNotContainsString( 'id="gecx-firewall-banner"', $connected_html );
+    }
+
+    public function test_build_connect_agent_url_sets_oauth_state_ttl_matching_admin_jwt_ttl(): void {
+        wp_set_current_user( 1 );
+        delete_option( 'gecx_pending_oauth_states' );
+        update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
+
+        $admin  = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        $before = time();
+        $url    = $admin->connection->build_connect_agent_url();
+        $after  = time();
+
+        $this->assertNotSame( '', $url );
+        $this->assertSame( Auth::ADMIN_JWT_TTL_SECONDS, Connection::OAUTH_STATE_TTL_SECONDS );
+
+        $states = (array) get_option( 'gecx_pending_oauth_states', [] );
+        $this->assertCount( 1, $states );
+        $expiry = (int) reset( $states );
+        $this->assertGreaterThanOrEqual( $before + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
+        $this->assertLessThanOrEqual( $after + Auth::ADMIN_JWT_TTL_SECONDS, $expiry );
     }
 }

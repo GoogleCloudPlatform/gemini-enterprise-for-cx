@@ -40,6 +40,16 @@ class Connection {
     private const CONSOLE_APP_PATH = '/woocommerce/app';
 
     /**
+     * Lifetime for the one-time OAuth state token stored across the redirect
+     * to the Google Cloud Console.
+     *
+     * Matches Auth::ADMIN_JWT_TTL_SECONDS (60 minutes) so merchants who create
+     * a new Google Cloud project and build an agent during WordPress-first
+     * onboarding do not fail callback state validation after 15 minutes.
+     */
+    public const OAUTH_STATE_TTL_SECONDS = Auth::ADMIN_JWT_TTL_SECONDS;
+
+    /**
      * Registers this component's hooks.
      */
     public function register_hooks(): void {
@@ -140,7 +150,7 @@ class Connection {
         }
 
         $oauth_state = wp_generate_password( 32, false );
-        set_transient( 'gecx_oauth_state_' . $oauth_state, 1, 15 * MINUTE_IN_SECONDS );
+        set_transient( 'gecx_oauth_state_' . $oauth_state, 1, self::OAUTH_STATE_TTL_SECONDS );
 
         $states = (array) get_option( 'gecx_pending_oauth_states', [] );
         $now    = time();
@@ -150,7 +160,7 @@ class Connection {
                 return is_numeric( $exp ) && (int) $exp > $now;
             }
         );
-        $states[ $oauth_state ] = $now + ( 15 * MINUTE_IN_SECONDS );
+        $states[ $oauth_state ] = $now + self::OAUTH_STATE_TTL_SECONDS;
         update_option( 'gecx_pending_oauth_states', $states, 'no' );
 
         $return_url = add_query_arg(
