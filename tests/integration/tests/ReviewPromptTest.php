@@ -410,10 +410,13 @@ class ReviewPromptTest extends RestTestCase {
     public function test_backfill_never_queries_once_the_option_exists(): void {
         update_option( Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION, time() );
 
-        add_filter( 'woocommerce_order_query_args', static function () {
-            throw new \RuntimeException( 'The order query ran.' );
+        $query_ran = false;
+        add_filter( 'woocommerce_order_query_args', static function ( $args ) use ( &$query_ran ) {
+            $query_ran = true;
+            return $args;
         } );
         $this->assertTrue( Review_Prompt::has_attributed_order() );
+        $this->assertFalse( $query_ran, 'The order query ran.' );
     }
 
     public function test_backfill_finds_the_order_with_custom_orders_table_enabled(): void {

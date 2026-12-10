@@ -8,6 +8,7 @@ tests
 phpunit.xml.dist
 phpunit-multisite.xml.dist
 phpcs.xml.dist
+phpstan.neon.dist
 playwright.config.js
 
 # Build and package manager configuration

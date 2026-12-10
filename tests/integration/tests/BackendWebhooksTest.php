@@ -211,7 +211,7 @@ class BackendWebhooksTest extends RestTestCase {
         Admin::activate_plugin();
 
         $this->assertSame( 'paused', $this->status( $ids['created'] ) );
-        $this->assertNotEmpty( get_option( Backend_Webhooks::PAUSED_IDS_OPTION ) );
+        $this->assertEqualsCanonicalizing( array_values( $this->backend_ids( $ids ) ), get_option( Backend_Webhooks::PAUSED_IDS_OPTION ) );
     }
 
     public function test_pause_and_resume_leave_the_plugins_order_webhook_to_order_webhook(): void {

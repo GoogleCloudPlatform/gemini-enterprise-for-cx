@@ -1,0 +1,34 @@
+includes:
+	- phar://phpstan.phar/conf/bleedingEdge.neon
+
+parameters:
+	level: 2
+	paths:
+		- gecx-agent.php
+		- uninstall.php
+		- includes/
+		- tests/integration/includes/
+		- tests/integration/tests/
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php
+	scanFiles:
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
+		- vendor/php-stubs/wordpress-tests-stubs/wordpress-tests-stubs.php
+	stubFiles:
+		- tests/phpstan/stubs/woocommerce-override.php
+	dynamicConstantNames:
+		- GECX_VERSION
+		- GECX_CONSOLE_ALLOWED_HOSTS
+		- WP_CLI
+		- WP_UNINSTALL_PLUGIN
+		- DISABLE_WP_CRON
+		- COOKIEPATH
+		- COOKIEHASH
+		- LOGGED_IN_COOKIE
+		- WC_SESSION_CACHE_GROUP
+	strictRules:
+		# Enable strict rules in a follow-up PR once base level adoption is in place.
+		allRules: false
+		disallowedEmpty: false
+		strictArrayFilter: false

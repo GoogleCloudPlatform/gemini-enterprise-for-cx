@@ -182,7 +182,7 @@ class AdminTest extends RestTestCase {
         $this->assertSame( 200, $response->get_status() );
         $this->assertCount( 1, $this->http_requests );
         $request = $this->http_requests[0];
-        $this->assertEquals( 'https://gecx.cloud.google.com/woocommerce/unlink-agent', $request['url'] );
+        $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/unlink-agent', $request['url'] );
         $body = json_decode( (string) $request['args']['body'], true );
         $this->assertEquals( 'projects/123/locations/global/agents/agent-1', $body['agent_id'] );
         $this->assertArrayNotHasKey( 'admin_jwt', $body );
@@ -234,7 +234,7 @@ class AdminTest extends RestTestCase {
         $this->handle_connection_callback( $admin );
 
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
-        $this->assertEquals( admin_url( 'admin.php?page=gemini-enterprise-for-cx' ), $this->last_redirect );
+        $this->assertSame( admin_url( 'admin.php?page=gemini-enterprise-for-cx' ), $this->last_redirect );
         $this->assertTrue( ! empty( get_transient( 'gecx_admin_notice_error' ) ) );
     }
 
@@ -606,7 +606,7 @@ class AdminTest extends RestTestCase {
         $this->handle_connect_agent_redirect( $admin );
 
         $states = (array) get_option( 'gecx_pending_oauth_states', [] );
-        $this->assertNotEmpty( $states );
+        $this->assertNotSame( [], $states );
         $state = (string) array_key_first( $states );
         $this->assertSame( 1, get_transient( 'gecx_oauth_state_' . $state ) );
         $this->assertNotNull( $this->last_redirect );
@@ -1110,7 +1110,7 @@ class AdminTest extends RestTestCase {
         $this->assertNotContains( 'jquery', $script->deps );
         $this->assertContains( 'wp-api-fetch', $script->deps );
         $this->assertContains( 'wp-i18n', $script->deps );
-        $this->assertEmpty( $script->extra['data'] ?? '' );
+        $this->assertSame( '', $script->extra['data'] ?? '' );
     }
 
     public function test_render_settings_page_shows_firewall_allowlist_banner_during_onboarding_only(): void {

@@ -130,7 +130,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
         $this->assertFalse( get_option( 'gecx_token_broker_name' ) );
         $this->assertEquals( 0, get_option( 'gecx_agent_enabled' ) );
@@ -155,7 +155,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assertEquals( 'agents/agent_b', get_option( 'gecx_agent_name' ) );
         $this->assertEquals( 'broker-2', get_option( 'gecx_token_broker_name' ) );
         $this->assertEquals( 1, get_option( 'gecx_agent_enabled' ) );
@@ -274,7 +274,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( '' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assertEquals( 'agents/agent_b', get_option( 'gecx_agent_name' ) );
         $this->assertEquals( 'broker-2', get_option( 'gecx_token_broker_name' ) );
         // The store had no agent saved, so nothing was swapped out from under
@@ -282,7 +282,7 @@ class SyncStateTest extends RestTestCase {
         $this->assert_no_notice_code( 'gecx_agent_adopted' );
         // Recovering the binding has to bring the storefront widget back with
         // it, otherwise wp-admin shows connected while the storefront is dark.
-        $this->assertEquals( 1, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 1, (int) get_option( 'gecx_agent_enabled' ) );
         $this->assertTrue( false !== get_option( 'gecx_sync_last_attempt' ) ); // Throttle is not released
     }
 
@@ -301,7 +301,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( '' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assertCount( 0, $this->http_requests );
         $this->assertFalse( get_option( 'gecx_keypair' ) );
         $this->assertFalse( get_option( 'gecx_sync_last_attempt' ) );
@@ -419,7 +419,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::SYNCED, $status );
+        $this->assertSame( self::SYNCED, $status );
         $this->assert_still_linked();
         $this->assertCount( 0, get_settings_errors() );
     }
@@ -430,7 +430,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assert_still_linked();
         $this->assertCount( 0, get_settings_errors() );
     }
@@ -441,7 +441,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assert_still_linked();
         $this->assertCount( 0, get_settings_errors() );
 
@@ -460,7 +460,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assert_still_linked();
     }
 
@@ -470,7 +470,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assert_still_linked();
     }
 
@@ -485,7 +485,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( 'SOMETHING_NEW', $status );
+        $this->assertSame( 'SOMETHING_NEW', $status );
         $this->assert_still_linked();
         $this->assertCount( 0, get_settings_errors() );
     }
@@ -508,7 +508,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assertFalse( get_option( 'gecx_agent_name' ) );
     }
 
@@ -529,7 +529,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assertEquals( 'agents/agent_b', get_option( 'gecx_agent_name' ) );
     }
 
@@ -550,7 +550,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::LINK_REQUIRED, $status );
+        $this->assertSame( self::LINK_REQUIRED, $status );
         $this->assert_still_linked();
         $this->assertCount( 0, get_settings_errors() );
     }
@@ -585,7 +585,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( $status_name, $status );
+        $this->assertSame( $status_name, $status );
         // The agent binding and the webhook survive; only the
         // authorization is flagged, which sends the settings page back to
         // the authorize step.
@@ -629,8 +629,8 @@ class SyncStateTest extends RestTestCase {
         $first  = $this->sync( 'agents/agent_a' );
         $second = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::SYNCED, $first );
-        $this->assertEquals( '', $second );
+        $this->assertSame( self::SYNCED, $first );
+        $this->assertSame( '', $second );
         $this->assertCount( 1, $this->http_requests );
     }
 
@@ -649,7 +649,7 @@ class SyncStateTest extends RestTestCase {
         update_option( 'gecx_sync_last_attempt', (string) ( time() - 601 ) );
         $second = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( self::SYNCED, $second );
+        $this->assertSame( self::SYNCED, $second );
         $this->assertCount( 2, $this->http_requests );
     }
 
@@ -679,7 +679,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assertCount( 0, $this->http_requests );
         $this->assertFalse( get_option( 'gecx_sync_last_attempt' ) );
         $this->assert_still_linked();
@@ -691,7 +691,7 @@ class SyncStateTest extends RestTestCase {
 
         $status = $this->sync( 'agents/agent_a' );
 
-        $this->assertEquals( '', $status );
+        $this->assertSame( '', $status );
         $this->assertCount( 0, $this->http_requests );
         $this->assertFalse( get_option( 'gecx_sync_last_attempt' ) );
         $this->assert_still_linked();
@@ -715,7 +715,7 @@ class SyncStateTest extends RestTestCase {
 
         $this->assertCount( 1, $this->http_requests );
         $request = $this->http_requests[0];
-        $this->assertEquals( self::SYNC_URL, $request['url'] );
+        $this->assertSame( self::SYNC_URL, $request['url'] );
         $this->assertEquals( 3, $request['args']['timeout'] );
         $this->assertEquals( 'application/json', $request['args']['headers']['Content-Type'] );
         $this->assertEquals( 'application/json', $request['args']['headers']['Accept'] );
@@ -778,7 +778,7 @@ class SyncStateTest extends RestTestCase {
         // The agent has to be named in the request, so the call must happen
         // while the binding is still readable, not after it is torn down.
         $request = $this->http_requests[0];
-        $this->assertEquals( self::UNLINK_URL, $request['url'] );
+        $this->assertSame( self::UNLINK_URL, $request['url'] );
 
         $body = json_decode( (string) $request['args']['body'], true );
         $this->assertEquals( 'agents/agent_a', $body['agent_id'] );
@@ -825,7 +825,7 @@ class SyncStateTest extends RestTestCase {
 
         $this->sync( '' );
 
-        $this->assertEquals( 1, (int) get_option( 'gecx_agent_enabled' ) );
+        $this->assertSame( 1, (int) get_option( 'gecx_agent_enabled' ) );
         $reloaded = new WC_Webhook( $wh_id );
         $this->assertSame( 'active', $reloaded->get_status() );
     }
@@ -1003,7 +1003,7 @@ class SyncStateTest extends RestTestCase {
         $second = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'automatically unlinked', $first );
-        $this->assertEquals( '', $second );
+        $this->assertSame( '', $second );
         $this->assertFalse( get_option( Admin::PENDING_NOTICES_OPTION ) );
     }
 
@@ -1017,7 +1017,7 @@ class SyncStateTest extends RestTestCase {
         $admin->console_sync->show_pending_sync_notices();
         $output = (string) ob_get_clean();
 
-        $this->assertEquals( '', $output );
+        $this->assertSame( '', $output );
         $this->assertEquals(
             [ 'gecx_agent_unlinked' ],
             get_option( Admin::PENDING_NOTICES_OPTION )

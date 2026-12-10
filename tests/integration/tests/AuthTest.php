@@ -1134,8 +1134,8 @@ class AuthTest extends RestTestCase {
         $this->assertStringContainsString( 'BEGIN PRIVATE KEY', $priv );
 
         // Second fetch returns identical persisted keys without regenerating
-        $this->assertEquals( $pub, Auth::get_public_key() );
-        $this->assertEquals( $priv, Auth::get_private_key() );
+        $this->assertSame( $pub, Auth::get_public_key() );
+        $this->assertSame( $priv, Auth::get_private_key() );
     }
 
     public function test_get_encryption_key_returns_null_when_salts_empty(): void {

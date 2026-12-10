@@ -43,57 +43,13 @@ class CartBindingTest extends RestTestCase {
 		// Use a table-backed WC_Session_Handler subclass (one that leaves get_session
 		// and save_data declared on WC_Session_Handler) so Cart_Binding::is_table_backed()
 		// recognises it while still recording cookie and timestamp calls.
-		WC()->session = new class() extends WC_Session_Handler {
-			public int $cookie_set_calls = 0;
-			public int $session_expiration_calls = 0;
-			public array $session_timestamp_updates = [];
+		WC()->session = new WC_Table_Backed_Session_Mock();
+	}
 
-			public function __construct() {
-				parent::__construct();
-				$this->_customer_id = 't_guest_session_123';
-			}
-
-			public function set_customer_id( string $id ): void {
-				$this->_customer_id = $id;
-			}
-
-			public function set_customer_session_cookie( $set ): void {
-				if ( $set ) {
-					$this->cookie_set_calls++;
-				}
-			}
-
-			public function set_session_expiration(): void {
-				$this->session_expiration_calls++;
-				$this->_session_expiration = time() + 2 * DAY_IN_SECONDS;
-			}
-
-			public function update_session_timestamp( $customer_id, $timestamp ): void {
-				$this->session_timestamp_updates[] = [ (string) $customer_id, (int) $timestamp ];
-			}
-
-			public function get_session_data_for_test(): array {
-				return is_array( $this->_data ) ? $this->_data : [];
-			}
-
-			public function get_session_expiration_for_test(): int {
-				return (int) ( $this->_session_expiration ?? 0 );
-			}
-
-			public function get_session_cookie() {
-				foreach ( $_COOKIE as $name => $value ) {
-					if ( 0 !== strpos( (string) $name, 'wp_woocommerce_session_' ) ) {
-						continue;
-					}
-					$parts = explode( '||', (string) $value );
-					if ( 4 !== count( $parts ) || '' === $parts[0] || '' === $parts[3] || 'forged' === $parts[3] ) {
-						return false;
-					}
-					return $parts;
-				}
-				return false;
-			}
-		};
+	private function binding_session(): WC_Table_Backed_Session_Mock {
+		$session = WC()->session;
+		$this->assertInstanceOf( WC_Table_Backed_Session_Mock::class, $session );
+		return $session;
 	}
 
     /**
@@ -114,7 +70,7 @@ class CartBindingTest extends RestTestCase {
      */
     private function given_browser_session( string $session_key, array $cart_lines = [] ): void {
         $_COOKIE['wp_woocommerce_session_test'] = $session_key . '||12345||12345||hash';
-        WC()->session->set_customer_id( $session_key );
+        $this->binding_session()->set_customer_id( $session_key );
         if ( $cart_lines ) {
             // Held by the store's session handler, which need not be the
             // database table.
@@ -184,10 +140,10 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( [ 'binding' => 'agent' ], $response->get_data() );
         $this->assertSame( 't_agent_cart', \Google\Gemini_Enterprise_For_CX\Auth::get_cart_token_customer_id( $response->get_headers()['Cart-Token'] ) );
-        $this->assertSame( 't_agent_cart', WC()->session->get_customer_id() );
-        $this->assertSame( maybe_serialize( self::AGENT_CART_LINES ), WC()->session->get_session_data_for_test()['cart'] );
-        $this->assertSame( 1, WC()->session->cookie_set_calls );
-        $this->assertSame( 1, WC()->session->session_expiration_calls );
+        $this->assertSame( 't_agent_cart', $this->binding_session()->get_customer_id() );
+        $this->assertSame( maybe_serialize( self::AGENT_CART_LINES ), $this->binding_session()->get_session_data_for_test()['cart'] );
+        $this->assertSame( 1, $this->binding_session()->cookie_set_calls );
+        $this->assertSame( 1, $this->binding_session()->session_expiration_calls );
     }
 
     /**
@@ -200,20 +156,20 @@ class CartBindingTest extends RestTestCase {
 
         $this->bind( $this->generate_jwt( 't_agent_cart' ) );
 
-        $expiration = WC()->session->get_session_expiration_for_test();
+        $expiration = $this->binding_session()->get_session_expiration_for_test();
         $this->assertLessThan( $expiration, time() );
-        $this->assertSame( [ [ 't_agent_cart', $expiration ] ], WC()->session->session_timestamp_updates );
+        $this->assertSame( [ [ 't_agent_cart', $expiration ] ], $this->binding_session()->session_timestamp_updates );
     }
 
     public function test_defers_binding_while_the_agent_cart_is_empty(): void {
         $this->assertSame( self::DEFERRED, $this->bind( $this->generate_jwt( 't_empty_agent_cart' ) ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
         $this->assertSame( 't_guest_session_123', WC()->session->get_customer_id() );
     }
 
     public function test_defers_binding_without_an_agent_cart(): void {
         $this->assertSame( self::DEFERRED, $this->bind( null ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
     }
 
     public function test_merges_into_the_cart_of_a_cookied_guest_and_returns_no_token_for_it(): void {
@@ -223,7 +179,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
         $this->assertSame( 't_browser_cart', WC()->session->get_customer_id() );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
 
         $merged = WC()->session->get( 'cart' );
         $this->assertIsArray( $merged );
@@ -309,13 +265,13 @@ class CartBindingTest extends RestTestCase {
      */
     public function test_keeps_a_cart_whose_session_cookie_cannot_be_verified(): void {
         $_COOKIE['wp_woocommerce_session_test'] = 't_custom_cookie||12345||12345||forged';
-        WC()->session->set_customer_id( 't_custom_cookie' );
+        $this->binding_session()->set_customer_id( 't_custom_cookie' );
         WC()->session->set( 'cart', [ 'b' => [ 'product_id' => 9, 'quantity' => 1 ] ] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
         $this->assertSame( 't_custom_cookie', WC()->session->get_customer_id() );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
         $this->assertCount( 2, WC()->session->get( 'cart' ) );
     }
 
@@ -327,7 +283,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( 'agent', $data['binding'] );
         $this->assertSame( 't_agent_cart', WC()->session->get_customer_id() );
-        $this->assertSame( 1, WC()->session->cookie_set_calls );
+        $this->assertSame( 1, $this->binding_session()->cookie_set_calls );
     }
 
     public function test_reads_and_merges_the_browser_cart_through_the_store_session_handler(): void {
@@ -345,7 +301,7 @@ class CartBindingTest extends RestTestCase {
         $this->given_browser_session( 't_browser_empty' );
 
         $this->assertSame( self::DEFERRED, $this->bind( $this->generate_jwt( 't_empty_agent_cart' ) ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
     }
 
     public function test_leaves_a_browser_already_on_the_agent_cart_alone(): void {
@@ -353,7 +309,7 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart( 't_shared_cart', self::AGENT_CART_LINES );
 
         $this->assertSame( self::EXISTING, $this->bind( $this->generate_jwt( 't_shared_cart' ) ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
     }
 
     /**
@@ -392,7 +348,7 @@ class CartBindingTest extends RestTestCase {
         $agent_token = $this->generate_jwt( 't_agent_cart' );
 
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
 
         $user_cart = maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' );
         $this->assertIsArray( $user_cart );
@@ -561,7 +517,7 @@ class CartBindingTest extends RestTestCase {
 
         $this->assertSame( self::DEFERRED, $this->bind( $this->generate_jwt( 't_victim', 3600, 'secret_salt', false ) ) );
         $this->assertSame( self::DEFERRED, $this->bind( $this->generate_jwt( 't_victim', -10 ) ) );
-        $this->assertSame( 0, WC()->session->cookie_set_calls );
+        $this->assertSame( 0, $this->binding_session()->cookie_set_calls );
     }
 
     public function test_treats_a_forged_session_cookie_as_no_session(): void {
@@ -1578,7 +1534,9 @@ class CartBindingTest extends RestTestCase {
 
         $agent_token = $this->generate_jwt( 't_agent_cart' );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
-        $this->assertNotEmpty( get_user_meta( 42, '_gecx_merged_' . $blog_id, true ) );
+        $initial_ledger = get_user_meta( 42, '_gecx_merged_' . $blog_id, true );
+        $this->assertIsArray( $initial_ledger );
+        $this->assertNotSame( [], $initial_ledger );
 
         // Checkout / order placement empties the shopper's cart via WC_Cart::empty_cart(),
         // marking synced entries unapplied (quantity => 0, target_key => '') while keeping agent_qty => 1.
@@ -1671,9 +1629,9 @@ class CartBindingTest extends RestTestCase {
         WC()->session = null;
         WC()->cart    = null;
         $this->assertSame( self::EXISTING, $this->bind( $user_agent_token ) );
-        $this->assertEmpty( maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? '' ) );
+        $this->assertSame( [], maybe_unserialize( $this->get_wc_session( '42' )['cart'] ?? 'a:0:{}' ) );
         $user_meta_after_order = get_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, true );
-        $this->assertEmpty( is_array( $user_meta_after_order ) ? ( $user_meta_after_order['cart'] ?? [] ) : [] );
+        $this->assertSame( [], is_array( $user_meta_after_order ) ? ( $user_meta_after_order['cart'] ?? [] ) : [] );
 
         // Agent adds D alongside still-undrained A: bind merges {D:1} alone.
         $this->given_session_with_cart(
@@ -1734,7 +1692,7 @@ class CartBindingTest extends RestTestCase {
         WC()->session->init_session_cookie();
         WC()->cart = null;
         $this->assertSame( self::EXISTING, $this->bind( $guest_agent_token ) );
-        $this->assertEmpty( maybe_unserialize( $this->get_wc_session( $guest_key )['cart'] ?? '' ) );
+        $this->assertSame( [], maybe_unserialize( $this->get_wc_session( $guest_key )['cart'] ?? 'a:0:{}' ) );
 
         $this->given_session_with_cart(
             't_agent_order_guest',
@@ -1830,7 +1788,9 @@ class CartBindingTest extends RestTestCase {
             WC()->cart->get_cart_from_session();
             WC()->session->save_data();
             $this->assertNull( $this->get_wc_session( 't_agent_pre88' ) );
-            $this->assertNotEmpty( get_user_meta( 42, '_gecx_merged_' . $blog_id, true ) );
+            $pre88_ledger = get_user_meta( 42, '_gecx_merged_' . $blog_id, true );
+            $this->assertIsArray( $pre88_ledger );
+            $this->assertNotSame( [], $pre88_ledger );
 
             // Post-login bind sees [] === read_session_row('t_agent_pre88'), drops stale ledger entry, and keeps {A, C, U}.
             WC()->session = null;

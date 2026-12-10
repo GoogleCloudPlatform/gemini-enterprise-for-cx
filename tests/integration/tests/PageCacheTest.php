@@ -113,7 +113,7 @@ namespace Google\Gemini_Enterprise_For_CX\Tests\Integration {
 			preg_match_all( "/get_option\\(\\s*'(gecx_[a-z_]+)'/", $source, $matches );
 			$read = array_values( array_unique( $matches[1] ) );
 
-			$this->assertNotEmpty( $read );
+			$this->assertNotSame( [], $read );
 			foreach ( $read as $option ) {
 				$this->assertContains( $option, Page_Cache::STOREFRONT_OPTIONS, "Storefront renders {$option}, so changing it must purge page caches." );
 			}
