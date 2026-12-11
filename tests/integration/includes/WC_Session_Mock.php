@@ -57,7 +57,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	/**
 	 * Magic getter to support direct `$session->customer_id` access in tests.
 	 *
-	 * @param mixed $key Key to get.
+	 * @param string $key Key to get.
 	 * @return mixed
 	 */
 	public function __get( $key ) {
@@ -70,12 +70,12 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	/**
 	 * Magic setter to support direct `$session->customer_id` assignment in tests.
 	 *
-	 * @param mixed $key   Key to set.
-	 * @param mixed $value Value to set.
+	 * @param string $key   Key to set.
+	 * @param mixed  $value Value to set.
 	 */
 	public function __set( $key, $value ) {
 		if ( 'customer_id' === $key ) {
-			$this->_customer_id = (string) $value;
+			$this->_customer_id = is_scalar( $value ) ? (string) $value : '';
 			return;
 		}
 		parent::__set( $key, $value );
@@ -153,7 +153,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 * @param mixed $id Customer ID.
 	 */
 	public function set_customer_id( $id ): void {
-		$this->_customer_id = (string) $id;
+		$this->_customer_id = is_scalar( $id ) ? (string) $id : '';
 	}
 
 	/**
@@ -171,8 +171,8 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	public function get_session_cookie() {
 		if ( ! empty( $_COOKIE ) ) {
 			foreach ( $_COOKIE as $k => $v ) {
-				if ( 0 === strpos( (string) $k, 'wp_woocommerce_session_' ) ) {
-					$parts = explode( '||', (string) $v );
+				if ( 0 === strpos( (string) $k, 'wp_woocommerce_session_' ) && is_string( $v ) ) {
+					$parts = explode( '||', $v );
 					if ( count( $parts ) >= 4 ) {
 						if ( 'forged' === $parts[3] ) {
 							return false;

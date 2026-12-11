@@ -447,6 +447,25 @@ class StorefrontTest extends TestCase {
         return $this->get_localized_script( 'gecx-storefront-js', 'gecxStorefrontConfig' );
     }
 
+    /**
+     * Localized markup strings from gecxStorefrontConfig.
+     *
+     * @param array<string, mixed>|null $config Optional pre-fetched config.
+     * @return array<string, string>
+     */
+    private function localized_markup( ?array $config = null ): array {
+        $config = $config ?? $this->localized_storefront_config();
+        $this->assertArrayHasKey( 'markup', $config );
+        $this->assertIsArray( $config['markup'] );
+        $markup = [];
+        foreach ( $config['markup'] as $key => $value ) {
+            $this->assertIsString( $key );
+            $this->assertIsString( $value );
+            $markup[ $key ] = $value;
+        }
+        return $markup;
+    }
+
     public function test_storefront_config_carries_the_store_api_cart_url(): void {
         $config = $this->localized_storefront_config();
 
@@ -486,11 +505,13 @@ class StorefrontTest extends TestCase {
 
         $config = $this->localized_storefront_config();
 
+        $this->assertIsString( $config['cartRestUrl'] );
         $this->assertEquals(
             rest_url( 'wc/store/v1/cart' ),
             $config['cartRestUrl']
         );
         $this->assertStringContainsString( '/api/wc/store/v1/cart', $config['cartRestUrl'] );
+        $this->assertIsString( $config['authContextUrl'] );
         $this->assertEquals(
             rest_url( 'gecx/v1/auth-context' ),
             $config['authContextUrl']
@@ -776,6 +797,7 @@ class StorefrontTest extends TestCase {
 
         $config = $this->get_localized_script( 'gecx-storefront-js', 'gecxStorefrontConfig' );
         $this->assertSame( '', $config['shouldLoadWidget'] );
+        $this->assertIsString( $config['widgetScriptUrl'] );
         $this->assertStringContainsString( 'woocommerce-chat-widget.js', $config['widgetScriptUrl'] );
     }
 
@@ -1115,7 +1137,16 @@ JS;
      * returns what the page observed, as decoded by the runner.
      *
      * @param array<string, mixed> $scenario Options read by the runner; see the JS below.
-     * @return array<string, mixed>
+     * @return array{
+     *     fetches: list<array{url: string, method: string, headers: array<string, string>}>,
+     *     jquery: list<string>,
+     *     events: list<array{type: string, detail: array<string, mixed>}>,
+     *     received: array<int, mixed>,
+     *     reloads: int,
+     *     badges: array<string, string>,
+     *     sequence: list<string>,
+     *     maxInFlightCartSession: int
+     * }
      */
     private function run_cart_update_scenario( array $scenario ): array {
         $node = exec( 'which node' );
@@ -1278,11 +1309,84 @@ JS;
         $this->assertSame( 0, $status, implode( "\n", $output ) );
         $log = json_decode( implode( "\n", $output ), true );
         $this->assertIsArray( $log, implode( "\n", $output ) );
-        return $log;
+
+        $this->assertIsArray( $log['fetches'] ?? null );
+        $fetches = [];
+        foreach ( $log['fetches'] as $fetch ) {
+            $this->assertIsArray( $fetch );
+            $this->assertIsString( $fetch['url'] ?? null );
+            $this->assertIsString( $fetch['method'] ?? null );
+            $this->assertIsArray( $fetch['headers'] ?? null );
+            $headers = [];
+            foreach ( $fetch['headers'] as $k => $v ) {
+                $this->assertIsString( $k );
+                $this->assertTrue( is_scalar( $v ) );
+                $headers[ $k ] = (string) $v;
+            }
+            $fetches[] = [
+                'url'     => $fetch['url'],
+                'method'  => $fetch['method'],
+                'headers' => $headers,
+            ];
+        }
+
+        $this->assertIsArray( $log['events'] ?? null );
+        $events = [];
+        foreach ( $log['events'] as $event ) {
+            $this->assertIsArray( $event );
+            $this->assertIsString( $event['type'] ?? null );
+            $this->assertIsArray( $event['detail'] ?? null );
+            $detail = [];
+            foreach ( $event['detail'] as $k => $v ) {
+                $detail[ (string) $k ] = $v;
+            }
+            $events[] = [
+                'type'   => $event['type'],
+                'detail' => $detail,
+            ];
+        }
+
+        $this->assertIsArray( $log['jquery'] ?? null );
+        $jquery = [];
+        foreach ( $log['jquery'] as $entry ) {
+            $this->assertIsString( $entry );
+            $jquery[] = $entry;
+        }
+
+        $this->assertIsArray( $log['sequence'] ?? null );
+        $sequence = [];
+        foreach ( $log['sequence'] as $entry ) {
+            $this->assertIsString( $entry );
+            $sequence[] = $entry;
+        }
+
+        $this->assertIsArray( $log['badges'] ?? null );
+        $badges = [];
+        foreach ( $log['badges'] as $sel => $text ) {
+            $this->assertIsString( $sel );
+            $this->assertIsString( $text );
+            $badges[ $sel ] = $text;
+        }
+
+        $this->assertIsArray( $log['received'] ?? null );
+        $received = array_values( $log['received'] );
+        $this->assertIsInt( $log['reloads'] ?? null );
+        $this->assertIsInt( $log['maxInFlightCartSession'] ?? null );
+
+        return [
+            'fetches'                => $fetches,
+            'jquery'                 => $jquery,
+            'events'                 => $events,
+            'received'               => $received,
+            'reloads'                => $log['reloads'],
+            'badges'                 => $badges,
+            'sequence'               => $sequence,
+            'maxInFlightCartSession' => $log['maxInFlightCartSession'],
+        ];
     }
 
     /**
-     * @param array<string, mixed> $log
+     * @param array{fetches: list<array{url: string, method: string, headers: array<string, string>}>, ...} $log
      * @return string[]
      */
     private static function cart_fetch_urls( array $log ): array {
@@ -1297,7 +1401,7 @@ JS;
     }
 
     /**
-     * @param array<string, mixed> $log
+     * @param array{events: list<array{type: string, detail: array<string, mixed>}>, ...} $log
      * @return string[]
      */
     private static function event_types( array $log ): array {
@@ -1841,9 +1945,10 @@ JS;
 
     public function test_prompts_markup_is_localized_off_product_pages_for_dynamically_loaded_products(): void {
         $config = $this->localized_storefront_config();
+        $markup = $this->localized_markup( $config );
 
         $this->assertSame( '', $config['isPdp'] );
-        $this->assertStringContainsString( '<gecx-suggested-prompts', $config['markup']['prompts'] );
+        $this->assertStringContainsString( '<gecx-suggested-prompts', $markup['prompts'] );
     }
 
     public function test_product_page_config_keeps_its_overrides_out_of_the_generic_prompts_markup(): void {
@@ -1855,11 +1960,12 @@ JS;
         $this->go_to( (string) get_permalink( $product_id ) );
 
         $config = $this->localized_storefront_config();
+        $markup = $this->localized_markup( $config );
 
         $this->assertSame( '1', $config['isPdp'] );
-        $this->assertStringContainsString( '<gecx-suggested-prompts', $config['markup']['prompts'] );
-        $this->assertStringNotContainsString( 'static-prompts', $config['markup']['prompts'] );
-        $this->assertStringContainsString( 'Is it grain free?', $config['markup']['productPrompts'] );
+        $this->assertStringContainsString( '<gecx-suggested-prompts', $markup['prompts'] );
+        $this->assertStringNotContainsString( 'static-prompts', $markup['prompts'] );
+        $this->assertStringContainsString( 'Is it grain free?', $markup['productPrompts'] );
     }
 
     public function test_quotes_in_labels_and_prompts_survive_wp_localize_script(): void {
@@ -1870,7 +1976,7 @@ JS;
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'What does "grain free" mean?' );
         $this->go_to( (string) get_permalink( $product_id ) );
 
-        $markup = $this->localized_storefront_config()['markup'];
+        $markup = $this->localized_markup();
 
         $this->assertStringContainsString( 'label="Ask &quot;Woo&quot;"', $markup['button'] );
         $this->assertStringContainsString( '&quot;What does \\&quot;grain free\\&quot; mean?&quot;', $markup['productPrompts'] );
@@ -1886,7 +1992,7 @@ JS;
         update_option( 'gecx_pdp_prompts_enabled', 1 );
 
         $config = $this->localized_storefront_config();
-        $this->assertArrayNotHasKey( 'productPrompts', $config['markup'] );
+        $this->assertArrayNotHasKey( 'productPrompts', $this->localized_markup( $config ) );
         $this->assertStringNotContainsString( 'private-sale', (string) wp_json_encode( $config ) );
 
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
@@ -1901,12 +2007,12 @@ JS;
         // Once the shopper has entered the password, the prompts come back.
         add_filter( 'post_password_required', '__return_false' );
         $this->assertStringContainsString( 'private-sale', $storefront->render_suggested_prompts_shortcode() );
-        $this->assertStringContainsString( 'private-sale', $this->localized_storefront_config()['markup']['productPrompts'] );
+        $this->assertStringContainsString( 'private-sale', $this->localized_markup()['productPrompts'] );
         remove_filter( 'post_password_required', '__return_false' );
     }
 
     public function test_config_has_no_product_prompts_markup_off_product_pages(): void {
-        $this->assertArrayNotHasKey( 'productPrompts', $this->localized_storefront_config()['markup'] );
+        $this->assertArrayNotHasKey( 'productPrompts', $this->localized_markup() );
     }
 
     public function test_pages_embedding_a_product_count_as_product_pages(): void {

@@ -128,7 +128,7 @@ class ActivationTest extends TestCase {
 			$blocked = $auth->block_cart_token_off_store_api( null, null, new \WP_REST_Request( 'GET', '/wp/v2/posts' ) );
 			$this->assertWPError( $blocked );
 			$this->assertSame( 'rest_forbidden', $blocked->get_error_code() );
-			$this->assertSame( 403, $blocked->get_error_data()['status'] ?? 0 );
+			$this->assertSame( 403, $this->error_status( $blocked ) );
 
 			foreach ( [ '/wc/store/v1/cart', '/wc/store/v1/cart/add-item', '/wc/store/v1/batch' ] as $route ) {
 				$allowed = $auth->block_cart_token_off_store_api( null, null, new \WP_REST_Request( 'GET', $route ) );
