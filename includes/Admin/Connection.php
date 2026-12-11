@@ -82,9 +82,9 @@ class Connection {
         }
 
         $state = '';
-        if ( isset( $_GET['state'] ) ) {
+        if ( isset( $_GET['state'] ) && is_string( $_GET['state'] ) ) {
             $state = sanitize_text_field( wp_unslash( $_GET['state'] ) );
-        } elseif ( isset( $_GET['oauth_state'] ) ) {
+        } elseif ( isset( $_GET['oauth_state'] ) && is_string( $_GET['oauth_state'] ) ) {
             $state = sanitize_text_field( wp_unslash( $_GET['oauth_state'] ) );
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -209,7 +209,7 @@ class Connection {
             wp_die( esc_html__( 'Unauthorized.', 'gemini-enterprise-for-cx' ), 403 );
         }
 
-        $nonce = isset( $_POST['gecx_connect_nonce'] )
+        $nonce = isset( $_POST['gecx_connect_nonce'] ) && is_string( $_POST['gecx_connect_nonce'] )
             ? sanitize_text_field( wp_unslash( $_POST['gecx_connect_nonce'] ) )
             : '';
         if ( empty( $nonce ) || false === wp_verify_nonce( $nonce, 'gecx_connect_agent_action' ) ) {

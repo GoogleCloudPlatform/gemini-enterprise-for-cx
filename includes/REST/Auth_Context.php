@@ -177,7 +177,7 @@ class Auth_Context {
      * @return bool
      */
     private static function is_method_overridden( \WP_REST_Request $request ): bool {
-        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) ) {
+        if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) ) {
             return false;
         }
         $wire_method = strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
@@ -316,14 +316,14 @@ class Auth_Context {
      * @return string Header value, or '' when the header is absent.
      */
     private static function read_request_header( \WP_REST_Request $request, string $header_name, string $server_key ): string {
-        if ( ! empty( $_SERVER[ $server_key ] ) ) {
+        if ( isset( $_SERVER[ $server_key ] ) && is_string( $_SERVER[ $server_key ] ) && '' !== $_SERVER[ $server_key ] ) {
             // Not sanitized, so that this path answers with the same bytes
             // get_header() returns. The callers parse the value as a URL and
             // compare host and port; sanitize_text_field() strips
             // percent-octets, which would let a header that is not
             // same-origin be reduced to one that is.
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Parsed as a URL by is_same_origin(), never output. See above.
-            return (string) wp_unslash( $_SERVER[ $server_key ] );
+            return wp_unslash( $_SERVER[ $server_key ] );
         }
         return (string) $request->get_header( $header_name );
     }

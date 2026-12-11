@@ -331,7 +331,8 @@ class Settings_Page {
             wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'gemini-enterprise-for-cx' ), 403 );
         }
 
-        $current_agent = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent     = get_option( 'gecx_agent_name', '' );
+        $current_agent = is_string( $raw_agent ) ? $raw_agent : '';
 
         // Re-sync the binding status against the backend on GET render.
         // SyncState only reconciles local mirror options against the authoritative
@@ -341,7 +342,8 @@ class Settings_Page {
         // requests to once per SYNC_THROTTLE_SECONDS.
         $this->console_sync->sync_agent_state( $current_agent );
         // Reload agent in case the sync adopted or cleared the binding.
-        $current_agent = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent     = get_option( 'gecx_agent_name', '' );
+        $current_agent = is_string( $raw_agent ) ? $raw_agent : '';
 
         // A store linked before the link time was recorded starts its wait for
         // the review prompt now.
@@ -352,14 +354,19 @@ class Settings_Page {
         $embed_enabled         = (bool) get_option( 'gecx_agent_enabled', 0 );
         $pdp_prompts_enabled   = (bool) get_option( 'gecx_pdp_prompts_enabled', 1 );
         $price_history_enabled = (bool) get_option( 'gecx_price_history_link_enabled', 0 );
-        $button_placement      = (string) get_option( 'gecx_button_placement', 'nav_menu' );
+        $raw_button_placement  = get_option( 'gecx_button_placement', 'nav_menu' );
+        $button_placement      = is_string( $raw_button_placement ) ? $raw_button_placement : 'nav_menu';
         $nav_menu_target       = Storefront::sanitize_nav_menu_target( get_option( 'gecx_nav_menu_target', '' ) );
         $nav_menu_locations    = get_registered_nav_menus();
         $nav_menus             = wp_get_nav_menus();
-        $floating_position     = (string) get_option( 'gecx_floating_position', 'bottom_center' );
-        $display_style         = (string) get_option( 'gecx_button_display_style', 'responsive' );
-        $button_label          = (string) get_option( 'gecx_button_label', '' );
-        $button_short_label    = (string) get_option( 'gecx_button_short_label', '' );
+        $raw_floating_position = get_option( 'gecx_floating_position', 'bottom_center' );
+        $floating_position     = is_string( $raw_floating_position ) ? $raw_floating_position : 'bottom_center';
+        $raw_display_style     = get_option( 'gecx_button_display_style', 'responsive' );
+        $display_style         = is_string( $raw_display_style ) ? $raw_display_style : 'responsive';
+        $raw_button_label      = get_option( 'gecx_button_label', '' );
+        $button_label          = is_string( $raw_button_label ) ? $raw_button_label : '';
+        $raw_short_label       = get_option( 'gecx_button_short_label', '' );
+        $button_short_label    = is_string( $raw_short_label ) ? $raw_short_label : '';
         $button_enable_shimmer = (bool) get_option( 'gecx_button_enable_shimmer', 1 );
 
         $console_base  = Auth::get_console_base_url();
@@ -429,7 +436,7 @@ class Settings_Page {
 
             <?php
             $error_notice = get_transient( 'gecx_admin_notice_error' );
-            if ( ! empty( $error_notice ) ) :
+            if ( is_string( $error_notice ) && '' !== $error_notice ) :
                 delete_transient( 'gecx_admin_notice_error' );
                 ?>
                 <div class="notice notice-error is-dismissible">
@@ -850,7 +857,7 @@ class Settings_Page {
      */
     public function filter_admin_footer_text( $footer_text ): string {
         if ( ! $this->is_settings_screen() ) {
-            return (string) $footer_text;
+            return is_scalar( $footer_text ) ? (string) $footer_text : '';
         }
 
         return $this->review_prompt->filter_footer_text( $footer_text );
@@ -872,7 +879,7 @@ class Settings_Page {
 
         // Do not display the notice on the GECX settings page.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if ( isset( $_GET['page'] ) && 'gemini-enterprise-for-cx' === sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) {
+        if ( isset( $_GET['page'] ) && is_string( $_GET['page'] ) && 'gemini-enterprise-for-cx' === sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) {
             return;
         }
         if ( function_exists( 'get_current_screen' ) ) {

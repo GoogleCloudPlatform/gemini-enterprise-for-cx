@@ -88,9 +88,9 @@ class Order_Webhook {
      * the WooCommerce webhook).
      */
     public static function get_webhook_secret(): string {
-        $secret = '';
+        $secret     = '';
         $webhook_id = get_option( 'gecx_webhook_id' );
-        if ( ! empty( $webhook_id ) && class_exists( 'WC_Webhook' ) ) {
+        if ( is_numeric( $webhook_id ) && (int) $webhook_id > 0 && class_exists( 'WC_Webhook' ) ) {
             try {
                 $webhook = new \WC_Webhook( (int) $webhook_id );
                 if ( $webhook->get_id() > 0 ) {
@@ -145,7 +145,7 @@ class Order_Webhook {
         try {
             $existing_webhook_id = get_option( 'gecx_webhook_id' );
             $webhook             = null;
-            if ( ! empty( $existing_webhook_id ) ) {
+            if ( is_numeric( $existing_webhook_id ) && (int) $existing_webhook_id > 0 ) {
                 try {
                     $webhook = new \WC_Webhook( (int) $existing_webhook_id );
                     if ( $webhook->get_id() <= 0 ) {
@@ -177,7 +177,8 @@ class Order_Webhook {
                 }
             }
 
-            $desired_status  = ( 1 === (int) get_option( 'gecx_agent_enabled', 1 ) ) ? 'active' : 'paused';
+            $raw_enabled     = get_option( 'gecx_agent_enabled', 1 );
+            $desired_status  = ( is_scalar( $raw_enabled ) && 1 === (int) $raw_enabled ) ? 'active' : 'paused';
             $current_user_id = get_current_user_id();
             if ( empty( $webhook ) || $webhook->get_id() <= 0 ) {
                 $webhook = new \WC_Webhook();
@@ -242,7 +243,8 @@ class Order_Webhook {
         // would be rejected today but would silently become "cs_12345678"
         // and be stored as the signing key, producing signature mismatches
         // on every delivery instead of a 400 at registration time.
-        $consumer_secret = trim( (string) $request->get_param( 'consumer_secret' ) );
+        $raw_secret      = $request->get_param( 'consumer_secret' );
+        $consumer_secret = is_scalar( $raw_secret ) ? trim( (string) $raw_secret ) : '';
         if ( ! empty( $consumer_secret ) && ! self::is_valid_secret( $consumer_secret ) ) {
             return new \WP_Error( 'invalid_secret', __( 'Consumer secret is invalid.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
@@ -280,8 +282,9 @@ class Order_Webhook {
      * @param string $status Target WooCommerce webhook status ('active', 'paused', or 'disabled').
      */
     public static function set_order_webhook_status( string $status ): void {
-        $stored_id    = (int) get_option( 'gecx_webhook_id', 0 );
-        $wc_available = class_exists( 'WC_Webhook' );
+        $raw_stored_id = get_option( 'gecx_webhook_id', 0 );
+        $stored_id     = is_numeric( $raw_stored_id ) ? (int) $raw_stored_id : 0;
+        $wc_available  = class_exists( 'WC_Webhook' );
         if ( ! $wc_available ) {
             self::set_order_webhook_status_via_db( $status, $stored_id );
             return;
@@ -444,8 +447,9 @@ class Order_Webhook {
      * and removes the gecx_webhook_id option.
      */
     public static function delete_order_webhook(): void {
-        $stored_id    = (int) get_option( 'gecx_webhook_id', 0 );
-        $wc_available = class_exists( 'WC_Webhook' );
+        $raw_stored_id = get_option( 'gecx_webhook_id', 0 );
+        $stored_id     = is_numeric( $raw_stored_id ) ? (int) $raw_stored_id : 0;
+        $wc_available  = class_exists( 'WC_Webhook' );
 
         if ( $wc_available ) {
             if ( $stored_id > 0 ) {
@@ -523,7 +527,8 @@ class Order_Webhook {
      *   to match gecx_agent_enabled ('active' when enabled, 'paused' when disabled).
      */
     public static function reconcile_webhook_on_activation(): void {
-        $agent_name = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent_name = get_option( 'gecx_agent_name', '' );
+        $agent_name     = is_string( $raw_agent_name ) ? $raw_agent_name : '';
         if ( '' === $agent_name ) {
             if ( (bool) get_option( 'gecx_auth_complete', false ) ) {
                 self::set_order_webhook_status( 'paused' );
@@ -536,7 +541,8 @@ class Order_Webhook {
             }
             return;
         }
-        $enabled = ( 1 === (int) get_option( 'gecx_agent_enabled', 0 ) );
+        $raw_enabled = get_option( 'gecx_agent_enabled', 0 );
+        $enabled     = is_scalar( $raw_enabled ) && 1 === (int) $raw_enabled;
         self::set_order_webhook_status( $enabled ? 'active' : 'paused' );
     }
 
@@ -547,7 +553,8 @@ class Order_Webhook {
      * @return bool
      */
     private function is_gecx_order_webhook( $webhook_or_id ): bool {
-        $stored_id = (int) get_option( 'gecx_webhook_id', 0 );
+        $raw_stored_id = get_option( 'gecx_webhook_id', 0 );
+        $stored_id     = is_numeric( $raw_stored_id ) ? (int) $raw_stored_id : 0;
         $webhook   = null;
 
         if ( $webhook_or_id instanceof \WC_Webhook ) {
@@ -601,7 +608,8 @@ class Order_Webhook {
             return $should_deliver;
         }
 
-        if ( empty( get_option( 'gecx_agent_name', '' ) ) || 1 !== (int) get_option( 'gecx_agent_enabled', 0 ) ) {
+        $raw_enabled = get_option( 'gecx_agent_enabled', 0 );
+        if ( empty( get_option( 'gecx_agent_name', '' ) ) || ! is_scalar( $raw_enabled ) || 1 !== (int) $raw_enabled ) {
             return false;
         }
 
@@ -616,7 +624,8 @@ class Order_Webhook {
             return false;
         }
 
-        $session_id = (string) $order->get_meta( '_gecx_session_id' );
+        $raw_session_id = $order->get_meta( '_gecx_session_id' );
+        $session_id     = is_string( $raw_session_id ) ? $raw_session_id : '';
         if ( ! Session_Attribution::is_valid_session_id( $session_id, true ) ) {
             return false;
         }
@@ -659,15 +668,16 @@ class Order_Webhook {
 
         $session_id = '';
         if ( $order instanceof \WC_Order ) {
-            $session_id = (string) $order->get_meta( '_gecx_session_id' );
+            $raw_session_id = $order->get_meta( '_gecx_session_id' );
+            $session_id     = is_string( $raw_session_id ) ? $raw_session_id : '';
         }
         if ( '' === $session_id && isset( $payload['meta_data'] ) && is_array( $payload['meta_data'] ) ) {
             foreach ( $payload['meta_data'] as $meta ) {
                 if ( is_array( $meta ) && isset( $meta['key'] ) && '_gecx_session_id' === $meta['key'] ) {
-                    $session_id = isset( $meta['value'] ) ? (string) $meta['value'] : '';
+                    $session_id = isset( $meta['value'] ) && is_scalar( $meta['value'] ) ? (string) $meta['value'] : '';
                     break;
                 } elseif ( is_object( $meta ) && isset( $meta->key ) && '_gecx_session_id' === $meta->key ) {
-                    $session_id = isset( $meta->value ) ? (string) $meta->value : '';
+                    $session_id = isset( $meta->value ) && is_scalar( $meta->value ) ? (string) $meta->value : '';
                     break;
                 }
             }
@@ -678,11 +688,11 @@ class Order_Webhook {
             foreach ( $payload['line_items'] as $item ) {
                 if ( is_array( $item ) ) {
                     $line_items[] = [
-                        'product_id'   => isset( $item['product_id'] ) ? (int) $item['product_id'] : 0,
-                        'variation_id' => isset( $item['variation_id'] ) ? (int) $item['variation_id'] : 0,
-                        'name'         => isset( $item['name'] ) ? (string) $item['name'] : '',
+                        'product_id'   => isset( $item['product_id'] ) && is_numeric( $item['product_id'] ) ? (int) $item['product_id'] : 0,
+                        'variation_id' => isset( $item['variation_id'] ) && is_numeric( $item['variation_id'] ) ? (int) $item['variation_id'] : 0,
+                        'name'         => isset( $item['name'] ) && is_scalar( $item['name'] ) ? (string) $item['name'] : '',
                         'price'        => isset( $item['price'] ) ? $item['price'] : 0,
-                        'quantity'     => isset( $item['quantity'] ) ? (int) $item['quantity'] : 0,
+                        'quantity'     => isset( $item['quantity'] ) && is_numeric( $item['quantity'] ) ? (int) $item['quantity'] : 0,
                     ];
                 }
             }
@@ -698,14 +708,16 @@ class Order_Webhook {
             }
         }
 
+        $fallback_id = $order instanceof \WC_Order ? $order->get_id() : ( is_numeric( $resource_id ) ? (int) $resource_id : 0 );
+
         return [
-            'id'             => isset( $payload['id'] ) ? (int) $payload['id'] : ( $order instanceof \WC_Order ? $order->get_id() : (int) $resource_id ),
+            'id'             => isset( $payload['id'] ) && is_numeric( $payload['id'] ) ? (int) $payload['id'] : $fallback_id,
             // Empty when unknown rather than a guessed 'USD': GECX falls back to the
             // store's catalog currency, and a guess can't be told from a real USD order.
-            'currency'       => isset( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order ? $order->get_currency() : '' ),
-            'total'          => isset( $payload['total'] ) ? (string) $payload['total'] : ( $order instanceof \WC_Order ? (string) $order->get_total() : '0.00' ),
-            'total_tax'      => isset( $payload['total_tax'] ) ? (string) $payload['total_tax'] : ( $order instanceof \WC_Order ? (string) $order->get_total_tax() : '0.00' ),
-            'shipping_total' => isset( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order ? $order->get_shipping_total() : '0.00' ),
+            'currency'       => isset( $payload['currency'] ) && is_scalar( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order ? $order->get_currency() : '' ),
+            'total'          => isset( $payload['total'] ) && is_scalar( $payload['total'] ) ? (string) $payload['total'] : ( $order instanceof \WC_Order ? (string) $order->get_total() : '0.00' ),
+            'total_tax'      => isset( $payload['total_tax'] ) && is_scalar( $payload['total_tax'] ) ? (string) $payload['total_tax'] : ( $order instanceof \WC_Order ? (string) $order->get_total_tax() : '0.00' ),
+            'shipping_total' => isset( $payload['shipping_total'] ) && is_scalar( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order ? $order->get_shipping_total() : '0.00' ),
             'meta_data'      => '' !== $session_id ? [
                 [
                     'key'   => '_gecx_session_id',

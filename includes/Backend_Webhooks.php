@@ -157,7 +157,8 @@ class Backend_Webhooks {
      * paused until an agent is linked again.
      */
     public static function resume_webhooks_if_linked(): void {
-        if ( '' === (string) get_option( 'gecx_agent_name', '' ) || (bool) get_option( Auth::MERCHANT_UNLINKED_OPTION, false ) ) {
+        $agent_name = get_option( 'gecx_agent_name', '' );
+        if ( ! is_string( $agent_name ) || '' === $agent_name || (bool) get_option( Auth::MERCHANT_UNLINKED_OPTION, false ) ) {
             return;
         }
         self::resume_webhooks();
@@ -208,7 +209,7 @@ class Backend_Webhooks {
         if ( ! is_array( $ids ) ) {
             return [];
         }
-        return array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+        return array_values( array_unique( array_filter( array_map( static fn( $id ): int => is_numeric( $id ) ? (int) $id : 0, $ids ) ) ) );
     }
 
     /**
@@ -224,8 +225,10 @@ class Backend_Webhooks {
      * @param array{id: int, status: string, name: string, topic: string} $row Webhook row.
      */
     private static function is_order_webhook( array $row ): bool {
+        $raw_webhook_id = get_option( 'gecx_webhook_id', 0 );
+        $stored_id      = is_numeric( $raw_webhook_id ) ? (int) $raw_webhook_id : 0;
         return ( self::ORDER_WEBHOOK_NAME === $row['name'] && 'order.created' === $row['topic'] )
-            || (int) get_option( 'gecx_webhook_id', 0 ) === $row['id'];
+            || $stored_id === $row['id'];
     }
 
     /**

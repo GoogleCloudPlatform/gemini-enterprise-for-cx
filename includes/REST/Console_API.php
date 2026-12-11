@@ -146,18 +146,21 @@ class Console_API {
         // into a plausible one: "projects/123/agents/<script>alert(1)</script>"
         // comes out of it as "projects/123/agents/", which matches the pattern
         // and would be written to gecx_agent_name.
-        $agent_name = trim( (string) $request->get_param( 'agent_name' ) );
+        $raw_agent_name = $request->get_param( 'agent_name' );
+        $agent_name     = is_scalar( $raw_agent_name ) ? trim( (string) $raw_agent_name ) : '';
 
         if ( '' === $agent_name || 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $agent_name ) ) {
             return new \WP_Error( 'gecx_invalid_agent_name', __( 'Missing or malformed agent_name.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
 
-        $token_broker = trim( (string) $request->get_param( 'token_broker_name' ) );
+        $raw_token_broker = $request->get_param( 'token_broker_name' );
+        $token_broker     = is_scalar( $raw_token_broker ) ? trim( (string) $raw_token_broker ) : '';
         if ( '' !== $token_broker && 1 !== preg_match( Auth::RESOURCE_NAME_PATTERN, $token_broker ) ) {
             return new \WP_Error( 'gecx_invalid_token_broker', __( 'Malformed token_broker_name.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
 
-        $previous_agent = (string) get_option( 'gecx_agent_name', '' );
+        $raw_previous_agent = get_option( 'gecx_agent_name', '' );
+        $previous_agent     = is_string( $raw_previous_agent ) ? $raw_previous_agent : '';
         update_option( 'gecx_agent_name', $agent_name );
         Review_Prompt::record_linked( $previous_agent, $agent_name );
         update_option( 'gecx_auth_complete', 1, false );

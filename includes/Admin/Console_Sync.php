@@ -95,12 +95,14 @@ class Console_Sync {
         }
 
         $current_version  = GECX_VERSION;
-        $recorded_version = (string) get_option( Admin::PLUGIN_VERSION_OPTION, '' );
+        $raw_recorded     = get_option( Admin::PLUGIN_VERSION_OPTION, '' );
+        $recorded_version = is_string( $raw_recorded ) ? $raw_recorded : '';
         if ( $recorded_version === $current_version ) {
             return;
         }
 
-        $current_agent = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent     = get_option( 'gecx_agent_name', '' );
+        $current_agent = is_string( $raw_agent ) ? $raw_agent : '';
         $auth_complete = (bool) get_option( Admin::AUTH_COMPLETE_OPTION, false );
         if ( ! $auth_complete && ! $this->has_existing_state( $current_agent ) ) {
             // There is nothing to reconcile yet. Record the version anyway so
@@ -116,7 +118,8 @@ class Console_Sync {
             return;
         }
 
-        $last_stamp = (string) get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $raw_stamp  = get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $last_stamp = is_string( $raw_stamp ) ? $raw_stamp : '';
         $suffix     = ':' . $current_version;
         $force      = substr( $last_stamp, -strlen( $suffix ) ) !== $suffix;
         if ( ! $force ) {
@@ -163,12 +166,14 @@ class Console_Sync {
         }
 
         $current_version  = GECX_VERSION;
-        $recorded_version = (string) get_option( Admin::PLUGIN_VERSION_OPTION, '' );
+        $raw_recorded     = get_option( Admin::PLUGIN_VERSION_OPTION, '' );
+        $recorded_version = is_string( $raw_recorded ) ? $raw_recorded : '';
         if ( $recorded_version === $current_version ) {
             return;
         }
 
-        $current_agent = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent     = get_option( 'gecx_agent_name', '' );
+        $current_agent = is_string( $raw_agent ) ? $raw_agent : '';
         $auth_complete = (bool) get_option( Admin::AUTH_COMPLETE_OPTION, false );
         if ( ! $auth_complete && ! $this->has_existing_state( $current_agent ) ) {
             update_option( Admin::PLUGIN_VERSION_OPTION, $current_version, false );
@@ -177,10 +182,12 @@ class Console_Sync {
         }
 
         if ( $user_id <= 0 ) {
-            $user_id = (int) get_option( Admin::VERSION_SYNC_USER_OPTION, 0 );
+            $raw_user_id = get_option( Admin::VERSION_SYNC_USER_OPTION, 0 );
+            $user_id     = is_numeric( $raw_user_id ) ? (int) $raw_user_id : 0;
         }
 
-        $last_stamp = (string) get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $raw_stamp  = get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $last_stamp = is_string( $raw_stamp ) ? $raw_stamp : '';
         $suffix     = ':' . $current_version;
         $force      = substr( $last_stamp, -strlen( $suffix ) ) !== $suffix;
 
@@ -309,7 +316,10 @@ class Console_Sync {
         delete_option( Admin::PENDING_NOTICES_OPTION );
 
         foreach ( $pending as $code ) {
-            $notice = $this->sync_notice( (string) $code );
+            if ( ! is_string( $code ) ) {
+                continue;
+            }
+            $notice = $this->sync_notice( $code );
             if ( null === $notice ) {
                 continue;
             }
@@ -347,7 +357,8 @@ class Console_Sync {
             return true;
         }
 
-        $last_stamp = (string) get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $raw_stamp  = get_option( self::SYNC_THROTTLE_OPTION, '' );
+        $last_stamp = is_string( $raw_stamp ) ? $raw_stamp : '';
         $last       = '' !== $last_stamp ? (int) strtok( $last_stamp, ':' ) : 0;
         if ( ! $force && $now - $last < self::SYNC_THROTTLE_SECONDS ) {
             return false;
@@ -402,7 +413,7 @@ class Console_Sync {
      * to be stripped before the remainder parses as JSON.
      *
      * @param string $body Raw response body.
-     * @return array<string, mixed>|null Decoded object, or null if unusable.
+     * @return array<int|string, mixed>|null Decoded object, or null if unusable.
      */
     private function decode_sync_response( string $body ): ?array {
         $body = ltrim( $body );
@@ -421,7 +432,7 @@ class Console_Sync {
      * both the enum name and its numeric value, so the plugin does not depend
      * on which JSON printer the backend uses.
      *
-     * @param array<string, mixed> $data Decoded response.
+     * @param array<int|string, mixed> $data Decoded response.
      * @return string Enum value name, or '' when absent or unrecognized.
      */
     private function normalize_sync_status( array $data ): string {
@@ -564,14 +575,15 @@ class Console_Sync {
     /**
      * Act on a reconciled SyncState response.
      *
-     * @param string               $status        Normalized status enum name.
-     * @param array<string, mixed> $data          Decoded response.
-     * @param string               $current_agent Locally configured agent.
+     * @param string                   $status        Normalized status enum name.
+     * @param array<int|string, mixed> $data          Decoded response.
+     * @param string                   $current_agent Locally configured agent.
      */
     private function apply_sync_status( string $status, array $data, string $current_agent ): void {
         // The response echoes the shop the backend resolved from the JWT
         // issuer. Refuse to mutate local state if it is not this store.
-        $shop_domain = (string) ( $data['shopDomain'] ?? $data['shop_domain'] ?? '' );
+        $raw_domain  = $data['shopDomain'] ?? $data['shop_domain'] ?? '';
+        $shop_domain = is_string( $raw_domain ) ? $raw_domain : '';
         $this_store  = Auth::get_sanitized_store_domain();
         if ( '' !== $shop_domain && '' !== $this_store
             && 0 !== strcasecmp( $shop_domain, $this_store ) ) {
@@ -594,8 +606,10 @@ class Console_Sync {
             return;
         }
 
-        $actual        = (string) ( $data['actualLinkedAgentId'] ?? $data['actual_linked_agent_id'] ?? '' );
-        $actual_broker = (string) ( $data['tokenBrokerName'] ?? $data['token_broker_name'] ?? '' );
+        $raw_actual    = $data['actualLinkedAgentId'] ?? $data['actual_linked_agent_id'] ?? '';
+        $actual        = is_string( $raw_actual ) ? $raw_actual : '';
+        $raw_broker    = $data['tokenBrokerName'] ?? $data['token_broker_name'] ?? '';
+        $actual_broker = is_string( $raw_broker ) ? $raw_broker : '';
 
         // Same allowlist GECX_Rest_Console_API::link_agent_handler() applies to the
         // values a caller supplies, applied here to the values the backend
@@ -668,8 +682,10 @@ class Console_Sync {
         // The backend reports the agent it actually holds, so adopt it when
         // there is one.
         if ( '' !== $actual ) {
-            $current_broker    = (string) get_option( 'gecx_token_broker_name', '' );
-            $current_enabled   = (int) get_option( 'gecx_agent_enabled', 0 );
+            $raw_current_broker = get_option( 'gecx_token_broker_name', '' );
+            $current_broker     = is_string( $raw_current_broker ) ? $raw_current_broker : '';
+            $raw_enabled        = get_option( 'gecx_agent_enabled', 0 );
+            $current_enabled    = is_scalar( $raw_enabled ) ? (int) $raw_enabled : 0;
             $merchant_disabled = (bool) get_option( Admin::MERCHANT_DISABLED_OPTION, false );
             if ( $actual === $current_agent && $actual_broker === $current_broker
                 && ( 1 === $current_enabled || $merchant_disabled ) ) {
@@ -862,7 +878,8 @@ class Console_Sync {
      * @return \WP_REST_Response|\WP_Error
      */
     public function rest_unlink_agent() {
-        $agent_id = (string) get_option( 'gecx_agent_name', '' );
+        $raw_agent_id = get_option( 'gecx_agent_name', '' );
+        $agent_id     = is_string( $raw_agent_id ) ? $raw_agent_id : '';
         if ( '' !== $agent_id && ! $this->unlink_agent_remotely( $agent_id ) ) {
             return new \WP_Error(
                 'gecx_unlink_failed',
