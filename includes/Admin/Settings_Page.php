@@ -142,6 +142,8 @@ class Settings_Page {
             . ' .gecx-saved-indicator { transition: opacity 0.4s ease-out, visibility 0s linear 0.4s; }'
             . ' .gecx-saved-indicator.is-visible { transition: opacity 0.2s ease-out, visibility 0s linear 0s; }'
             . ' }'
+            . ' .gecx-rest-self-check-warning { margin: 20px 0 0; }'
+            . ' .gecx-rest-self-check-warning[hidden] { display: none; }'
         );
 
         $admin_asset_file = dirname( $this->plugin_file ) . '/build/scripts/admin/index.min.asset.php';
@@ -455,10 +457,34 @@ class Settings_Page {
             ?>
             <?php if ( ! $is_authorized || empty( $current_agent ) ) : ?>
                 <?php if ( ! $is_authorized ) : ?>
-                    <details id="gecx-firewall-banner" class="notice notice-warning inline gecx-firewall-banner">
+                    <?php if ( $rest_api_ready ) : ?>
+                        <div id="gecx-rest-self-check-warning"
+                            class="notice notice-error inline gecx-rest-self-check-warning"
+                            role="alert"
+                            hidden>
+                            <p class="gecx-rest-self-check-warning__message"></p>
+                        </div>
+                    <?php endif; ?>
+                    <?php
+                    $detected_firewalls    = self::detect_active_firewalls();
+                    $has_detected_firewall = ! empty( $detected_firewalls );
+                    ?>
+                    <details id="gecx-firewall-banner" class="notice notice-warning inline gecx-firewall-banner"<?php echo $has_detected_firewall ? ' open' : ''; ?>>
                         <summary class="gecx-firewall-banner__summary">
                             <span aria-hidden="true">&#x26A0;&#xFE0F;</span>
-                            <?php esc_html_e( "Using Cloudflare, Wordfence, or another firewall? Your store's bot protection may block the connection.", 'gemini-enterprise-for-cx' ); ?>
+                            <?php if ( $has_detected_firewall ) : ?>
+                                <?php
+                                echo esc_html(
+                                    sprintf(
+                                        /* translators: %s: localized list of detected firewall or security providers (e.g. Cloudflare and Wordfence). */
+                                        __( '%s detected on this store. Allowlist Google below before clicking Authorize Store so bot protection does not block the connection.', 'gemini-enterprise-for-cx' ),
+                                        wp_sprintf_l( '%l', $detected_firewalls )
+                                    )
+                                );
+                                ?>
+                            <?php else : ?>
+                                <?php esc_html_e( "Using Cloudflare, Wordfence, or another firewall? Your store's bot protection may block the connection.", 'gemini-enterprise-for-cx' ); ?>
+                            <?php endif; ?>
                             <span class="gecx-firewall-banner__toggle gecx-firewall-banner__toggle--show"><?php esc_html_e( 'Show allowlist steps', 'gemini-enterprise-for-cx' ); ?></span>
                             <span class="gecx-firewall-banner__toggle gecx-firewall-banner__toggle--hide"><?php esc_html_e( 'Hide allowlist steps', 'gemini-enterprise-for-cx' ); ?></span>
                         </summary>
@@ -831,6 +857,53 @@ class Settings_Page {
             <?php endif; ?>
         </div>
         <?php
+    }
+
+    /**
+     * Detects common reverse-proxy firewalls and WordPress security plugins
+     * active on this store so the Step 1 allowlist banner can auto-expand with
+     * targeted guidance before authorization fails.
+     *
+     * @return string[] Human-readable provider names in display order.
+     */
+    public static function detect_active_firewalls(): array {
+        $active_plugins = get_option( 'active_plugins', [] );
+        $active_plugins = is_array( $active_plugins ) ? $active_plugins : [];
+        if ( is_multisite() ) {
+            $sitewide_plugins = get_site_option( 'active_sitewide_plugins', [] );
+            if ( is_array( $sitewide_plugins ) ) {
+                $active_plugins = array_merge( $active_plugins, array_keys( $sitewide_plugins ) );
+            }
+        }
+
+        $detected = [];
+
+        $has_cloudflare_header = ! empty( $_SERVER['HTTP_CF_RAY'] ) || ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] );
+        if ( $has_cloudflare_header || in_array( 'cloudflare/cloudflare.php', $active_plugins, true ) ) {
+            $detected[] = 'Cloudflare';
+        }
+
+        if ( defined( 'WORDFENCE_VERSION' ) || defined( 'WFWAF_ENABLED' ) || in_array( 'wordfence/wordfence.php', $active_plugins, true ) ) {
+            $detected[] = 'Wordfence';
+        }
+
+        $has_sucuri_header = ! empty( $_SERVER['HTTP_X_SUCURI_ID'] ) || ! empty( $_SERVER['HTTP_X_SUCURI_CLIENTIP'] );
+        if ( $has_sucuri_header || defined( 'SUCURISCAN_INIT' ) || in_array( 'sucuri-scanner/sucuri.php', $active_plugins, true ) ) {
+            $detected[] = 'Sucuri';
+        }
+
+        if (
+            in_array( 'better-wp-security/better-wp-security.php', $active_plugins, true )
+            || in_array( 'ithemes-security-pro/ithemes-security-pro.php', $active_plugins, true )
+        ) {
+            $detected[] = 'Solid Security';
+        }
+
+        if ( in_array( 'all-in-one-wp-security-and-firewall/wp-security.php', $active_plugins, true ) ) {
+            $detected[] = 'All In One WP Security';
+        }
+
+        return $detected;
     }
 
     /**
