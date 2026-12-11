@@ -229,6 +229,9 @@ class Order_Webhook {
 
     /**
      * Handle the POST request to register or update WooCommerce order.created webhook.
+     *
+     * @param \WP_REST_Request $request REST request instance.
+     * @return \WP_REST_Response|\WP_Error
      */
     public function order_created_webhooks_handler( \WP_REST_Request $request ) {
         // Deliberately not sanitized. is_valid_secret() below is a strict

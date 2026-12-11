@@ -204,8 +204,8 @@ class Settings_Page {
     /**
      * Add Settings link next to Deactivate on plugins list page.
      *
-     * @param array $links Array of plugin action links.
-     * @return array Modified links array.
+     * @param array<int|string, string> $links Array of plugin action links.
+     * @return array<int|string, string> Modified links array.
      */
     public function add_plugin_action_links( array $links ): array {
         $settings_link = '<a href="' . esc_url( admin_url( 'admin.php?page=gemini-enterprise-for-cx' ) ) . '">' . esc_html__( 'Settings', 'gemini-enterprise-for-cx' ) . '</a>';

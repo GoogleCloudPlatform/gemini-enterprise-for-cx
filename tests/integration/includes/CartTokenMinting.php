@@ -67,8 +67,8 @@ trait CartTokenMinting {
 	/**
 	 * Mints a cart token with custom payload.
 	 *
-	 * @param array       $payload Payload claims.
-	 * @param string|null $salt    Optional salt.
+	 * @param array<string, mixed> $payload Payload claims.
+	 * @param string|null          $salt    Optional salt.
 	 * @return string JWT token.
 	 */
 	protected function mint_token_with_payload( array $payload, ?string $salt = null ): string {

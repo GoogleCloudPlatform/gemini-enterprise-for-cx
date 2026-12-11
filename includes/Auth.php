@@ -452,6 +452,10 @@ class Auth {
      * cannot be revoked, and WooCommerce serves it cross-origin
      * (Authentication::send_cors_headers grants Allow-Origin plus
      * Allow-Credentials to any origin presenting a valid one).
+     *
+     * @param int|bool              $user_id User ID if one has been determined, false otherwise.
+     * @param \WP_REST_Request|null $request Optional REST request instance.
+     * @return int|bool
      */
     public function authenticate_via_cart_token( $user_id, $request = null ) {
         if ( ! empty( $user_id ) || self::$resolving_cart_token ) {
@@ -1317,7 +1321,7 @@ class Auth {
 
         $keypair     = $allow_key_generation ? self::get_or_generate_keypair() : self::read_stored_keypair();
         $private_key = $keypair['private_key'] ?? null;
-        $public_key  = isset( $keypair['public_key'] ) && is_string( $keypair['public_key'] ) ? $keypair['public_key'] : '';
+        $public_key  = $keypair['public_key'] ?? '';
         if ( empty( $private_key ) || ! function_exists( 'openssl_sign' ) ) {
             self::log( 'Unable to sign JWT: the store has no usable RSA private key.', 'error' );
             return null;
@@ -1526,7 +1530,7 @@ class Auth {
      * Encrypts the private key PEM using AES-256-GCM.
      *
      * @param string $private_key_pem Plaintext private key PEM.
-     * @return array|null Associative array with version, iv, ciphertext, and tag (base64 encoded), or null on failure.
+     * @return array{version: int, iv: string, ciphertext: string, tag: string}|null Associative array with version, iv, ciphertext, and tag (base64 encoded), or null on failure.
      */
     public static function encrypt_private_key( string $private_key_pem ): ?array {
         if ( ! function_exists( 'openssl_encrypt' ) ) {
@@ -1564,7 +1568,7 @@ class Auth {
     /**
      * Decrypts an encrypted private key structure using AES-256-GCM.
      *
-     * @param array $encrypted_data Associative array containing iv, ciphertext, and tag.
+     * @param array<string, mixed> $encrypted_data Associative array containing iv, ciphertext, and tag.
      * @return string|null Decrypted private key PEM, or null on failure.
      */
     public static function decrypt_private_key( array $encrypted_data ): ?string {
@@ -1910,7 +1914,7 @@ class Auth {
     /**
      * Retrieves the active RSA keypair or generates and stores a new 2048-bit RSA keypair.
      *
-     * @return array|null Array with 'public_key' and 'private_key' strings, or null on failure.
+     * @return array{public_key: string, private_key: string}|null Array with 'public_key' and 'private_key' strings, or null on failure.
      */
     public static function get_or_generate_keypair(): ?array {
         $stored = self::read_stored_keypair();

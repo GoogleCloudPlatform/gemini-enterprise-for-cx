@@ -32,14 +32,14 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * Recorded HTTP requests.
 	 *
-	 * @var array<int, array{url: string, args: array}>
+	 * @var array<int, array{url: string, args: array<string, mixed>}>
 	 */
 	protected array $http_requests = [];
 
 	/**
 	 * Queued mock HTTP responses.
 	 *
-	 * @var array<int, array|\WP_Error>
+	 * @var array<int, array<string, mixed>|\WP_Error>
 	 */
 	protected array $http_responses = [];
 
@@ -124,7 +124,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * Returns recorded HTTP requests captured via the pre_http_request filter.
 	 *
-	 * @return array<int, array{url: string, args: array}>
+	 * @return array<int, array{url: string, args: array<string, mixed>}>
 	 */
 	protected function get_http_requests(): array {
 		return $this->http_requests;
@@ -177,7 +177,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * Reads a session from the real woocommerce_sessions table.
 	 *
 	 * @param string $session_key Session key.
-	 * @return array|null Unserialized session array or null.
+	 * @return array<string, mixed>|null Unserialized session array or null.
 	 */
 	protected function get_wc_session( string $session_key ): ?array {
 		global $wpdb;
@@ -193,9 +193,9 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * Sets a session in the real woocommerce_sessions table.
 	 *
-	 * @param string   $session_key Session key.
-	 * @param array    $data        Session data.
-	 * @param int|null $expiry      Session expiry timestamp.
+	 * @param string               $session_key Session key.
+	 * @param array<string, mixed> $data        Session data.
+	 * @param int|null             $expiry      Session expiry timestamp.
 	 */
 	protected function set_wc_session( string $session_key, array $data, ?int $expiry = null ): void {
 		global $wpdb;
@@ -236,11 +236,30 @@ abstract class TestCase extends PolyfilledTestCase {
 	public function get_mock_logger(): object {
 		$logs = &$this->logs;
 		return new class( $logs ) extends \WC_Logger {
+			/**
+			 * Recorded log entries.
+			 *
+			 * @var array<int, array{level: string, message: string}>
+			 */
 			private array $logs;
+
+			/**
+			 * Constructor.
+			 *
+			 * @param array<int, array{level: string, message: string}> $logs Log entries by reference.
+			 */
 			public function __construct( array &$logs ) {
 				parent::__construct( [] );
 				$this->logs = &$logs;
 			}
+
+			/**
+			 * Records a log entry.
+			 *
+			 * @param string       $level   Log level.
+			 * @param string       $message Log message.
+			 * @param array<mixed> $context Optional context.
+			 */
 			public function log( $level, $message, $context = [] ): void {
 				$this->logs[] = [
 					'level'   => $level,
@@ -294,6 +313,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 *
 	 * @param string $location Redirect URL.
 	 * @param int    $status   HTTP status.
+	 * @return string
 	 * @throws RedirectException Always throws to halt execution.
 	 */
 	public function catch_redirect( $location, $status = 302 ) {
@@ -319,10 +339,10 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * Handler for pre_http_request to simulate HTTP requests.
 	 *
-	 * @param mixed  $preempt     Existing preempt response.
-	 * @param array  $parsed_args Request arguments.
-	 * @param string $url         Target URL.
-	 * @return array|\WP_Error Mock response.
+	 * @param mixed                $preempt     Existing preempt response.
+	 * @param array<string, mixed> $parsed_args Request arguments.
+	 * @param string               $url         Target URL.
+	 * @return array<string, mixed>|\WP_Error Mock response.
 	 */
 	public function mock_http_request_handler( $preempt, array $parsed_args, string $url ) {
 		$this->http_requests[] = [
@@ -348,10 +368,10 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * Queues a mock HTTP response.
 	 *
-	 * @param int          $status_code HTTP status code.
-	 * @param string|array $body        Response body.
-	 * @param array        $headers     Response headers.
-	 * @return array WP HTTP response array.
+	 * @param int                   $status_code HTTP status code.
+	 * @param string|array<mixed>   $body        Response body.
+	 * @param array<string, string> $headers     Response headers.
+	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
 	 */
 	protected function mock_http_response( int $status_code, $body = '', array $headers = [] ): array {
 		$response = [
@@ -401,6 +421,9 @@ abstract class TestCase extends PolyfilledTestCase {
 
 	/**
 	 * Decodes JWT payload segment to an array.
+	 *
+	 * @param string $jwt JWT string.
+	 * @return array<string, mixed>|null
 	 */
 	protected function decode_jwt_payload( string $jwt ): ?array {
 		$parts = explode( '.', $jwt );
@@ -504,10 +527,10 @@ if ( ! function_exists( 'gecx_test_http_response' ) ) {
 	/**
 	 * Generates a mock HTTP response array for tests.
 	 *
-	 * @param int          $status_code HTTP response status code.
-	 * @param string|array $body        Response body.
-	 * @param array        $headers     Response headers.
-	 * @return array WP HTTP response array.
+	 * @param int                   $status_code HTTP response status code.
+	 * @param string|array<mixed>   $body        Response body.
+	 * @param array<string, string> $headers     Response headers.
+	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
 	 */
 	function gecx_test_http_response( int $status_code, $body = '', array $headers = [] ): array {
 		return [

@@ -24,6 +24,10 @@ use WP_User;
 class AuthTest extends RestTestCase {
 
     private Auth $auth;
+
+    /**
+     * @var array<int, string>
+     */
     private array $unknown_issuer_reports = [];
 
     public function set_up(): void {
@@ -1119,7 +1123,7 @@ class AuthTest extends RestTestCase {
         $this->assertNotNull( $encrypted );
 
         $decrypted = Auth::decrypt_private_key( $encrypted );
-        $this->assertEquals( $keypair['private_key'], $decrypted );
+        $this->assertSame( $keypair['private_key'], $decrypted );
     }
 
     public function test_get_public_key_and_private_key_persistence(): void {
@@ -1261,8 +1265,8 @@ class AuthTest extends RestTestCase {
 
         // The existing key is adopted, not thrown away: regenerating here would
         // invalidate every signature the agent has already been handed.
-        $this->assertEquals( $original['public_key'], $read['public_key'] );
-        $this->assertEquals( $original['private_key'], $read['private_key'] );
+        $this->assertSame( $original['public_key'], $read['public_key'] );
+        $this->assertSame( $original['private_key'], $read['private_key'] );
 
         $record = get_option( 'gecx_keypair' );
         $this->assertTrue( is_array( $record ) );

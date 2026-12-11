@@ -82,6 +82,8 @@ class Auth_Context {
      * this route, so there is no partial success to report; auth-context also
      * returns the nonce, which stays useful to the widget whether or not a JWT
      * could be signed.
+     * @param \WP_REST_Request $request REST request instance.
+     * @return \WP_REST_Response|\WP_Error
      */
     // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- WP_REST_Server route callback signature.
     public function refresh_token_handler( \WP_REST_Request $request ) {
@@ -400,7 +402,7 @@ class Auth_Context {
      * https://example.com:443 compare equal.
      *
      * @param string $url Candidate URL.
-     * @return array|null Array with 'host', 'port', and 'path' keys, or null when the URL is unusable.
+     * @return array{host: string, port: ?int, path: string}|null Array with 'host', 'port', and 'path' keys, or null when the URL is unusable.
      */
     private static function parse_origin( string $url ): ?array {
         $parts = wp_parse_url( $url );
@@ -432,7 +434,7 @@ class Auth_Context {
     /**
      * Builds the set of origins verify_request_origin() accepts.
      *
-     * @return array List of arrays with 'host' and 'port' keys.
+     * @return array<int, array{host: string, port: ?int, path: string}> List of parsed origin arrays.
      */
     private static function get_allowed_origins(): array {
         $urls = [
