@@ -115,6 +115,15 @@ abstract class TestCase extends PolyfilledTestCase {
 	}
 
 	/**
+	 * Creates a WooCommerce order and asserts creation succeeded.
+	 */
+	protected function create_wc_order(): \WC_Order {
+		$order = wc_create_order();
+		$this->assertInstanceOf( \WC_Order::class, $order );
+		return $order;
+	}
+
+	/**
 	 * Clears captured WooCommerce cookies mid-test.
 	 */
 	protected function clear_cookies(): void {
@@ -504,7 +513,7 @@ abstract class TestCase extends PolyfilledTestCase {
 		if ( ! is_string( $data ) || '' === $data ) {
 			return [];
 		}
-		if ( preg_match( '/var\s+' . preg_quote( $object_name, '/' ) . '\s*=\s*(.+?);\s*$/s', $data, $matches ) ) {
+		if ( 1 === preg_match( '/var\s+' . preg_quote( $object_name, '/' ) . '\s*=\s*(.+?);\s*$/s', $data, $matches ) ) {
 			$decoded = json_decode( $matches[1], true );
 			return is_array( $decoded ) ? $decoded : [];
 		}

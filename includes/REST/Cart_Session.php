@@ -62,10 +62,11 @@ class Cart_Session {
      * Access-Control-Expose-Headers for every Store API request, batch
      * included.
      *
-     * @param \WP_REST_Response|\WP_HTTP_Response|\WP_Error $response Result to send.
-     * @param \WP_REST_Server                               $server   Server instance.
-     * @param mixed                                         $request  Request used to generate $response.
-     * @return \WP_REST_Response|\WP_HTTP_Response|\WP_Error The response, with a Cart-Token header when one was found.
+     * @template T of \WP_REST_Response|\WP_HTTP_Response|\WP_Error
+     * @param T               $response Result to send.
+     * @param \WP_REST_Server $server   Server instance.
+     * @param mixed           $request  Request used to generate $response.
+     * @return T The response, with a Cart-Token header when one was found.
      */
     public function expose_batch_cart_token_header( $response, $server, $request ) {
         if ( ! $response instanceof \WP_REST_Response || ! $request instanceof \WP_REST_Request ) {
@@ -123,10 +124,11 @@ class Cart_Session {
      * Only the Cart-Token entry goes. Every other sub-response header stays
      * where a client expects it.
      *
-     * @param \WP_REST_Response|\WP_HTTP_Response|\WP_Error $response Result to send.
-     * @param \WP_REST_Server                               $server   Server instance.
-     * @param mixed                                         $request  Request used to generate $response.
-     * @return \WP_REST_Response|\WP_HTTP_Response|\WP_Error The response, with no Cart-Token left in its body.
+     * @template T of \WP_REST_Response|\WP_HTTP_Response|\WP_Error
+     * @param T               $response Result to send.
+     * @param \WP_REST_Server $server   Server instance.
+     * @param mixed           $request  Request used to generate $response.
+     * @return T The response, with no Cart-Token left in its body.
      */
     public function strip_cart_token_from_batch_body( $response, $server, $request ) {
         if ( ! $response instanceof \WP_REST_Response || ! $request instanceof \WP_REST_Request ) {

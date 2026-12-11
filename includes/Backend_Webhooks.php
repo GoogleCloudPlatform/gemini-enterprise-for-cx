@@ -238,7 +238,7 @@ class Backend_Webhooks {
      */
     private static function find_webhooks(): array {
         global $wpdb;
-        if ( ! isset( $wpdb ) || ! is_object( $wpdb ) ) {
+        if ( ! $wpdb instanceof \wpdb ) {
             return [];
         }
 
@@ -265,7 +265,7 @@ class Backend_Webhooks {
 
         $rows = [];
         foreach ( $results as $result ) {
-            if ( ! is_object( $result ) || ! isset( $result->webhook_id, $result->delivery_url ) ) {
+            if ( ! isset( $result->webhook_id, $result->delivery_url ) ) {
                 continue;
             }
             if ( ! self::is_backend_delivery_url( (string) $result->delivery_url ) ) {

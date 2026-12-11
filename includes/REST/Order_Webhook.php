@@ -138,7 +138,7 @@ class Order_Webhook {
 
         $delivery_url = esc_url_raw( $delivery_url );
         $scheme       = (string) wp_parse_url( $delivery_url, PHP_URL_SCHEME );
-        if ( 'https' !== $scheme || ! wp_http_validate_url( $delivery_url ) ) {
+        if ( 'https' !== $scheme || false === wp_http_validate_url( $delivery_url ) ) {
             return new \WP_Error( 'invalid_delivery_url', __( 'Webhook delivery URL must be a valid HTTPS URL.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
 
@@ -353,18 +353,16 @@ class Order_Webhook {
      */
     private static function set_order_webhook_status_via_db( string $status, int $stored_id ): void {
         global $wpdb;
-        if ( ! isset( $wpdb ) || ! is_object( $wpdb ) || ! method_exists( $wpdb, 'update' ) || ! method_exists( $wpdb, 'prepare' ) || ! method_exists( $wpdb, 'get_results' ) ) {
+        if ( ! $wpdb instanceof \wpdb ) {
             return;
         }
 
         try {
-            $table_name = $wpdb->prefix . 'wc_webhooks';
-            if ( method_exists( $wpdb, 'get_var' ) ) {
-                $escaped_like = method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( $table_name ) : $table_name;
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema probe when WooCommerce is not loaded.
-                if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $escaped_like ) ) !== $table_name ) {
-                    return;
-                }
+            $table_name   = $wpdb->prefix . 'wc_webhooks';
+            $escaped_like = $wpdb->esc_like( $table_name );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema probe when WooCommerce is not loaded.
+            if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $escaped_like ) ) !== $table_name ) {
+                return;
             }
 
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- WooCommerce is not loaded; caches are cleared below.
@@ -384,12 +382,12 @@ class Order_Webhook {
 
             $primary_id = 0;
             foreach ( $rows as $row ) {
-                if ( is_object( $row ) && isset( $row->webhook_id ) && $stored_id > 0 && (int) $row->webhook_id === $stored_id ) {
+                if ( isset( $row->webhook_id ) && $stored_id > 0 && (int) $row->webhook_id === $stored_id ) {
                     $primary_id = $stored_id;
                     break;
                 }
             }
-            if ( 0 === $primary_id && is_object( $rows[0] ) && isset( $rows[0]->webhook_id ) ) {
+            if ( 0 === $primary_id && isset( $rows[0]->webhook_id ) ) {
                 $primary_id = (int) $rows[0]->webhook_id;
                 if ( $primary_id > 0 ) {
                     update_option( 'gecx_webhook_id', $primary_id );
@@ -400,7 +398,7 @@ class Order_Webhook {
             }
 
             foreach ( $rows as $row ) {
-                if ( ! is_object( $row ) || ! isset( $row->webhook_id ) ) {
+                if ( ! isset( $row->webhook_id ) ) {
                     continue;
                 }
                 $row_id = (int) $row->webhook_id;
@@ -408,10 +406,8 @@ class Order_Webhook {
                     continue;
                 }
                 if ( $row_id !== $primary_id ) {
-                    if ( method_exists( $wpdb, 'delete' ) ) {
-                        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Deduplicating orphaned GECX order webhooks when WooCommerce is not loaded.
-                        $wpdb->delete( $table_name, [ 'webhook_id' => $row_id ], [ '%d' ] );
-                    }
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Deduplicating orphaned GECX order webhooks when WooCommerce is not loaded.
+                    $wpdb->delete( $table_name, [ 'webhook_id' => $row_id ], [ '%d' ] );
                     if ( function_exists( 'wp_cache_delete' ) ) {
                         wp_cache_delete( $row_id, 'webhooks' );
                     }
@@ -488,14 +484,11 @@ class Order_Webhook {
             }
         } else {
             global $wpdb;
-            if ( isset( $wpdb ) && is_object( $wpdb ) && method_exists( $wpdb, 'delete' ) ) {
+            if ( $wpdb instanceof \wpdb ) {
                 $table_name   = $wpdb->prefix . 'wc_webhooks';
-                $table_exists = true;
-                if ( method_exists( $wpdb, 'get_var' ) && method_exists( $wpdb, 'prepare' ) ) {
-                    $escaped_like = method_exists( $wpdb, 'esc_like' ) ? $wpdb->esc_like( $table_name ) : $table_name;
-                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-                    $table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $escaped_like ) ) === $table_name );
-                }
+                $escaped_like = $wpdb->esc_like( $table_name );
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+                $table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $escaped_like ) ) === $table_name );
                 if ( $table_exists ) {
                     if ( $stored_id > 0 ) {
                         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
