@@ -88,14 +88,14 @@ class Backend_Webhooks {
         if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
             return false;
         }
-        if ( ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), [ 'https', 'http' ], true ) ) {
+        if ( ! in_array( strtolower( $parts['scheme'] ?? '' ), [ 'https', 'http' ], true ) ) {
             return false;
         }
-        if ( self::DELIVERY_PATH !== untrailingslashit( (string) ( $parts['path'] ?? '' ) ) ) {
+        if ( self::DELIVERY_PATH !== untrailingslashit( $parts['path'] ?? '' ) ) {
             return false;
         }
 
-        return in_array( strtolower( (string) $parts['host'] ), self::get_delivery_hosts(), true );
+        return in_array( strtolower( $parts['host'] ), self::get_delivery_hosts(), true );
     }
 
     /**
@@ -157,7 +157,7 @@ class Backend_Webhooks {
      * paused until an agent is linked again.
      */
     public static function resume_webhooks_if_linked(): void {
-        if ( '' === (string) get_option( 'gecx_agent_name', '' ) || get_option( Auth::MERCHANT_UNLINKED_OPTION, false ) ) {
+        if ( '' === (string) get_option( 'gecx_agent_name', '' ) || (bool) get_option( Auth::MERCHANT_UNLINKED_OPTION, false ) ) {
             return;
         }
         self::resume_webhooks();
@@ -295,7 +295,7 @@ class Backend_Webhooks {
                 $webhook = new \WC_Webhook( $id );
                 if ( $webhook->get_id() <= 0
                     || $from !== $webhook->get_status()
-                    || ! self::is_backend_delivery_url( (string) $webhook->get_delivery_url() ) ) {
+                    || ! self::is_backend_delivery_url( $webhook->get_delivery_url() ) ) {
                     return false;
                 }
                 $webhook->set_status( $to );

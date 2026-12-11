@@ -39,7 +39,7 @@ class UninstallTest extends TestCase {
 
 		// Seed per-site _gecx_merged_{blog_id} user meta and session row gecx_merged ledger.
 		$user_id = self::factory()->user->create();
-		$blog_id = (int) get_current_blog_id();
+		$blog_id = get_current_blog_id();
 		update_user_meta( $user_id, '_gecx_merged_' . $blog_id, [ 't_agent' => [ 's:1' => [ 'quantity' => 1 ] ] ] );
 		update_user_meta( $user_id, '_gecx_merged_999', [ 't_orphan' => [ 's:2' => [ 'quantity' => 1 ] ] ] );
 		$this->set_wc_session(

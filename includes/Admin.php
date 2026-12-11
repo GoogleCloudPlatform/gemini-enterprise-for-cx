@@ -210,7 +210,7 @@ class Admin {
             ]
         );
         foreach ( $site_ids as $site_id ) {
-            switch_to_blog( (int) $site_id );
+            switch_to_blog( $site_id );
             try {
                 $callback();
             } finally {
@@ -233,7 +233,7 @@ class Admin {
      * credentials, which the settings page treats as unauthorized.
      */
     public static function is_store_authorized(): bool {
-        return (bool) get_option( self::AUTH_COMPLETE_OPTION, false ) && ! get_option( self::STORE_AUTH_INVALID_OPTION, false );
+        return (bool) get_option( self::AUTH_COMPLETE_OPTION, false ) && ! (bool) get_option( self::STORE_AUTH_INVALID_OPTION, false );
     }
 
     /**
@@ -269,13 +269,13 @@ class Admin {
             return false;
         }
 
-        $prefix = trim( (string) rest_get_url_prefix(), '/' );
+        $prefix = trim( rest_get_url_prefix(), '/' );
         if ( 'wp-json' !== $prefix ) {
             return false;
         }
 
-        $expected_rest_base = untrailingslashit( (string) home_url() ) . '/wp-json';
-        $actual_rest_base   = untrailingslashit( (string) rest_url() );
+        $expected_rest_base = untrailingslashit( home_url() ) . '/wp-json';
+        $actual_rest_base   = untrailingslashit( rest_url() );
         $expected_no_scheme = (string) preg_replace( '#^https?://#i', '', $expected_rest_base );
         $actual_no_scheme   = (string) preg_replace( '#^https?://#i', '', $actual_rest_base );
         if ( $expected_no_scheme !== $actual_no_scheme ) {

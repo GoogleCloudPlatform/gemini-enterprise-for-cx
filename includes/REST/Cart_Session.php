@@ -71,7 +71,7 @@ class Cart_Session {
         if ( ! $response instanceof \WP_REST_Response || ! $request instanceof \WP_REST_Request ) {
             return $response;
         }
-        if ( strpos( (string) $request->get_route(), '/wc/store/v1/batch' ) !== 0 ) {
+        if ( strpos( $request->get_route(), '/wc/store/v1/batch' ) !== 0 ) {
             return $response;
         }
         if ( ! empty( self::find_cart_token( $response->get_headers() ) ) ) {
@@ -132,7 +132,7 @@ class Cart_Session {
         if ( ! $response instanceof \WP_REST_Response || ! $request instanceof \WP_REST_Request ) {
             return $response;
         }
-        if ( strpos( (string) $request->get_route(), '/wc/store/v1/batch' ) !== 0 ) {
+        if ( strpos( $request->get_route(), '/wc/store/v1/batch' ) !== 0 ) {
             return $response;
         }
 
@@ -329,12 +329,12 @@ class Cart_Session {
             return;
         }
         $cart     = WC()->cart;
-        $is_empty = method_exists( $cart, 'is_empty' ) ? (bool) $cart->is_empty() : true;
+        $is_empty = method_exists( $cart, 'is_empty' ) ? $cart->is_empty() : true;
 
         if ( ! $is_empty ) {
             $cookies = [
                 'woocommerce_items_in_cart' => '1',
-                'woocommerce_cart_hash'     => method_exists( $cart, 'get_cart_hash' ) ? (string) $cart->get_cart_hash() : '',
+                'woocommerce_cart_hash'     => method_exists( $cart, 'get_cart_hash' ) ? $cart->get_cart_hash() : '',
             ];
             foreach ( $cookies as $name => $value ) {
                 if ( ! isset( $_COOKIE[ $name ] ) || $_COOKIE[ $name ] !== $value ) {
@@ -367,13 +367,13 @@ class Cart_Session {
      * @return bool True when the request targets a mutating Store API cart route or batch cart sub-request.
      */
     private function is_mutating_store_api_cart_request( \WP_REST_Request $request ): bool {
-        $route = (string) $request->get_route();
+        $route = $request->get_route();
         if ( 1 !== preg_match( '#^/wc/store/v\d+/(cart(/.*)?|batch)$#', $route ) ) {
             return false;
         }
 
         $method = method_exists( $request, 'get_method' )
-            ? strtoupper( (string) $request->get_method() )
+            ? strtoupper( $request->get_method() )
             : ( isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET' );
 
         if ( ! in_array( $method, [ 'POST', 'PUT', 'PATCH', 'DELETE' ], true ) ) {
@@ -441,16 +441,16 @@ class Cart_Session {
         }
 
         if ( $response instanceof \WP_REST_Response || $response instanceof \WP_HTTP_Response ) {
-            $status = (int) $response->get_status();
+            $status = $response->get_status();
             if ( $status < 200 || $status >= 300 ) {
                 return $response;
             }
         }
 
         $is_mutation = $this->is_mutating_store_api_cart_request( $request );
-        $route       = (string) $request->get_route();
+        $route       = $request->get_route();
         $method      = method_exists( $request, 'get_method' )
-            ? strtoupper( (string) $request->get_method() )
+            ? strtoupper( $request->get_method() )
             : ( isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET' );
 
         // Only a Cart-Token on the HTTP request itself counts. That is the one
@@ -615,7 +615,7 @@ class Cart_Session {
 
                     $session_data['cart'] = $cart_for_session;
                     if ( empty( $session_data['gecx_session_id'] ) && ! empty( $bound_session_id ) ) {
-                        $session_data['gecx_session_id'] = (string) $bound_session_id;
+                        $session_data['gecx_session_id'] = $bound_session_id;
                     }
 
                     $serialized_data = maybe_serialize( $session_data );
@@ -636,7 +636,7 @@ class Cart_Session {
                     $sync_result  = false;
                     $session_data = ! empty( $existing_session ) ? maybe_unserialize( $existing_session ) : null;
                     if ( is_array( $session_data ) && empty( $session_data['gecx_session_id'] ) ) {
-                        $session_data['gecx_session_id'] = (string) $bound_session_id;
+                        $session_data['gecx_session_id'] = $bound_session_id;
                         $serialized_data                 = maybe_serialize( $session_data );
 
                         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Direct query required to attach GECX session attribution without clobbering cart data.

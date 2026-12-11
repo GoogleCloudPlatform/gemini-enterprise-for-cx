@@ -234,7 +234,7 @@ class Storefront {
          *
          * @param bool $exclude Default true.
          */
-        return (bool) apply_filters( 'gecx_exclude_from_js_delay', true );
+        return apply_filters( 'gecx_exclude_from_js_delay', true );
     }
 
     /**
@@ -303,7 +303,7 @@ class Storefront {
      * @return string Launcher markup, or '' when the widget is not active.
      */
     public function render_agent_button_shortcode(): string {
-        if ( is_admin() || $this->is_amp_request() || ! $this->is_widget_enabled() || ! $this->get_active_agent_name() ) {
+        if ( is_admin() || $this->is_amp_request() || ! $this->is_widget_enabled() || '' === $this->get_active_agent_name() ) {
             return '';
         }
         return '<span class="gecx-agent-button-slot">' . $this->get_agent_button_html() . '</span>';
@@ -436,7 +436,7 @@ class Storefront {
         $agent_name = $this->get_active_agent_name();
         $enabled    = $this->is_widget_enabled();
 
-        if ( ! $agent_name || ! $enabled ) {
+        if ( '' === $agent_name || ! $enabled ) {
             return;
         }
 
@@ -508,7 +508,7 @@ class Storefront {
          *
          * @param bool $should_load Whether to enqueue the widget bundle immediately.
          */
-        $should_load_widget = (bool) apply_filters( 'gecx_should_load_widget', ! $defer_until_interaction );
+        $should_load_widget = apply_filters( 'gecx_should_load_widget', ! $defer_until_interaction );
 
         if ( $should_load_widget ) {
             wp_enqueue_script( 'gecx-widget-script', $urls['script'], [], $version, true );
@@ -616,7 +616,7 @@ class Storefront {
         if ( is_admin() || wp_doing_ajax() || is_feed() || $this->is_amp_request() ) {
             return;
         }
-        if ( ! $this->get_active_agent_name() || ! $this->is_widget_enabled() ) {
+        if ( '' === $this->get_active_agent_name() || ! $this->is_widget_enabled() ) {
             return;
         }
 
@@ -679,7 +679,7 @@ class Storefront {
              *
              * @param bool $enabled Default true.
              */
-            'nativeEvents'   => (bool) apply_filters( 'gecx_cart_refresh_native_events', true ),
+            'nativeEvents'   => apply_filters( 'gecx_cart_refresh_native_events', true ),
             /**
              * Filters whether storefront.js triggers the jQuery
              * added_to_cart and removed_from_cart events instead of the
@@ -690,7 +690,7 @@ class Storefront {
              *
              * @param bool $enabled Default false.
              */
-            'legacyEvents'   => (bool) apply_filters( 'gecx_cart_refresh_legacy_events', false ),
+            'legacyEvents'   => apply_filters( 'gecx_cart_refresh_legacy_events', false ),
             'badgeSelectors' => $selectors,
         ];
     }
@@ -754,7 +754,7 @@ class Storefront {
      * Whether the launcher should be placed automatically in navigation menus.
      */
     private function should_inject_into_menus(): bool {
-        if ( is_admin() || $this->is_amp_request() || ! $this->is_widget_enabled() || ! $this->get_active_agent_name() ) {
+        if ( is_admin() || $this->is_amp_request() || ! $this->is_widget_enabled() || '' === $this->get_active_agent_name() ) {
             return false;
         }
         return 'nav_menu' === self::sanitize_button_placement( get_option( 'gecx_button_placement', self::DEFAULT_BUTTON_PLACEMENT ) );
@@ -802,13 +802,13 @@ class Storefront {
         if ( ! empty( $menu ) ) {
             $object = wp_get_nav_menu_object( $menu );
             if ( $object && isset( $object->term_id ) ) {
-                return (int) $object->term_id;
+                return $object->term_id;
             }
         }
         if ( '' !== $location ) {
             $locations = get_nav_menu_locations();
             if ( isset( $locations[ $location ] ) ) {
-                return (int) $locations[ $location ];
+                return $locations[ $location ];
             }
         }
         return 0;
@@ -850,14 +850,14 @@ class Storefront {
         if ( 1 !== preg_match( $pattern, $html, $match, PREG_OFFSET_CAPTURE ) ) {
             return null;
         }
-        if ( ! preg_match_all( '/<(\/?)ul\b[^>]*>/i', $html, $tags, PREG_OFFSET_CAPTURE | PREG_SET_ORDER, (int) $match[0][1] ) ) {
+        if ( ! preg_match_all( '/<(\/?)ul\b[^>]*>/i', $html, $tags, PREG_OFFSET_CAPTURE | PREG_SET_ORDER, $match[0][1] ) ) {
             return null;
         }
         $depth = 0;
         foreach ( $tags as $tag ) {
             $depth += '' === $tag[1][0] ? 1 : -1;
             if ( 0 === $depth ) {
-                return substr( $html, 0, (int) $tag[0][1] ) . $item . substr( $html, (int) $tag[0][1] );
+                return substr( $html, 0, $tag[0][1] ) . $item . substr( $html, $tag[0][1] );
             }
         }
         return null;
@@ -974,7 +974,7 @@ class Storefront {
         $agent_name = $this->get_active_agent_name();
         $enabled    = $this->is_widget_enabled();
 
-        if ( ! $agent_name || ! $enabled ) {
+        if ( '' === $agent_name || ! $enabled ) {
             return;
         }
 
@@ -1046,7 +1046,7 @@ class Storefront {
      */
     protected function is_amp_request(): bool {
         $is_amp = false;
-        if ( did_action( 'parse_query' ) ) {
+        if ( did_action( 'parse_query' ) > 0 ) {
             if ( function_exists( 'amp_is_request' ) ) {
                 $is_amp = (bool) amp_is_request();
             } elseif ( function_exists( 'is_amp_endpoint' ) ) {
@@ -1059,7 +1059,7 @@ class Storefront {
          *
          * @param bool $is_amp Whether an AMP plugin reports an AMP request.
          */
-        return (bool) apply_filters( 'gecx_is_amp_request', $is_amp );
+        return apply_filters( 'gecx_is_amp_request', $is_amp );
     }
 
     protected function is_widget_enabled(): bool {
@@ -1186,7 +1186,8 @@ class Storefront {
         if ( $this->price_history_custom_placement ) {
             return;
         }
-        if ( get_the_ID() && (int) get_the_ID() !== (int) get_queried_object_id() ) {
+        $current_post_id = get_the_ID();
+        if ( false !== $current_post_id && 0 !== $current_post_id && get_queried_object_id() !== $current_post_id ) {
             return;
         }
         $this->print_price_history_link();
@@ -1256,13 +1257,16 @@ class Storefront {
         // embedded in the page, each with its own postId context or looped
         // post. Compared with the queried object, since get_the_ID() is the
         // looped product inside those lists.
-        $queried_id = (int) get_queried_object_id();
+        $queried_id = get_queried_object_id();
         if ( is_object( $instance ) && isset( $instance->context['postId'] ) ) {
             if ( absint( $instance->context['postId'] ) !== $queried_id ) {
                 return $block_content;
             }
-        } elseif ( get_the_ID() && (int) get_the_ID() !== $queried_id ) {
-            return $block_content;
+        } else {
+            $current_post_id = get_the_ID();
+            if ( false !== $current_post_id && 0 !== $current_post_id && $current_post_id !== $queried_id ) {
+                return $block_content;
+            }
         }
 
         return $block_content . $this->claim_price_history_link_html();
@@ -1296,7 +1300,7 @@ class Storefront {
      * @return int Product ID, or 0 when the link should not be shown.
      */
     protected function get_price_history_link_product_id( bool $automatic = true ): int {
-        if ( is_admin() || ! is_product() || $this->is_amp_request() || ! $this->is_widget_enabled() || ! $this->get_active_agent_name() ) {
+        if ( is_admin() || ! is_product() || $this->is_amp_request() || ! $this->is_widget_enabled() || '' === $this->get_active_agent_name() ) {
             return 0;
         }
         if ( ! (bool) get_option( 'gecx_price_history_link_enabled', 0 ) ) {
@@ -1306,7 +1310,7 @@ class Storefront {
         // On a product page the queried object is the product being viewed,
         // even if an earlier widget or loop left global $post pointing at
         // another post.
-        $product_id = (int) get_queried_object_id();
+        $product_id = get_queried_object_id();
         if ( $product_id <= 0 ) {
             $product_id = self::resolve_current_product_id();
         }
@@ -1320,7 +1324,7 @@ class Storefront {
         }
         // A store that hides prices (for guests, say) by blanking the price
         // HTML gets no link either.
-        if ( '' === trim( (string) $product->get_price_html() ) ) {
+        if ( '' === trim( $product->get_price_html() ) ) {
             return 0;
         }
 
@@ -1363,7 +1367,7 @@ class Storefront {
          *                          bare attribute; false or null omits it.
          * @param int   $product_id Product ID.
          */
-        $attrs = (array) apply_filters( 'gecx_price_history_link_attributes', $attrs, $product_id );
+        $attrs = apply_filters( 'gecx_price_history_link_attributes', $attrs, $product_id );
 
         $attrs_string = '';
         foreach ( $attrs as $key => $val ) {
@@ -1409,7 +1413,7 @@ class Storefront {
             $product_id = self::resolve_current_product_id();
         }
 
-        if ( ! $product_id ) {
+        if ( $product_id <= 0 ) {
              return '';
         }
 
@@ -1470,10 +1474,10 @@ class Storefront {
             return false;
         }
         $post = get_post();
-        if ( ! $post || ! isset( $post->post_content ) ) {
+        if ( null === $post || ! isset( $post->post_content ) ) {
             return false;
         }
-        $content = (string) $post->post_content;
+        $content = $post->post_content;
         return has_shortcode( $content, 'product_page' )
             || has_block( 'woocommerce/single-product', $post );
     }
@@ -1505,7 +1509,7 @@ class Storefront {
             return $product_id;
         }
 
-        return (int) get_queried_object_id();
+        return get_queried_object_id();
     }
 
     /**

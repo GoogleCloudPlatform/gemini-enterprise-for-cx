@@ -42,7 +42,7 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 	}
 
 	public function update_session_timestamp( $customer_id, $timestamp ): void {
-		$this->session_timestamp_updates[] = [ (string) $customer_id, (int) $timestamp ];
+		$this->session_timestamp_updates[] = [ $customer_id, $timestamp ];
 	}
 
 	public function get_session_data_for_test(): array {
@@ -50,7 +50,7 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 	}
 
 	public function get_session_expiration_for_test(): int {
-		return (int) ( $this->_session_expiration ?? 0 );
+		return $this->_session_expiration ?? 0;
 	}
 
 	public function get_session_cookie() {

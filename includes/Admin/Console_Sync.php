@@ -82,7 +82,7 @@ class Console_Sync {
      * page load rather than skipped until the next release.
      */
     public function maybe_sync_on_version_change(): void {
-        if ( ! defined( 'GECX_VERSION' ) || '' === (string) GECX_VERSION ) {
+        if ( ! defined( 'GECX_VERSION' ) || '' === GECX_VERSION ) {
             return;
         }
 
@@ -94,7 +94,7 @@ class Console_Sync {
             return;
         }
 
-        $current_version  = (string) GECX_VERSION;
+        $current_version  = GECX_VERSION;
         $recorded_version = (string) get_option( Admin::PLUGIN_VERSION_OPTION, '' );
         if ( $recorded_version === $current_version ) {
             return;
@@ -126,7 +126,7 @@ class Console_Sync {
             }
         }
 
-        $admin_user_id = (int) get_current_user_id();
+        $admin_user_id = get_current_user_id();
         if ( $admin_user_id > 0 ) {
             update_option( Admin::VERSION_SYNC_USER_OPTION, $admin_user_id, false );
         }
@@ -158,11 +158,11 @@ class Console_Sync {
      * @param int $user_id Optional administrator user ID captured when the event was scheduled.
      */
     public function run_scheduled_version_sync( int $user_id = 0 ): void {
-        if ( ! defined( 'GECX_VERSION' ) || '' === (string) GECX_VERSION ) {
+        if ( ! defined( 'GECX_VERSION' ) || '' === GECX_VERSION ) {
             return;
         }
 
-        $current_version  = (string) GECX_VERSION;
+        $current_version  = GECX_VERSION;
         $recorded_version = (string) get_option( Admin::PLUGIN_VERSION_OPTION, '' );
         if ( $recorded_version === $current_version ) {
             return;
@@ -338,8 +338,8 @@ class Console_Sync {
      */
     private function claim_sync_window( bool $force = false ): bool {
         $now   = time();
-        $stamp = defined( 'GECX_VERSION' ) && '' !== (string) GECX_VERSION
-            ? $now . ':' . (string) GECX_VERSION
+        $stamp = defined( 'GECX_VERSION' ) && '' !== GECX_VERSION
+            ? $now . ':' . GECX_VERSION
             : (string) $now;
 
         // Autoload is off: this option is only read on the settings page.
@@ -368,8 +368,8 @@ class Console_Sync {
      */
     public static function stamp_sync_window( ?int $timestamp = null ): void {
         $time  = null !== $timestamp ? $timestamp : time();
-        $stamp = defined( 'GECX_VERSION' ) && '' !== (string) GECX_VERSION
-            ? $time . ':' . (string) GECX_VERSION
+        $stamp = defined( 'GECX_VERSION' ) && '' !== GECX_VERSION
+            ? $time . ':' . GECX_VERSION
             : (string) $time;
         update_option( self::SYNC_THROTTLE_OPTION, $stamp, false );
     }
@@ -541,7 +541,7 @@ class Console_Sync {
             return '';
         }
 
-        $data = $this->decode_sync_response( (string) wp_remote_retrieve_body( $response ) );
+        $data = $this->decode_sync_response( wp_remote_retrieve_body( $response ) );
         if ( null === $data ) {
             $this->log_sync( 'HTTP 200 with a body that is not decodable JSON' );
             return '';
@@ -554,8 +554,8 @@ class Console_Sync {
         }
 
         $this->apply_sync_status( $status, $data, $current_agent );
-        if ( defined( 'GECX_VERSION' ) && '' !== (string) GECX_VERSION ) {
-            update_option( Admin::PLUGIN_VERSION_OPTION, (string) GECX_VERSION, false );
+        if ( defined( 'GECX_VERSION' ) && '' !== GECX_VERSION ) {
+            update_option( Admin::PLUGIN_VERSION_OPTION, GECX_VERSION, false );
         }
         delete_option( Admin::VERSION_SYNC_USER_OPTION );
         return $status;

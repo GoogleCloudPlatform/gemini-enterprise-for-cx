@@ -16,6 +16,7 @@ namespace Google\Gemini_Enterprise_For_CX\Tests\Integration;
 use Google\Gemini_Enterprise_For_CX\Auth;
 use Google\Gemini_Enterprise_For_CX\REST\Auth_Context;
 use Google\Gemini_Enterprise_For_CX\REST\Cart_Session;
+use Google\Gemini_Enterprise_For_CX\REST\Console_API;
 use Google\Gemini_Enterprise_For_CX\REST\Order_Webhook;
 use Google\Gemini_Enterprise_For_CX\REST\REST_API;
 use Google\Gemini_Enterprise_For_CX\REST\Session_Attribution;
@@ -183,7 +184,7 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( Auth::is_cart_token_request() );
 
         $rest_api = new REST_API();
-        $perm     = $rest_api->console->check_admin_permissions( new WP_REST_Request() );
+        $perm     = Console_API::check_admin_permissions( new WP_REST_Request() );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 403, $perm->get_error_data()['status'] );
@@ -194,7 +195,7 @@ class RestApiTest extends RestTestCase {
         $rest_api                                   = new REST_API();
         $request                                    = new WP_REST_Request();
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
         $this->assertEquals( 403, $perm->get_error_data()['status'] );
@@ -208,7 +209,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
-        $this->assertTrue( $rest_api->console->check_admin_permissions( $request ) );
+        $this->assertTrue( Console_API::check_admin_permissions( $request ) );
     }
 
     public function test_secret_route_check_admin_permissions_invalid_nonce_fails_without_cookie(): void {
@@ -216,7 +217,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'forged' );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 403, $perm->get_error_data()['status'] );
     }
@@ -228,7 +229,7 @@ class RestApiTest extends RestTestCase {
         // Attacker adds dummy consumer_key parameter; cookie presence still requires nonce
         $request->set_param( 'consumer_key', 'dummy_key' );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
         $this->assertEquals( 403, $perm->get_error_data()['status'] );
@@ -240,13 +241,13 @@ class RestApiTest extends RestTestCase {
         $request                           = new WP_REST_Request();
         $request->set_header( 'Authorization', 'Basic Y2tfMTIzOmNzXzQ1Ng==' );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm );
 
         // Also succeeds with consumer_key param
         $param_request = new WP_REST_Request();
         $param_request->set_param( 'consumer_key', 'ck_12345' );
-        $perm_param = $rest_api->console->check_admin_permissions( $param_request );
+        $perm_param = Console_API::check_admin_permissions( $param_request );
         $this->assertTrue( $perm_param );
     }
 
@@ -255,7 +256,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
-        $perm = $rest_api->session_attribution->check_session_permissions( $request );
+        $perm = Session_Attribution::check_session_permissions( $request );
         $this->assertTrue( $perm );
     }
 
@@ -264,7 +265,7 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'invalid_nonce' );
 
-        $perm = $rest_api->session_attribution->check_session_permissions( $request );
+        $perm = Session_Attribution::check_session_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
         $this->assertEquals( 403, $perm->get_error_data()['status'] );
@@ -327,7 +328,7 @@ class RestApiTest extends RestTestCase {
         $request                           = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm );
     }
 
@@ -336,20 +337,20 @@ class RestApiTest extends RestTestCase {
         $request                           = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'invalid_nonce' );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
         $this->assertEquals( 403, $perm->get_error_data()['status'] );
     }
 
     public function test_secret_route_check_admin_permissions_non_admin(): void {
-        $customer_id = $this->factory()->user->create( [ 'role' => 'customer' ] );
+        $customer_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         wp_set_current_user( $customer_id );
         $rest_api = new REST_API();
         $request  = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
-        $perm = $rest_api->console->check_admin_permissions( $request );
+        $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
         $this->assertEquals( 'rest_forbidden', $perm->get_error_code() );
         $this->assertEquals( 403, $perm->get_error_data()['status'] );
@@ -496,7 +497,7 @@ class RestApiTest extends RestTestCase {
 
     public function test_ensure_order_webhook_woocommerce_not_active_returns_error(): void {
         if ( class_exists( 'WC_Webhook' ) ) {
-            $this->markTestSkipped( 'WC_Webhook is loaded in integration environment.' );
+            self::markTestSkipped( 'WC_Webhook is loaded in integration environment.' );
         }
         $res = Order_Webhook::ensure_order_webhook( 'cs_test_secret' );
         $this->assertTrue( $res instanceof WP_Error );
@@ -605,7 +606,7 @@ class RestApiTest extends RestTestCase {
         $this->assertEquals( 200, $res->get_status() );
         $this->assertEquals( [ 'success' => true ], $res->get_data() );
 
-        if ( function_exists( 'WC' ) && WC()->session ) {
+        if ( function_exists( 'WC' ) && null !== WC()->session ) {
             $this->assertEquals( $session_id, WC()->session->get( 'gecx_session_id' ) );
         }
 
@@ -1084,7 +1085,7 @@ class RestApiTest extends RestTestCase {
 
 	public function test_refresh_token_handler_success(): void {
 		$_SERVER['REQUEST_METHOD'] = 'POST';
-		$user_id                   = $this->factory()->user->create(
+		$user_id                   = self::factory()->user->create(
 			[
 				'user_email' => 'customer@example.com',
 				'role'       => 'customer',
@@ -1566,7 +1567,7 @@ class RestApiTest extends RestTestCase {
     }
 
     public function test_auth_context_handler_returns_fresh_nonce_and_customer_jwt_when_logged_in(): void {
-        $user_id = $this->factory()->user->create(
+        $user_id = self::factory()->user->create(
             [
                 'user_email' => 'buyer@shop.test',
             ]
@@ -2840,9 +2841,9 @@ class RestApiTest extends RestTestCase {
         $this->assertSame( 0, $this->session_mock()->save_data_calls );
     }
     public function test_widened_wc_auth_strips_capabilities_before_rest_pre_dispatch_and_restores_on_dispatch(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $admin_id );
-        $other_admin = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $other_admin = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $request     = new WP_REST_Request( 'POST', '/gecx/v1/webhooks/order-created' );
 
         $rest_api = new REST_API();
@@ -2866,7 +2867,7 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( current_user_can( 'manage_woocommerce' ) );
     }
     public function test_widened_wc_auth_rejects_a_route_mismatch_with_403_and_keeps_capabilities_withheld(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $admin_id );
         $request  = new WP_REST_Request( 'GET', '/gecx/v1/public-key' );
 
@@ -2901,7 +2902,7 @@ class RestApiTest extends RestTestCase {
     }
 
     public function test_widened_wc_auth_state_is_cleared_when_woocommerce_claims_the_request_itself(): void {
-        $admin_id = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $admin_id = self::factory()->user->create( [ 'role' => 'administrator' ] );
         wp_set_current_user( $admin_id );
         $request  = new WP_REST_Request( 'POST', '/gecx/v1/link-agent' );
 
@@ -2926,15 +2927,15 @@ class RestApiTest extends RestTestCase {
      */
     public function test_auth_context_multisite_subdirectory_rejects_sibling_site_referer_and_non_member_user(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
 
         // The requests below are dispatched as POST, so they arrive as one.
         $_SERVER['REQUEST_METHOD'] = 'POST';
 
-        $other_user = $this->factory()->user->create();
-        $site_a     = (int) self::factory()->blog->create( [ 'path' => '/site-a/' ] );
-        $site_b     = (int) self::factory()->blog->create( [ 'path' => '/site-b/' ] );
+        $other_user = self::factory()->user->create();
+        $site_a     = self::factory()->blog->create( [ 'path' => '/site-a/' ] );
+        $site_b     = self::factory()->blog->create( [ 'path' => '/site-b/' ] );
 
         switch_to_blog( $site_a );
 
@@ -2974,7 +2975,7 @@ class RestApiTest extends RestTestCase {
      */
     public function test_auth_context_multisite_root_homepage_origin_only_referer_degrades_to_guest(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
 
         // The requests below are dispatched as POST, so they arrive as one.
@@ -2983,7 +2984,7 @@ class RestApiTest extends RestTestCase {
         Auth::get_or_generate_keypair();
         $rest_api = new REST_API();
 
-        $user_id = $this->factory()->user->create( [ 'user_email' => 'rootmember@example.com' ] );
+        $user_id = self::factory()->user->create( [ 'user_email' => 'rootmember@example.com' ] );
         wp_set_current_user( $user_id );
 
         // Root blog homepage: Referer carries no path (origin only), so identity is unknowable

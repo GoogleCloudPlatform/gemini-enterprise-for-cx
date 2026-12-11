@@ -29,7 +29,7 @@ class StorefrontTest extends TestCase {
 	}
 
     public function test_storefront_never_renders_customer_jwt_or_wp_nonce_in_html(): void {
-        $user_id = $this->factory()->user->create();
+        $user_id = self::factory()->user->create();
         wp_set_current_user( $user_id );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -227,7 +227,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_injection_on_product_page(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -244,7 +244,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_block_injection(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -260,7 +260,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_duplicate_prevention(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -286,7 +286,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_shortcode_rendering(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
 
@@ -301,7 +301,7 @@ class StorefrontTest extends TestCase {
      */
     public function test_prompts_for_a_named_product_the_visitor_cannot_see_are_not_shown( string $status, bool $password ): void {
         $storefront = $this->activate_widget( 'manual' );
-        $product_id = $this->factory()->post->create( [
+        $product_id = self::factory()->post->create( [
             'post_type'     => 'product',
             'post_status'   => $status,
             'post_password' => $password ? 'secret' : '',
@@ -329,7 +329,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_prompts_for_a_named_post_that_is_not_a_product_are_not_shown(): void {
-        $post_id    = $this->factory()->post->create( [ 'post_type' => 'post' ] );
+        $post_id    = self::factory()->post->create( [ 'post_type' => 'post' ] );
         update_post_meta( $post_id, '_gecx_suggested_prompts_override', 'Not a product?' );
         $storefront = $this->activate_widget( 'manual' );
 
@@ -337,7 +337,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_shortcode_marks_injected_and_prevents_auto_injection(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -360,7 +360,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_with_post_meta_override(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', "Is it waterproof?\nWhat sizes are available?" );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
@@ -373,7 +373,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_resolves_queried_object_id_outside_loop(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'Custom question outside loop?' );
         $this->go_to( get_permalink( $product_id ) );
         global $post;
@@ -389,7 +389,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_block_injection_ignores_empty_content(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -408,7 +408,7 @@ class StorefrontTest extends TestCase {
     }
 
     public function test_suggested_prompts_shortcode_works_when_auto_inject_disabled(): void {
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
@@ -807,13 +807,13 @@ class StorefrontTest extends TestCase {
                 return $path;
             }
         }
-        $this->markTestSkipped( 'Built storefront script not found; run npm run build first.' );
+        self::markTestSkipped( 'Built storefront script not found; run npm run build first.' );
     }
 
     public function test_storefront_js_captures_cart_token_on_plain_permalink_stores(): void {
         $node = exec( 'which node' );
         if ( empty( $node ) ) {
-            $this->markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
+            self::markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
         }
 
         $script_path = $this->resolve_storefront_script_path();
@@ -889,7 +889,7 @@ JS;
     public function test_storefront_js_freezes_config_and_rejects_tampered_widget_html(): void {
         $node = exec( 'which node' );
         if ( empty( $node ) ) {
-            $this->markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
+            self::markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
         }
 
         $script_path = $this->resolve_storefront_script_path();
@@ -1120,7 +1120,7 @@ JS;
     private function run_cart_update_scenario( array $scenario ): array {
         $node = exec( 'which node' );
         if ( empty( $node ) ) {
-            $this->markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
+            self::markTestSkipped( 'Node.js is not available to test storefront.js runtime.' );
         }
 
         $test_runner = <<<'JS'
@@ -1777,15 +1777,15 @@ JS;
         $this->assertSame( '', $storefront->render_suggested_prompts_block( [] ) );
 
         // A post that isn't a product in the block context is ignored.
-        $post_id = $this->factory()->post->create( [ 'post_type' => 'post' ] );
+        $post_id = self::factory()->post->create( [ 'post_type' => 'post' ] );
         $this->assertSame( '', $storefront->render_suggested_prompts_block( [], '', (object) [ 'context' => [ 'postId' => $post_id ] ] ) );
 
         // The Product ID setting works anywhere, even with auto prompts off.
-        $product_101 = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_101 = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->assertStringContainsString( '<gecx-suggested-prompts', $storefront->render_suggested_prompts_block( [ 'productId' => $product_101 ] ) );
 
         // A product in the block context (Single Product block or template).
-        $product_303 = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_303 = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->assertStringContainsString( '<gecx-suggested-prompts', $storefront->render_suggested_prompts_block( [], '', (object) [ 'context' => [ 'postId' => $product_303 ] ] ) );
     }
 
@@ -1847,7 +1847,7 @@ JS;
         // Themes that switch pages without a reload keep the first page's
         // config, so the markup used for later products must not carry this
         // product's overrides.
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'Is it grain free?' );
         $this->go_to( get_permalink( $product_id ) );
 
@@ -1863,7 +1863,7 @@ JS;
         // wp_localize_script() decodes entities in top-level strings, which
         // turned &quot; back into " and ended the attribute early.
         update_option( 'gecx_button_label', 'Ask "Woo"' );
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         update_post_meta( $product_id, '_gecx_suggested_prompts_override', 'What does "grain free" mean?' );
         $this->go_to( get_permalink( $product_id ) );
 
@@ -1874,7 +1874,7 @@ JS;
     }
 
     public function test_password_protected_product_prompts_stay_hidden_until_the_password_is_entered(): void {
-        $product_id = $this->factory()->post->create( [
+        $product_id = self::factory()->post->create( [
             'post_type'     => 'product',
             'post_password' => 'secret_pass',
         ] );
@@ -1907,11 +1907,11 @@ JS;
     }
 
     public function test_pages_embedding_a_product_count_as_product_pages(): void {
-        $post_1 = $this->factory()->post->create( [ 'post_content' => 'Intro [product_page id="12"]' ] );
+        $post_1 = self::factory()->post->create( [ 'post_content' => 'Intro [product_page id="12"]' ] );
         $this->go_to( get_permalink( $post_1 ) );
         $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
 
-        $post_2 = $this->factory()->post->create( [ 'post_content' => '<!-- wp:woocommerce/single-product {"productId":12} /-->' ] );
+        $post_2 = self::factory()->post->create( [ 'post_content' => '<!-- wp:woocommerce/single-product {"productId":12} /-->' ] );
         $this->go_to( get_permalink( $post_2 ) );
         $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
     }
@@ -1925,7 +1925,7 @@ JS;
     }
     public function test_classic_prompts_hook_is_skipped_on_block_themes(): void {
         $storefront = $this->activate_widget();
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
         $this->set_block_theme( true );
 
@@ -2166,7 +2166,7 @@ JS;
     public function test_price_history_link_skips_price_blocks_of_other_products_and_dirty_global_post(): void {
         $storefront = $this->activate_price_history_widget();
         $product_id = $this->go_to_purchasable_product();
-        $related_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $related_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $block      = (object) [ 'context' => [ 'postId' => $related_id ] ];
 
         $this->assertSame( self::PRICE_BLOCK_HTML, $storefront->inject_block_price_history_link( self::PRICE_BLOCK_HTML, [], $block ) );
@@ -2235,7 +2235,7 @@ JS;
 
     public function test_price_history_link_is_not_rendered_off_product_pages(): void {
         $storefront = $this->activate_price_history_widget();
-        $page_id    = $this->factory()->post->create( [ 'post_type' => 'page' ] );
+        $page_id    = self::factory()->post->create( [ 'post_type' => 'page' ] );
         $this->go_to( get_permalink( $page_id ) );
 
         $this->assertSame( '', $this->render_classic_price_history_link( $storefront ) );
@@ -2252,7 +2252,7 @@ JS;
 
     public function test_price_history_link_is_not_rendered_for_products_that_cannot_be_bought(): void {
         $storefront = $this->activate_price_history_widget();
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
         $this->go_to( get_permalink( $product_id ) );
 
         // No price, so WooCommerce reports it as not purchasable.
@@ -2342,7 +2342,7 @@ JS;
 
     public function test_price_history_link_follows_a_rendered_product_price_block(): void {
         if ( ! WP_Block_Type_Registry::get_instance()->is_registered( 'woocommerce/product-price' ) ) {
-            $this->markTestSkipped( 'WooCommerce did not register the Product Price block.' );
+            self::markTestSkipped( 'WooCommerce did not register the Product Price block.' );
         }
         $storefront = $this->activate_price_history_widget();
         $this->isolate_price_history_storefront( $storefront );
@@ -2456,7 +2456,7 @@ JS;
         $this->assertSame( '', $storefront->render_price_history_link_shortcode() );
 
         $storefront = $this->activate_price_history_widget();
-        $page_id    = $this->factory()->post->create( [ 'post_type' => 'page' ] );
+        $page_id    = self::factory()->post->create( [ 'post_type' => 'page' ] );
         $this->go_to( get_permalink( $page_id ) );
         $this->assertSame( '', $storefront->render_price_history_link_shortcode() );
     }
