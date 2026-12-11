@@ -120,7 +120,7 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                 if ( class_exists( Auth::class ) ) {
                     Auth::log( 'Uninstall notification skipped for ' . $gecx_store_url . ': too little of the notification time budget remains to complete a request.', 'warning' );
                 }
-            } elseif ( 'https' === $gecx_scheme && ( function_exists( 'wp_http_validate_url' ) ? wp_http_validate_url( $gecx_webhook_url ) : filter_var( $gecx_webhook_url, FILTER_VALIDATE_URL ) ) ) {
+            } elseif ( is_string( $gecx_payload ) && 'https' === $gecx_scheme && ( function_exists( 'wp_http_validate_url' ) ? wp_http_validate_url( $gecx_webhook_url ) : filter_var( $gecx_webhook_url, FILTER_VALIDATE_URL ) ) ) {
                 // Bounded at $gecx_notify_timeout_seconds for this site, and at
                 // $gecx_notify_budget_seconds across the whole network. Only
                 // sites that hold a store-signed RS256 JWT reach this.
@@ -136,7 +136,6 @@ foreach ( $gecx_site_ids as $gecx_site_id ) {
                     'timeout'             => $gecx_notify_timeout_seconds,
                     'headers'             => $gecx_headers,
                     'body'                => $gecx_payload,
-                    'data_format'         => 'body',
                     'redirection'         => 0,
                     'limit_response_size' => 10240,
                 ] );

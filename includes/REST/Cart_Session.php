@@ -64,7 +64,7 @@ class Cart_Session {
      *
      * @param \WP_REST_Response|\WP_HTTP_Response|\WP_Error $response Result to send.
      * @param \WP_REST_Server                               $server   Server instance.
-     * @param \WP_REST_Request                              $request  Request used to generate $response.
+     * @param mixed                                         $request  Request used to generate $response.
      * @return \WP_REST_Response|\WP_HTTP_Response|\WP_Error The response, with a Cart-Token header when one was found.
      */
     public function expose_batch_cart_token_header( $response, $server, $request ) {
@@ -125,7 +125,7 @@ class Cart_Session {
      *
      * @param \WP_REST_Response|\WP_HTTP_Response|\WP_Error $response Result to send.
      * @param \WP_REST_Server                               $server   Server instance.
-     * @param \WP_REST_Request                              $request  Request used to generate $response.
+     * @param mixed                                         $request  Request used to generate $response.
      * @return \WP_REST_Response|\WP_HTTP_Response|\WP_Error The response, with no Cart-Token left in its body.
      */
     public function strip_cart_token_from_batch_body( $response, $server, $request ) {
@@ -164,7 +164,7 @@ class Cart_Session {
     /**
      * Reads a Cart-Token out of a header map, whatever case it is keyed under.
      *
-     * @param array $headers Header map.
+     * @param mixed $headers Header map.
      * @return string The token, or '' when the map carries none.
      */
     public static function find_cart_token( $headers ): string {
@@ -329,12 +329,12 @@ class Cart_Session {
             return;
         }
         $cart     = WC()->cart;
-        $is_empty = method_exists( $cart, 'is_empty' ) ? $cart->is_empty() : true;
+        $is_empty = $cart->is_empty();
 
         if ( ! $is_empty ) {
             $cookies = [
                 'woocommerce_items_in_cart' => '1',
-                'woocommerce_cart_hash'     => method_exists( $cart, 'get_cart_hash' ) ? $cart->get_cart_hash() : '',
+                'woocommerce_cart_hash'     => $cart->get_cart_hash(),
             ];
             foreach ( $cookies as $name => $value ) {
                 if ( ! isset( $_COOKIE[ $name ] ) || $_COOKIE[ $name ] !== $value ) {
@@ -372,9 +372,7 @@ class Cart_Session {
             return false;
         }
 
-        $method = method_exists( $request, 'get_method' )
-            ? strtoupper( $request->get_method() )
-            : ( isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET' );
+        $method = strtoupper( $request->get_method() );
 
         if ( ! in_array( $method, [ 'POST', 'PUT', 'PATCH', 'DELETE' ], true ) ) {
             return false;
@@ -382,7 +380,7 @@ class Cart_Session {
 
         if ( 1 === preg_match( '#^/wc/store/v\d+/batch$#', $route ) ) {
             $sub_requests = $request->get_param( 'requests' );
-            if ( null === $sub_requests && method_exists( $request, 'get_json_params' ) ) {
+            if ( null === $sub_requests ) {
                 $json_params  = $request->get_json_params();
                 $sub_requests = is_array( $json_params ) && isset( $json_params['requests'] ) ? $json_params['requests'] : null;
             }
@@ -430,17 +428,17 @@ class Cart_Session {
      * Removing the mirroring also stops it corrupting cart item sub-resources,
      * which define their own 'id' (the product ID) and were being overwritten.
      *
-     * @param \WP_REST_Response|\WP_HTTP_Response|\WP_Error $response Result to send.
-     * @param \WP_REST_Server                               $server   Server instance.
-     * @param \WP_REST_Request                              $request  Request used to generate $response.
-     * @return \WP_REST_Response|\WP_HTTP_Response|\WP_Error The response, unmodified.
+     * @param mixed           $response Result to send.
+     * @param \WP_REST_Server $server   Server instance.
+     * @param mixed           $request  Request used to generate $response.
+     * @return mixed The response, unmodified.
      */
     public function sync_cart_session_after_dispatch( $response, $server, $request ) {
         if ( ! $request instanceof \WP_REST_Request || is_wp_error( $response ) ) {
             return $response;
         }
 
-        if ( $response instanceof \WP_REST_Response || $response instanceof \WP_HTTP_Response ) {
+        if ( $response instanceof \WP_HTTP_Response ) {
             $status = $response->get_status();
             if ( $status < 200 || $status >= 300 ) {
                 return $response;
@@ -449,9 +447,7 @@ class Cart_Session {
 
         $is_mutation = $this->is_mutating_store_api_cart_request( $request );
         $route       = $request->get_route();
-        $method      = method_exists( $request, 'get_method' )
-            ? strtoupper( $request->get_method() )
-            : ( isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET' );
+        $method      = strtoupper( $request->get_method() );
 
         // Only a Cart-Token on the HTTP request itself counts. That is the one
         // WooCommerce chose the loaded session by (CartTokenUtils reads
@@ -474,13 +470,8 @@ class Cart_Session {
         }
 
         if ( isset( WC()->cart ) ) {
-            $cart_for_session = method_exists( WC()->cart, 'get_cart_for_session' )
-                ? (array) WC()->cart->get_cart_for_session()
-                : [];
-            $has_cart_items = ! empty( $cart_for_session );
-            if ( ! $has_cart_items && method_exists( WC()->cart, 'is_empty' ) ) {
-                $has_cart_items = ! WC()->cart->is_empty();
-            }
+            $cart_for_session = (array) WC()->cart->get_cart_for_session();
+            $has_cart_items   = ! empty( $cart_for_session ) || ! WC()->cart->is_empty();
 
             $has_cookie = self::has_woocommerce_session_cookie();
 
@@ -498,7 +489,7 @@ class Cart_Session {
             // user meta, WC()->session, or woocommerce_sessions, or an in-flight
             // GET can overwrite a concurrent add-to-cart / cart-session merge or
             // resurrect a merged guest session row.
-            if ( $is_mutation && method_exists( WC()->cart, 'persistent_cart_update' ) ) {
+            if ( $is_mutation ) {
                 WC()->cart->persistent_cart_update();
             }
 
@@ -523,15 +514,14 @@ class Cart_Session {
             // Never dirty WC()->session or call save_data() on read-only GET requests (whether SQL or external
             // Redis/Memcached handlers), because save_data() writes the entire request-start cart snapshot back
             // to the session store and would overwrite concurrent cart updates.
-            if ( $is_mutation && isset( WC()->session ) ) {
-                if ( method_exists( WC()->session, 'set' ) ) {
-                    WC()->session->set( 'cart', $cart_for_session );
-                    if ( ! empty( $bound_session_id ) ) {
-                        WC()->session->set( 'gecx_session_id', $bound_session_id );
-                    }
+            $session = WC()->session;
+            if ( $is_mutation && null !== $session ) {
+                $session->set( 'cart', $cart_for_session );
+                if ( ! empty( $bound_session_id ) ) {
+                    $session->set( 'gecx_session_id', $bound_session_id );
                 }
-                if ( method_exists( WC()->session, 'save_data' ) ) {
-                    WC()->session->save_data();
+                if ( method_exists( $session, 'save_data' ) ) {
+                    $session->save_data();
                 }
             }
 
@@ -545,7 +535,7 @@ class Cart_Session {
                 }
             }
 
-            if ( empty( $session_key ) && isset( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) ) {
+            if ( empty( $session_key ) && isset( WC()->session ) ) {
                 $session_key = (string) WC()->session->get_customer_id();
             }
 
@@ -654,7 +644,7 @@ class Cart_Session {
                         ? WC_SESSION_CACHE_GROUP
                         : ( defined( 'WC_Cache_Helper::WC_SESSION_CACHE_GROUP' ) ? \WC_Cache_Helper::WC_SESSION_CACHE_GROUP : 'wc_sessions' );
 
-                    $cache_prefix = ( class_exists( 'WC_Cache_Helper' ) && method_exists( 'WC_Cache_Helper', 'get_cache_prefix' ) )
+                    $cache_prefix = class_exists( 'WC_Cache_Helper' )
                         ? \WC_Cache_Helper::get_cache_prefix( $cache_group )
                         : 'wc_session_';
 

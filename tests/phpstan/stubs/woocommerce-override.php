@@ -3,6 +3,24 @@
  * PHPStan stub overrides for WooCommerce classes.
  */
 
+class WC_Cart {}
+
+final class WooCommerce {
+	/**
+	 * Session instance (null on REST/CLI requests before initialization).
+	 *
+	 * @var WC_Session|null
+	 */
+	public $session = null;
+
+	/**
+	 * Cart instance (null on REST/CLI requests before initialization).
+	 *
+	 * @var WC_Cart|null
+	 */
+	public $cart = null;
+}
+
 /**
  * Proxies data-store-specific calls via __call().
  *
@@ -18,6 +36,15 @@ abstract class WC_Session {
 	 * @return string|int|null
 	 */
 	public function get_customer_id() {}
+}
+
+class WC_Session_Handler extends WC_Session {
+	/**
+	 * Session expiration timestamp (uninitialized null before set_session_expiration()).
+	 *
+	 * @var int|null
+	 */
+	protected $_session_expiration;
 }
 
 class WC_Product {

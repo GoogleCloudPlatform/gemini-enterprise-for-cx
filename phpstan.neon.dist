@@ -2,7 +2,7 @@ includes:
 	- phar://phpstan.phar/conf/bleedingEdge.neon
 
 parameters:
-	level: 2
+	level: 5
 	paths:
 		- gecx-agent.php
 		- uninstall.php
@@ -12,9 +12,11 @@ parameters:
 	bootstrapFiles:
 		- tests/phpstan/bootstrap.php
 	scanFiles:
+		- vendor/szepeviktor/phpstan-wordpress/bootstrap.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
 		- vendor/php-stubs/wordpress-tests-stubs/wordpress-tests-stubs.php
+		- tests/phpstan/stubs/page-cache.php
 	stubFiles:
 		- tests/phpstan/stubs/woocommerce-override.php
 	dynamicConstantNames:
@@ -27,6 +29,7 @@ parameters:
 		- COOKIEHASH
 		- LOGGED_IN_COOKIE
 		- WC_SESSION_CACHE_GROUP
+	rememberPossiblyImpureFunctionValues: false
 	strictRules:
 		disallowedEmpty: false
 		strictArrayFilter: false

@@ -259,8 +259,8 @@ class Storefront {
      * Adds optimizer opt-out attributes to the inline script carrying
      * gecxStorefrontConfig, without which storefront.js has nothing to place.
      *
-     * @param array $attributes Inline script tag attributes.
-     * @return array Inline script tag attributes.
+     * @param mixed $attributes Inline script tag attributes.
+     * @return mixed Inline script tag attributes.
      */
     public function exclude_inline_config_from_optimizers( $attributes ) {
         if ( ! is_array( $attributes ) || ! isset( $attributes['id'] ) || 'gecx-storefront-js-js-extra' !== $attributes['id'] ) {
@@ -273,8 +273,8 @@ class Storefront {
      * Excludes the launcher scripts from WP Rocket's "Delay JavaScript
      * execution".
      *
-     * @param array $exclusions Patterns matched against script sources and inline script content.
-     * @return array Patterns.
+     * @param mixed $exclusions Patterns matched against script sources and inline script content.
+     * @return mixed Patterns.
      */
     public function add_wp_rocket_delay_exclusions( $exclusions ) {
         if ( ! is_array( $exclusions ) || ! $this->should_exclude_from_optimizers() ) {
@@ -282,8 +282,9 @@ class Storefront {
         }
         $storefront_file = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? 'build/scripts/storefront/index.js' : 'build/scripts/storefront/index.min.js';
         $storefront_path = (string) wp_parse_url( plugins_url( $storefront_file, $this->plugin_file ), PHP_URL_PATH );
-        $widget_host     = (string) wp_parse_url( (string) $this->resolve_widget_urls()['script'], PHP_URL_HOST );
-        $widget_path     = (string) wp_parse_url( (string) $this->resolve_widget_urls()['script'], PHP_URL_PATH );
+        $widget_script   = $this->resolve_widget_urls()['script'];
+        $widget_host     = (string) wp_parse_url( $widget_script, PHP_URL_HOST );
+        $widget_path     = (string) wp_parse_url( $widget_script, PHP_URL_PATH );
         foreach ( [ $storefront_path, $widget_host . $widget_path, 'gecxStorefrontConfig' ] as $pattern ) {
             if ( '' !== $pattern && ! in_array( $pattern, $exclusions, true ) ) {
                 $exclusions[] = $pattern;
@@ -401,7 +402,7 @@ class Storefront {
      * product comes from the block context (the Single Product block and
      * template) or from the product page being viewed.
      *
-     * @param array $attributes Block attributes.
+     * @param mixed  $attributes Block attributes.
      * @param string $content    Block content (unused; the block is dynamic).
      * @param mixed  $block      WP_Block instance.
      * @return string Prompts markup, or '' when there is no product.
@@ -548,7 +549,7 @@ class Storefront {
                 'button' => $this->get_agent_button_html(),
             ],
             'isWidgetEnabled'  => $enabled,
-            'widgetScriptUrl'  => esc_url_raw( (string) $urls['script'] ),
+            'widgetScriptUrl'  => esc_url_raw( $urls['script'] ),
             'shouldLoadWidget' => $should_load_widget,
             // Resolved here rather than assembled in the browser. rest_url()
             // accounts for subdirectory installs, a custom rest_url_prefix and
@@ -656,6 +657,7 @@ class Storefront {
          * @param string[] $selectors CSS selectors.
          */
         $selectors = apply_filters( 'gecx_cart_badge_selectors', self::DEFAULT_CART_BADGE_SELECTORS );
+        // @phpstan-ignore function.alreadyNarrowedType (Third-party filters may return a non-array value.)
         $selectors = is_array( $selectors ) ? $selectors : self::DEFAULT_CART_BADGE_SELECTORS;
         $selectors = array_values(
             array_filter(
@@ -663,6 +665,7 @@ class Storefront {
                     static function ( $selector ): string {
                         // JSON-encoded into the page and only ever passed to
                         // querySelectorAll(), which rejects invalid selectors.
+                        // @phpstan-ignore function.alreadyNarrowedType (Third-party filters may return non-string elements.)
                         return is_string( $selector ) ? trim( $selector ) : '';
                     },
                     $selectors
@@ -801,7 +804,7 @@ class Storefront {
     private function resolve_nav_menu_id( $menu, string $location ): int {
         if ( ! empty( $menu ) ) {
             $object = wp_get_nav_menu_object( $menu );
-            if ( $object && isset( $object->term_id ) ) {
+            if ( $object instanceof \WP_Term ) {
                 return $object->term_id;
             }
         }
@@ -892,7 +895,7 @@ class Storefront {
      * would otherwise get no launcher from the server.
      *
      * @param string $menu Rendered page menu.
-     * @param array  $args Page menu arguments, including those of the wp_nav_menu() call.
+     * @param mixed  $args Page menu arguments, including those of the wp_nav_menu() call.
      * @return string Modified page menu.
      */
     public function inject_page_menu_agent_button( string $menu, $args = [] ): string {
@@ -1077,6 +1080,8 @@ class Storefront {
 
     /**
      * Resolve Google CDN hosted widget JS and CSS URLs.
+     *
+     * @return array{script: string, style: string}
      */
     protected function resolve_widget_urls(): array {
         return [
@@ -1474,7 +1479,7 @@ class Storefront {
             return false;
         }
         $post = get_post();
-        if ( null === $post || ! isset( $post->post_content ) ) {
+        if ( null === $post ) {
             return false;
         }
         $content = $post->post_content;
@@ -1565,7 +1570,7 @@ class Storefront {
 
         if ( $product_id > 0 ) {
             $product  = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
-            $override = ( $product && method_exists( $product, 'get_meta' ) )
+            $override = $product instanceof \WC_Product
                 ? $product->get_meta( '_gecx_suggested_prompts_override', true )
                 : get_post_meta( $product_id, '_gecx_suggested_prompts_override', true );
             if ( ! empty( $override ) ) {

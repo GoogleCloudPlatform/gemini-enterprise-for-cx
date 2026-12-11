@@ -24,8 +24,6 @@ class ReviewPromptTest extends RestTestCase {
 
     private const AGENT = 'projects/123/locations/global/agents/agent-1';
 
-    private const SCREEN = 'marketing_page_gemini-enterprise-for-cx';
-
     public function set_up(): void {
         parent::set_up();
         wp_set_current_user( 1 );

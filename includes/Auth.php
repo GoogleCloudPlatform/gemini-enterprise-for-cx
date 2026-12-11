@@ -147,15 +147,8 @@ class Auth {
     public const REFUSAL_CODE_CAPS_UNAVAILABLE = 'caps_api_unavailable';
 
     /**
-     * Refusal reasons that are not a held capability (for logging).
-     *
-     * A cart token is refused either because the named user holds something
-     * privileged, or because the question could not be answered at all. The
-     * two are indistinguishable to the caller if both are reported as a
-     * capability name, and the second produces a log line asserting a
-     * privilege the user may not hold.
+     * Refusal reason used when the user named in a Cart-Token cannot be resolved.
      */
-    private const REFUSAL_CAPS_UNAVAILABLE = 'capability API unavailable';
     private const REFUSAL_USER_UNRESOLVED  = 'user could not be resolved';
 
     /**
@@ -402,9 +395,9 @@ class Auth {
      * exempting it would reopen the hole. Store API batch requests are
      * unaffected, since '/wc/store/v1/batch' matches the pattern itself.
      *
-     * @param mixed            $result  Existing short-circuit response, if any.
-     * @param mixed            $server  REST server instance.
-     * @param \WP_REST_Request $request Dispatched request.
+     * @param mixed $result  Existing short-circuit response, if any.
+     * @param mixed $server  REST server instance.
+     * @param mixed $request Dispatched request.
      * @return mixed
      */
     public function block_cart_token_off_store_api( $result, $server, $request ) {
@@ -443,10 +436,7 @@ class Auth {
      */
     public static function log( string $message, string $level = 'error' ): void {
         if ( function_exists( 'wc_get_logger' ) ) {
-            $logger = wc_get_logger();
-            if ( is_object( $logger ) && method_exists( $logger, 'log' ) ) {
-                $logger->log( $level, $message, [ 'source' => 'gecx' ] );
-            }
+            wc_get_logger()->log( $level, $message, [ 'source' => 'gecx' ] );
         }
     }
 
@@ -775,7 +765,7 @@ class Auth {
         // guard. A filter callback calling wp_get_current_user() sees user 0 and
         // may under-report or clear capabilities. Checking allcaps directly first
         // avoids this under-reporting for static grants.
-        if ( ! empty( $user->allcaps ) && is_array( $user->allcaps ) ) {
+        if ( ! empty( $user->allcaps ) ) {
             foreach ( $privileged_caps as $capability ) {
                 if ( ! empty( $user->allcaps[ $capability ] ) ) {
                     return [
@@ -828,13 +818,18 @@ class Auth {
          */
         $caps = apply_filters( 'gecx_cart_token_privileged_caps', self::PRIVILEGED_CAPS );
 
+        // @phpstan-ignore function.alreadyNarrowedType (Third-party filters may return a non-array value.)
         if ( ! is_array( $caps ) ) {
             return self::PRIVILEGED_CAPS;
         }
 
-        $caps = array_filter( $caps, function( $cap ): bool {
-            return is_string( $cap ) && '' !== trim( $cap );
-        } );
+        $caps = array_filter(
+            $caps,
+            static function ( $cap ): bool {
+                // @phpstan-ignore function.alreadyNarrowedType (Third-party filters may return non-string elements.)
+                return is_string( $cap ) && '' !== trim( $cap );
+            }
+        );
 
         return empty( $caps ) ? self::PRIVILEGED_CAPS : array_values( $caps );
     }
@@ -870,7 +865,7 @@ class Auth {
             return false;
         }
 
-        if ( ! empty( $_SERVER['SCRIPT_FILENAME'] ) && defined( 'ABSPATH' ) && is_string( ABSPATH ) ) {
+        if ( ! empty( $_SERVER['SCRIPT_FILENAME'] ) ) {
             $script_filename = sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_FILENAME'] ) );
             if ( wp_normalize_path( $script_filename ) !== wp_normalize_path( rtrim( ABSPATH, '/\\' ) . '/index.php' ) ) {
                 return false;
@@ -1238,11 +1233,8 @@ class Auth {
                         'order'   => 'ASC',
                     ]
                 );
-                if ( is_array( $admin_ids ) && ! empty( $admin_ids ) ) {
-                    $first_admin = reset( $admin_ids );
-                    $user_id     = is_object( $first_admin ) && isset( $first_admin->ID )
-                        ? (int) $first_admin->ID
-                        : (int) $first_admin;
+                if ( ! empty( $admin_ids ) ) {
+                    $user_id = (int) reset( $admin_ids );
                 }
             }
         }
@@ -1385,7 +1377,7 @@ class Auth {
         // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- OpenSSL warnings on a corrupt key are drained into the log lines below.
         if ( @openssl_sign( $signing_input, $raw_signature, $private_key, OPENSSL_ALGO_SHA256 ) && ! empty( $raw_signature ) ) {
             $signed_jwt = $signing_input . '.' . self::to_base_64_url( $raw_signature );
-            if ( $is_cacheable_guest && '' !== $cache_fingerprint ) {
+            if ( $is_cacheable_guest ) {
                 set_transient(
                     self::GUEST_JWT_CACHE_TRANSIENT,
                     [
@@ -1632,16 +1624,6 @@ class Auth {
     }
 
     /**
-     * Returns the existing decrypted RSA private key without generating a new keypair.
-     *
-     * @return string|null Decrypted private key PEM string, or null if missing/undecryptable.
-     */
-    private static function get_existing_private_key(): ?string {
-        $keypair = self::read_stored_keypair();
-        return $keypair['private_key'] ?? null;
-    }
-
-    /**
      * Read and decrypt the currently stored RSA keypair without modifying options.
      *
      * @return array{public_key: string, private_key: string}|null
@@ -1706,7 +1688,7 @@ class Auth {
                 'public_key'  => $public_key,
                 'private_key' => $encrypted,
             ],
-            'no'
+            false
         );
 
         // Only drop the old pair once the new record is actually on disk.
@@ -1742,12 +1724,12 @@ class Auth {
      * Acquire the gecx_keypair_lock mutex, reclaiming locks older than the TTL.
      */
     private static function acquire_keypair_lock(): bool {
-        $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', 'no' );
+        $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', false );
         if ( ! $lock_acquired ) {
             $lock_time = (int) get_option( 'gecx_keypair_lock', 0 );
             if ( $lock_time > 0 && ( time() - $lock_time ) > self::KEYPAIR_LOCK_TTL_SECONDS ) {
                 delete_option( 'gecx_keypair_lock' );
-                $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', 'no' );
+                $lock_acquired = add_option( 'gecx_keypair_lock', time(), '', false );
             }
         }
         return $lock_acquired;
@@ -1879,7 +1861,7 @@ class Auth {
                 'public_key'  => $public_key_pem,
                 'private_key' => $encrypted_payload,
             ],
-            'no'
+            false
         );
 
         // Clear the pre-0.3.15 pair if this store still had one, so a later

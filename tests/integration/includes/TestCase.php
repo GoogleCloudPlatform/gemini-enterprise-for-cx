@@ -115,6 +115,22 @@ abstract class TestCase extends PolyfilledTestCase {
 	}
 
 	/**
+	 * Clears captured WooCommerce cookies mid-test.
+	 */
+	protected function clear_cookies(): void {
+		$this->cookies = [];
+	}
+
+	/**
+	 * Returns recorded HTTP requests captured via the pre_http_request filter.
+	 *
+	 * @return array<int, array{url: string, args: array}>
+	 */
+	protected function get_http_requests(): array {
+		return $this->http_requests;
+	}
+
+	/**
 	 * Tear down after each test.
 	 */
 	public function tear_down(): void {
