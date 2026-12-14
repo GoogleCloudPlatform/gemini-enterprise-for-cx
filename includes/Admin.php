@@ -264,7 +264,8 @@ class Admin {
      * @return bool True when pretty permalinks and the default `/wp-json` prefix are active.
      */
     public static function is_standard_rest_api_enabled(): bool {
-        $structure = (string) get_option( 'permalink_structure', '' );
+        $raw_structure = get_option( 'permalink_structure', '' );
+        $structure     = is_string( $raw_structure ) ? $raw_structure : '';
         if ( '' === $structure || false !== strpos( $structure, 'index.php' ) ) {
             return false;
         }
