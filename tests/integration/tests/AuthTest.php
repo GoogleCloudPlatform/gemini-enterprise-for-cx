@@ -414,7 +414,7 @@ class AuthTest extends RestTestCase {
             $this->assertSame(
                 0,
                 $this->auth->authenticate_via_cart_token( 0 ),
-                var_export( $subject, true )
+                (string) wp_json_encode( $subject )
             );
         }
     }
@@ -924,7 +924,7 @@ class AuthTest extends RestTestCase {
         $this->assertEquals( $user_id, $payload['user_id'] );
 
         // The corrupt key is gone, not left in place to fail again next time.
-        $this->assertTrue( $encrypted !== get_option( 'gecx_private_key' ) );
+        $this->assertNotSame( $encrypted, get_option( 'gecx_private_key' ) );
         $stored_pub = get_option( 'gecx_public_key' );
         $this->assertTrue( ! is_string( $stored_pub ) || false === strpos( $stored_pub, 'MIIB...' ) );
 
@@ -1218,8 +1218,16 @@ class AuthTest extends RestTestCase {
     public function test_decrypt_private_key_rejects_invalid_array_structure(): void {
         $this->assertNull( Auth::decrypt_private_key( [] ) );
         $this->assertNull( Auth::decrypt_private_key( [ 'iv' => 'abc' ] ) );
-        $this->assertNull( Auth::decrypt_private_key( [ 'iv' => '', 'ciphertext' => 'abc', 'tag' => 'def' ] ) );
-        $this->assertNull( Auth::decrypt_private_key( [ 'iv' => 123, 'ciphertext' => 'abc', 'tag' => 'def' ] ) );
+        $this->assertNull( Auth::decrypt_private_key( [
+			'iv' => '',
+			'ciphertext' => 'abc',
+			'tag' => 'def',
+		] ) );
+        $this->assertNull( Auth::decrypt_private_key( [
+			'iv' => 123,
+			'ciphertext' => 'abc',
+			'tag' => 'def',
+		] ) );
     }
 
     public function test_salt_rotation_replaces_the_unreadable_keypair(): void {
@@ -1267,7 +1275,12 @@ class AuthTest extends RestTestCase {
         delete_option( 'gecx_keypair' );
         delete_option( 'gecx_public_key' );
         delete_option( 'gecx_private_key' );
-        update_option( 'gecx_private_key', [ 'version' => 1, 'iv' => 'abc', 'ciphertext' => 'def', 'tag' => 'ghi' ] );
+        update_option( 'gecx_private_key', [
+			'version' => 1,
+			'iv' => 'abc',
+			'ciphertext' => 'def',
+			'tag' => 'ghi',
+		] );
         $keypair = Auth::get_or_generate_keypair();
         $this->assertNotNull( $keypair );
         $this->assertFalse( empty( $keypair['public_key'] ) );
@@ -1331,7 +1344,12 @@ class AuthTest extends RestTestCase {
             [
                 'version'     => 1,
                 'public_key'  => '-----BEGIN PUBLIC KEY-----\nCURRENT\n-----END PUBLIC KEY-----',
-                'private_key' => [ 'version' => 1, 'iv' => 'abc', 'ciphertext' => 'def', 'tag' => 'ghi' ],
+                'private_key' => [
+					'version' => 1,
+					'iv' => 'abc',
+					'ciphertext' => 'def',
+					'tag' => 'ghi',
+				],
             ]
         );
         update_option( 'gecx_public_key', $superseded['public_key'] );
@@ -1425,7 +1443,7 @@ class AuthTest extends RestTestCase {
             $this->assertSame(
                 0,
                 $this->auth->authenticate_via_cart_token( 0 ),
-                'Failed asserting rejection for exp: ' . var_export( $exp, true )
+                'Failed asserting rejection for exp: ' . (string) wp_json_encode( $exp )
             );
         }
     }

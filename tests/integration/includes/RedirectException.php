@@ -50,4 +50,3 @@ class RedirectException extends \Exception {
 		return $this->status;
 	}
 }
-

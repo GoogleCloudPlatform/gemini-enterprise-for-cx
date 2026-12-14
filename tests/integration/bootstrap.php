@@ -11,6 +11,7 @@ use function Yoast\WPTestUtils\WPIntegration\bootstrap_it;
 use function Yoast\WPTestUtils\WPIntegration\get_path_to_wp_test_dir;
 
 require_once dirname( __DIR__, 2 ) . '/vendor/autoload.php';
+require_once __DIR__ . '/includes/functions.php';
 require_once dirname( __DIR__, 2 ) . '/vendor/yoast/wp-test-utils/src/WPIntegration/bootstrap-functions.php';
 
 // Detect or configure WP tests directory.

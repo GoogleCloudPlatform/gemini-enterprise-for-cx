@@ -25,7 +25,12 @@ use WP_REST_Response;
 class CartBindingTest extends RestTestCase {
 
     private const AGENT_CART_LINES = [
-        'a' => [ 'product_id' => 17510, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+        'a' => [
+			'product_id' => 17510,
+			'variation_id' => 0,
+			'variation' => [],
+			'quantity' => 1,
+		],
     ];
 
     private const DEFERRED    = [ 'binding' => 'deferred' ];
@@ -239,7 +244,14 @@ class CartBindingTest extends RestTestCase {
     }
 
     public function test_merges_into_the_cart_of_a_cookied_guest_and_returns_no_token_for_it(): void {
-        $this->given_browser_session( 't_browser_cart', [ 'b' => [ 'product_id' => 9, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
+        $this->given_browser_session( 't_browser_cart', [
+			'b' => [
+				'product_id' => 9,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
         $agent_token = $this->generate_jwt( 't_agent_cart' );
 
@@ -296,7 +308,12 @@ class CartBindingTest extends RestTestCase {
                     'variation_id' => 502,
                     'variation'    => [ 'attribute_pa_size' => 'large' ],
                     'quantity'     => 1,
-                    'addons'       => [ [ 'name' => 'Gift wrap', 'value' => 'Yes' ] ],
+                    'addons'       => [
+						[
+							'name' => 'Gift wrap',
+							'value' => 'Yes',
+						],
+					],
                 ],
             ]
         );
@@ -310,7 +327,12 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( 1, $merged['existing_var_sm']['quantity'] );
         $this->assertSame( 502, $merged['agent_var_lg']['variation_id'] );
         $this->assertSame( [ 'attribute_pa_size' => 'large' ], $merged['agent_var_lg']['variation'] );
-        $this->assertSame( [ [ 'name' => 'Gift wrap', 'value' => 'Yes' ] ], $merged['agent_var_lg']['addons'] );
+        $this->assertSame( [
+			[
+				'name' => 'Gift wrap',
+				'value' => 'Yes',
+			],
+		], $merged['agent_var_lg']['addons'] );
     }
 
     /**
@@ -332,7 +354,12 @@ class CartBindingTest extends RestTestCase {
     public function test_keeps_a_cart_whose_session_cookie_cannot_be_verified(): void {
         $_COOKIE['wp_woocommerce_session_test'] = 't_custom_cookie||12345||12345||forged';
         $this->binding_session()->set_customer_id( 't_custom_cookie' );
-        $this->binding_session()->set( 'cart', [ 'b' => [ 'product_id' => 9, 'quantity' => 1 ] ] );
+        $this->binding_session()->set( 'cart', [
+			'b' => [
+				'product_id' => 9,
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
@@ -355,7 +382,12 @@ class CartBindingTest extends RestTestCase {
     public function test_reads_and_merges_the_browser_cart_through_the_store_session_handler(): void {
         // The browser's cart is held in WC()->session memory rather than in the
         // database table yet; both carts' items are preserved.
-        $this->given_browser_session( 't_cached_browser_cart', [ 'b' => [ 'product_id' => 9, 'quantity' => 1 ] ] );
+        $this->given_browser_session( 't_cached_browser_cart', [
+			'b' => [
+				'product_id' => 9,
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
 
         $this->assertSame( self::MERGED, $this->bind( $this->generate_jwt( 't_agent_cart' ) ) );
@@ -406,8 +438,18 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             '42',
             [
-                'u1'     => [ 'product_id' => 77, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                'shared' => [ 'product_id' => 17510, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'u1'     => [
+					'product_id' => 77,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                'shared' => [
+					'product_id' => 17510,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
@@ -436,7 +478,14 @@ class CartBindingTest extends RestTestCase {
     public function test_logged_in_shopper_with_cookie_matching_agent_key_never_doubles_quantities(): void {
         $this->ensure_user_with_id( 42, 'shopper42', 'customer', 'shopper@example.com' );
         wp_set_current_user( 42 );
-        $this->given_session_with_cart( '42', [ 'u1' => [ 'product_id' => 77, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
+        $this->given_session_with_cart( '42', [
+			'u1' => [
+				'product_id' => 77,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
 
         $signer   = new WC_Session_Handler();
@@ -486,8 +535,22 @@ class CartBindingTest extends RestTestCase {
         // Sign a real Store API guest cookie (`t_store_api_guest`) before
         // resetting WC()->session to null, matching WooCommerce Blocks cart.js.
         $guest_key = 't_store_api_guest';
-        $this->given_session_with_cart( '42', [ 'u1' => [ 'product_id' => 77, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
-        $this->given_session_with_cart( $guest_key, [ 'g1' => [ 'product_id' => 88, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
+        $this->given_session_with_cart( '42', [
+			'u1' => [
+				'product_id' => 77,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
+        $this->given_session_with_cart( $guest_key, [
+			'g1' => [
+				'product_id' => 88,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
 
         $signer   = new WC_Session_Handler();
@@ -544,12 +607,12 @@ class CartBindingTest extends RestTestCase {
 
             public function set_customer_session_cookie( bool $set ): void {
                 if ( $set ) {
-                    $this->cookie_set_calls++;
+                    ++$this->cookie_set_calls;
                 }
             }
 
             public function save_data(): void {
-                $this->save_calls++;
+                ++$this->save_calls;
             }
         };
         WC()->session = $redis_handler;
@@ -603,18 +666,18 @@ class CartBindingTest extends RestTestCase {
             // such as Redis.
             new class() extends WC_Session_Handler {
                 public int $cookie_set_calls = 0;
-                public function get_session( $customer_id, $default = false ) {
-                    return $default;
+                public function get_session( $customer_id, $default_value = false ) {
+                    return $default_value;
                 }
                 public function set_customer_session_cookie( $set ): void {
-                    $this->cookie_set_calls++;
+                    ++$this->cookie_set_calls;
                 }
             },
             // A handler built on WC_Session alone.
             new class() extends WC_Session {
                 public int $cookie_set_calls = 0;
                 public function set_customer_session_cookie( bool $set ): void {
-                    $this->cookie_set_calls++;
+                    ++$this->cookie_set_calls;
                 }
             },
         ];
@@ -878,13 +941,23 @@ class CartBindingTest extends RestTestCase {
         $this->given_browser_session(
             't_browser_cart',
             [
-                'b' => [ 'product_id' => 9, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'b' => [
+					'product_id' => 9,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                'a' => [ 'product_id' => 17510, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'a' => [
+					'product_id' => 17510,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
 
@@ -895,8 +968,18 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                'a' => [ 'product_id' => 17510, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                'c' => [ 'product_id' => 321, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'a' => [
+					'product_id' => 17510,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                'c' => [
+					'product_id' => 321,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
 
@@ -914,14 +997,29 @@ class CartBindingTest extends RestTestCase {
         $this->given_browser_session(
             't_browser_cart',
             [
-                'shared' => [ 'product_id' => 10, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'shared' => [
+					'product_id' => 10,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                'agent_shared' => [ 'product_id' => 10, 'variation_id' => 0, 'variation' => [], 'quantity' => 2 ],
-                'agent_only'   => [ 'product_id' => 20, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'agent_shared' => [
+					'product_id' => 10,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 2,
+				],
+                'agent_only'   => [
+					'product_id' => 20,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
 
@@ -935,8 +1033,18 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                'agent_shared' => [ 'product_id' => 10, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                'agent_only'   => [ 'product_id' => 20, 'variation_id' => 0, 'variation' => [], 'quantity' => 4 ],
+                'agent_shared' => [
+					'product_id' => 10,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                'agent_only'   => [
+					'product_id' => 20,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 4,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
@@ -958,7 +1066,14 @@ class CartBindingTest extends RestTestCase {
     public function test_failed_target_session_write_returns_error_and_preserves_agent_lines_for_retry(): void {
         $this->ensure_user_with_id( 42, 'shopper42', 'customer', 'shopper@example.com' );
         wp_set_current_user( 42 );
-        $this->given_session_with_cart( '42', [ 'u1' => [ 'product_id' => 77, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
+        $this->given_session_with_cart( '42', [
+			'u1' => [
+				'product_id' => 77,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
         WC()->session = null;
 
@@ -990,12 +1105,29 @@ class CartBindingTest extends RestTestCase {
 
     public function test_merge_rereads_fresh_browser_session_row_instead_of_stale_in_memory_snapshot(): void {
         // WC()->session booted with 1 item, then a concurrent request committed a second item to SQL.
-        $this->given_browser_session( 't_browser_cart', [ 'b' => [ 'product_id' => 9, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ] ] );
+        $this->given_browser_session( 't_browser_cart', [
+			'b' => [
+				'product_id' => 9,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
+		] );
         $this->given_session_with_cart(
             't_browser_cart',
             [
-                'b' => [ 'product_id' => 9, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                'c' => [ 'product_id' => 12, 'variation_id' => 0, 'variation' => [], 'quantity' => 4 ],
+                'b' => [
+					'product_id' => 9,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                'c' => [
+					'product_id' => 12,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 4,
+				],
             ]
         );
         $this->given_session_with_cart( 't_agent_cart', self::AGENT_CART_LINES );
@@ -1155,9 +1287,27 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_c => [ 'key' => $key_c, 'product_id' => $prod_c, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_d => [ 'key' => $key_d, 'product_id' => $prod_d, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_c => [
+					'key' => $key_c,
+					'product_id' => $prod_c,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_d => [
+					'key' => $key_d,
+					'product_id' => $prod_d,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
@@ -1190,14 +1340,26 @@ class CartBindingTest extends RestTestCase {
 
         $blog_id   = get_current_blog_id();
         $user_init = [
-            $key_u => [ 'key' => $key_u, 'product_id' => $prod_u_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_u => [
+				'key' => $key_u,
+				'product_id' => $prod_u_id,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', $user_init );
         update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_init ] );
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a_id,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         WC()->session = null;
@@ -1262,13 +1424,23 @@ class CartBindingTest extends RestTestCase {
         $this->given_browser_session(
             't_browser_cart',
             [
-                'shopper_capped' => [ 'product_id' => $capped_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 2 ],
+                'shopper_capped' => [
+					'product_id' => $capped_id,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 2,
+				],
             ]
         );
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                'agent_capped' => [ 'product_id' => $capped_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 2 ],
+                'agent_capped' => [
+					'product_id' => $capped_id,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 2,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
@@ -1283,7 +1455,12 @@ class CartBindingTest extends RestTestCase {
         $this->given_browser_session(
             't_solo_browser',
             [
-                'shopper_solo' => [ 'product_id' => $solo_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'shopper_solo' => [
+					'product_id' => $solo_id,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->given_session_with_cart( 't_solo_browser', $this->session_cart() );
@@ -1291,7 +1468,12 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_solo_agent',
             [
-                'agent_solo' => [ 'product_id' => $solo_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                'agent_solo' => [
+					'product_id' => $solo_id,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->assertSame( self::EXISTING, $this->bind( $solo_agent_token ) );
@@ -1329,14 +1511,26 @@ class CartBindingTest extends RestTestCase {
 
         $blog_id   = get_current_blog_id();
         $user_init = [
-            $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_u => [
+				'key' => $key_u,
+				'product_id' => $prod_u,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', $user_init );
         update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_init ] );
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         WC()->session = null;
@@ -1359,7 +1553,13 @@ class CartBindingTest extends RestTestCase {
         // Guest adds B; agent adds C; guest bind merges into guest row -> {A, B, C} with row ledger {A, C}.
         $guest_key = 't_post_logout_guest';
         $guest_b   = [
-            $key_b => [ 'key' => $key_b, 'product_id' => $prod_b, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_b => [
+				'key' => $key_b,
+				'product_id' => $prod_b,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( $guest_key, $guest_b );
         $signer   = new WC_Session_Handler();
@@ -1385,8 +1585,20 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_cart',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_c => [ 'key' => $key_c, 'product_id' => $prod_c, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_c => [
+					'key' => $key_c,
+					'product_id' => $prod_c,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $agent_token ) );
@@ -1445,14 +1657,26 @@ class CartBindingTest extends RestTestCase {
         // Sequence 1: Logged in {U}, agent {A} -> bind {A:1, U:1} -> logout ->
         // open chat ('agent') -> log in (migrates and deletes t_agent) -> bind keeps {A:1, U:1}.
         $user_init = [
-            $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_u => [
+				'key' => $key_u,
+				'product_id' => $prod_u,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', $user_init );
         update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_init ] );
         $this->given_session_with_cart(
             't_agent_direct',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         WC()->session = null;
@@ -1517,7 +1741,13 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_variant',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         wp_set_current_user( 42 );
@@ -1545,8 +1775,20 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_variant',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_c => [ 'key' => $key_c, 'product_id' => $prod_c, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_c => [
+					'key' => $key_c,
+					'product_id' => $prod_c,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
 
@@ -1568,7 +1810,13 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_variant',
             [
-                $key_d => [ 'key' => $key_d, 'product_id' => $prod_d, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_d => [
+					'key' => $key_d,
+					'product_id' => $prod_d,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $variant_token ) );
@@ -1596,7 +1844,13 @@ class CartBindingTest extends RestTestCase {
         $blog_id  = get_current_blog_id();
 
         $line_a = [
-            $key_a => [ 'key' => $key_a, 'product_id' => $prod_a_id, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_a => [
+				'key' => $key_a,
+				'product_id' => $prod_a_id,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', [] );
         $this->given_session_with_cart( 't_agent_cart', $line_a );
@@ -1683,10 +1937,22 @@ class CartBindingTest extends RestTestCase {
         // next chat open answers 'existing' with {} (never re-adding A), and adding D gives {D:1}.
         wp_set_current_user( 42 );
         $user_u = [
-            $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_u => [
+				'key' => $key_u,
+				'product_id' => $prod_u,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $agent_a = [
-            $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_a => [
+				'key' => $key_a,
+				'product_id' => $prod_a,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', $user_u );
         update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_u ] );
@@ -1716,8 +1982,20 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_order_user',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_d => [ 'key' => $key_d, 'product_id' => $prod_d, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_d => [
+					'key' => $key_d,
+					'product_id' => $prod_d,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         $this->assertSame( self::MERGED, $this->bind( $user_agent_token ) );
@@ -1732,7 +2010,13 @@ class CartBindingTest extends RestTestCase {
         $this->cookies = [];
         $guest_key     = 't_guest_order_shopper';
         $guest_b       = [
-            $key_b => [ 'key' => $key_b, 'product_id' => $prod_b, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_b => [
+				'key' => $key_b,
+				'product_id' => $prod_b,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( $guest_key, $guest_b );
         $this->given_session_with_cart( 't_agent_order_guest', $agent_a );
@@ -1776,8 +2060,20 @@ class CartBindingTest extends RestTestCase {
         $this->given_session_with_cart(
             't_agent_order_guest',
             [
-                $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                $key_d => [ 'key' => $key_d, 'product_id' => $prod_d, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_a => [
+					'key' => $key_a,
+					'product_id' => $prod_a,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
+                $key_d => [
+					'key' => $key_d,
+					'product_id' => $prod_d,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ]
         );
         WC()->session = new WC_Session_Handler();
@@ -1816,14 +2112,26 @@ class CartBindingTest extends RestTestCase {
 
         try {
             $user_init = [
-                $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                $key_u => [
+					'key' => $key_u,
+					'product_id' => $prod_u,
+					'variation_id' => 0,
+					'variation' => [],
+					'quantity' => 1,
+				],
             ];
             $this->given_session_with_cart( '42', $user_init );
             update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_init ] );
             $this->given_session_with_cart(
                 't_agent_pre88',
                 [
-                    $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                    $key_a => [
+						'key' => $key_a,
+						'product_id' => $prod_a,
+						'variation_id' => 0,
+						'variation' => [],
+						'quantity' => 1,
+					],
                 ]
             );
             WC()->session = null;
@@ -1851,8 +2159,20 @@ class CartBindingTest extends RestTestCase {
             $this->given_session_with_cart(
                 't_agent_pre88',
                 [
-                    $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
-                    $key_c => [ 'key' => $key_c, 'product_id' => $prod_c, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                    $key_a => [
+						'key' => $key_a,
+						'product_id' => $prod_a,
+						'variation_id' => 0,
+						'variation' => [],
+						'quantity' => 1,
+					],
+                    $key_c => [
+						'key' => $key_c,
+						'product_id' => $prod_c,
+						'variation_id' => 0,
+						'variation' => [],
+						'quantity' => 1,
+					],
                 ]
             );
 
@@ -1881,7 +2201,13 @@ class CartBindingTest extends RestTestCase {
             $this->given_session_with_cart(
                 't_agent_pre88',
                 [
-                    $key_d => [ 'key' => $key_d, 'product_id' => $prod_d, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+                    $key_d => [
+						'key' => $key_d,
+						'product_id' => $prod_d,
+						'variation_id' => 0,
+						'variation' => [],
+						'quantity' => 1,
+					],
                 ]
             );
             $this->assertSame( self::MERGED, $this->bind( $token ) );
@@ -1918,10 +2244,22 @@ class CartBindingTest extends RestTestCase {
         $blog_id  = get_current_blog_id();
 
         $user_u = [
-            $key_u => [ 'key' => $key_u, 'product_id' => $prod_u, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_u => [
+				'key' => $key_u,
+				'product_id' => $prod_u,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $agent_a = [
-            $key_a => [ 'key' => $key_a, 'product_id' => $prod_a, 'variation_id' => 0, 'variation' => [], 'quantity' => 1 ],
+            $key_a => [
+				'key' => $key_a,
+				'product_id' => $prod_a,
+				'variation_id' => 0,
+				'variation' => [],
+				'quantity' => 1,
+			],
         ];
         $this->given_session_with_cart( '42', $user_u );
         update_user_meta( 42, '_woocommerce_persistent_cart_' . $blog_id, [ 'cart' => $user_u ] );

@@ -105,7 +105,7 @@ class BackendWebhooksTest extends RestTestCase {
 		foreach ( [ 'wc_webhooks', 'actionscheduler_actions', 'actionscheduler_groups' ] as $suffix ) {
 			$base_table = $wpdb->base_prefix . $suffix;
 			$sub_table  = $wpdb->prefix . $suffix;
-			$wpdb->query( "CREATE TEMPORARY TABLE IF NOT EXISTS {$sub_table} LIKE {$base_table}" );
+			$wpdb->query( $wpdb->prepare( 'CREATE TEMPORARY TABLE IF NOT EXISTS %i LIKE %i', $sub_table, $base_table ) );
 		}
 		$webhooks_table = $wpdb->prefix . 'wc_webhooks';
 		$expected_sql   = $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $webhooks_table ) );

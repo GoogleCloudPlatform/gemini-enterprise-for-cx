@@ -166,17 +166,29 @@ class ReviewPromptTest extends RestTestCase {
     public function test_snoozed_user_is_not_eligible_until_the_snooze_ends(): void {
         $this->seed_active_store();
 
-        update_user_meta( 1, Review_Prompt::USER_META_KEY, [ 'state' => 'snoozed', 'snooze_until' => time() + HOUR_IN_SECONDS, 'snooze_count' => 1 ] );
+        update_user_meta( 1, Review_Prompt::USER_META_KEY, [
+			'state' => 'snoozed',
+			'snooze_until' => time() + HOUR_IN_SECONDS,
+			'snooze_count' => 1,
+		] );
         $this->assertFalse( Review_Prompt::is_eligible( 1 ) );
 
-        update_user_meta( 1, Review_Prompt::USER_META_KEY, [ 'state' => 'snoozed', 'snooze_until' => time() - 1, 'snooze_count' => 1 ] );
+        update_user_meta( 1, Review_Prompt::USER_META_KEY, [
+			'state' => 'snoozed',
+			'snooze_until' => time() - 1,
+			'snooze_count' => 1,
+		] );
         $this->assertTrue( Review_Prompt::is_eligible( 1 ) );
     }
 
     public function test_done_and_dismissed_users_are_never_eligible(): void {
         $this->seed_active_store();
         foreach ( [ 'done', 'dismissed' ] as $state ) {
-            update_user_meta( 1, Review_Prompt::USER_META_KEY, [ 'state' => $state, 'snooze_until' => 0, 'snooze_count' => 0 ] );
+            update_user_meta( 1, Review_Prompt::USER_META_KEY, [
+				'state' => $state,
+				'snooze_until' => 0,
+				'snooze_count' => 0,
+			] );
             $this->assertFalse( Review_Prompt::is_eligible( 1 ), $state );
         }
     }

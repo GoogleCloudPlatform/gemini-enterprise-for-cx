@@ -38,12 +38,12 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 
 	public function set_customer_session_cookie( $set ): void {
 		if ( $set ) {
-			$this->cookie_set_calls++;
+			++$this->cookie_set_calls;
 		}
 	}
 
 	public function set_session_expiration(): void {
-		$this->session_expiration_calls++;
+		++$this->session_expiration_calls;
 		$this->_session_expiration = time() + 2 * DAY_IN_SECONDS;
 	}
 

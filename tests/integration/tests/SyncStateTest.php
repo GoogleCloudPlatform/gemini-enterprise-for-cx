@@ -481,7 +481,10 @@ class SyncStateTest extends RestTestCase {
         $this->queue(
             gecx_test_http_response(
                 200,
-                $this->body( [ 'syncStatus' => 'SOMETHING_NEW', 'shopDomain' => 'example.com' ] )
+                $this->body( [
+					'syncStatus' => 'SOMETHING_NEW',
+					'shopDomain' => 'example.com',
+				] )
             )
         );
 
@@ -896,7 +899,6 @@ class SyncStateTest extends RestTestCase {
         $this->assertCount( 1, $this->http_requests );
         // The window is re-stamped rather than deleted, so the settings page
         // does not sync again on the next load.
-
     }
 
     public function test_matching_version_does_not_trigger_sync_on_admin_init(): void {
