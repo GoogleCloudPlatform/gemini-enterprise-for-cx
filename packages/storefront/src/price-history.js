@@ -32,8 +32,8 @@ function getVariationFormProductId(form) {
   if (fromData) {
     return fromData;
   }
-  const input = form.querySelector('input[name="product_id"]');
-  return input instanceof HTMLInputElement ? input.value || '' : '';
+  const input = /** @type {?HTMLInputElement} */ (form.querySelector('input[name="product_id"]'));
+  return input?.value || '';
 }
 
 /**
@@ -125,8 +125,10 @@ export function initPriceHistoryVariationSync() {
       if (!isMainVariationForm(form) || getVariationFormProductId(form) !== productId) {
         continue;
       }
-      const input = form.querySelector('input[name="variation_id"]');
-      if (input instanceof HTMLInputElement && Number(input.value) > 0) {
+      const input = /** @type {?HTMLInputElement} */ (
+        form.querySelector('input[name="variation_id"]')
+      );
+      if (input && Number(input.value) > 0) {
         syncPriceHistoryVariant(form, input.value);
         break;
       }

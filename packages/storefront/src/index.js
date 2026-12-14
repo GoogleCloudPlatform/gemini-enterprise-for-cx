@@ -131,10 +131,7 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
   const contentObserver = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type === 'attributes') {
-        const target = mutation.target;
-        if (!(target instanceof Element)) {
-          continue;
-        }
+        const target = /** @type {Element} */ (mutation.target);
         if (target.tagName === 'GECX-AGENT-BUTTON') {
           scheduleReinit();
           return;
@@ -151,12 +148,13 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.removedNodes || []) {
-        if (!(node instanceof Element) || isOwnElement(node)) {
+        if (node.nodeType !== 1 || isOwnElement(/** @type {Element} */ (node))) {
           continue;
         }
-        const watched = isWatchedFixedElement(node);
+        const removedEl = /** @type {Element} */ (node);
+        const watched = isWatchedFixedElement(removedEl);
         if (watched) {
-          unwatchFixedElement(node);
+          unwatchFixedElement(removedEl);
         }
         if (watched || mutation.target === document.body || !canWatchSize()) {
           scheduleFloatingOffset();
@@ -164,10 +162,11 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.addedNodes || []) {
+        const addedEl = /** @type {Element} */ (node);
         if (
-          node instanceof Element &&
-          !isOwnElement(node) &&
-          !node.closest?.(OWN_CONTAINER_SELECTOR)
+          node.nodeType === 1 &&
+          !isOwnElement(addedEl) &&
+          !addedEl.closest?.(OWN_CONTAINER_SELECTOR)
         ) {
           scheduleReinit();
           return;

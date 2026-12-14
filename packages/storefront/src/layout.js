@@ -247,22 +247,22 @@ function findFixedFullWidthElements() {
   const viewportWidth = window.innerWidth || 0;
   /** @param {Element} el */
   const consider = (el) => {
+    const htmlEl = /** @type {HTMLElement} */ (el);
     // Keep #wpadminbar full width because the chat panel starts below it.
     if (
-      !(el instanceof HTMLElement) ||
-      found.includes(el) ||
-      isOwnElement(el) ||
-      typeof el.getBoundingClientRect !== 'function' ||
-      el.id === 'wpadminbar' ||
-      el.closest?.('#wpadminbar')
+      found.includes(htmlEl) ||
+      isOwnElement(htmlEl) ||
+      typeof htmlEl.getBoundingClientRect !== 'function' ||
+      htmlEl.id === 'wpadminbar' ||
+      htmlEl.closest?.('#wpadminbar')
     ) {
       return;
     }
-    if (window.getComputedStyle(el).position !== 'fixed') {
+    if (window.getComputedStyle(htmlEl).position !== 'fixed') {
       return;
     }
-    if (el.getBoundingClientRect().width >= viewportWidth * 0.9) {
-      found.push(el);
+    if (htmlEl.getBoundingClientRect().width >= viewportWidth * 0.9) {
+      found.push(htmlEl);
     }
   };
 
@@ -284,14 +284,12 @@ function findFixedFullWidthElements() {
  */
 function shiftFixedElementsForChat(pushWidth) {
   queryEach('.gecx-shifted-for-chat', (el) => {
-    if (!(el instanceof HTMLElement)) {
-      return;
-    }
-    el.style.right = el.getAttribute('data-gecx-right') || '';
-    el.style.maxWidth = el.getAttribute('data-gecx-max-width') || '';
-    el.removeAttribute('data-gecx-right');
-    el.removeAttribute('data-gecx-max-width');
-    el.classList.remove('gecx-shifted-for-chat');
+    const htmlEl = /** @type {HTMLElement} */ (el);
+    htmlEl.style.right = htmlEl.getAttribute('data-gecx-right') || '';
+    htmlEl.style.maxWidth = htmlEl.getAttribute('data-gecx-max-width') || '';
+    htmlEl.removeAttribute('data-gecx-right');
+    htmlEl.removeAttribute('data-gecx-max-width');
+    htmlEl.classList.remove('gecx-shifted-for-chat');
   });
   if (pushWidth <= 0) {
     return;
@@ -366,7 +364,7 @@ export function updateFloatingWidgetCentering(isFollowUp, onEnsureVisibleLaunche
     }, CHAT_CLOSE_SETTLE_MS);
   }
 
-  const detail = eventArg instanceof CustomEvent ? eventArg.detail : undefined;
+  const detail = /** @type {?CustomEvent<{hidden?: boolean}>} */ (eventArg)?.detail;
   const isClosingEvent = Boolean(typeof detail?.hidden === 'boolean' && detail.hidden);
   const chatOpen =
     !isClosingEvent &&

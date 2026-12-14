@@ -132,8 +132,8 @@ export function isElementVisible(el) {
   if (style.display === 'none' || style.visibility === 'hidden') {
     return false;
   }
-  const hasLayoutBox = el instanceof HTMLElement && Boolean(el.offsetWidth || el.offsetHeight);
-  return hasLayoutBox || el.getClientRects().length > 0;
+  const htmlEl = /** @type {HTMLElement} */ (el);
+  return Boolean(htmlEl.offsetWidth || htmlEl.offsetHeight || el.getClientRects().length);
 }
 
 /**

@@ -269,7 +269,7 @@ onCartTokenObserved(() => {
  *     body class mutations.
  */
 export function handleChatVisibilityForCart(e) {
-  const detail = e instanceof CustomEvent ? e.detail : undefined;
+  const detail = /** @type {?CustomEvent<{hidden?: boolean}>} */ (e)?.detail;
   const isOpen = typeof detail?.hidden === 'boolean' ? !detail.hidden : isChatOpen();
   const opened = isOpen && !chatWasOpen;
   chatWasOpen = isOpen;
@@ -474,17 +474,14 @@ function updateCartBadges(count) {
   }
 
   for (const badge of badges) {
-    badge.textContent = String(count);
+    const badgeEl = /** @type {HTMLElement} */ (badge);
+    badgeEl.textContent = String(count);
     if (count > 0) {
-      badge.removeAttribute('hidden');
-      if (badge instanceof HTMLElement) {
-        badge.style.display = '';
-      }
+      badgeEl.removeAttribute('hidden');
+      badgeEl.style.display = '';
     } else {
-      badge.setAttribute('hidden', '');
-      if (badge instanceof HTMLElement) {
-        badge.style.display = 'none';
-      }
+      badgeEl.setAttribute('hidden', '');
+      badgeEl.style.display = 'none';
     }
   }
 }
@@ -606,7 +603,9 @@ function refreshCartSurfaces(cartToken, directCart, eventCount, ready, allowOpen
     let blocksSynced = false;
     /** @param {Event} ev */
     const onBlocksSync = (ev) => {
-      if (ev instanceof CustomEvent && ev.detail?.type === 'from_@wordpress/data') {
+      if (
+        /** @type {CustomEvent<{type?: string}>} */ (ev)?.detail?.type === 'from_@wordpress/data'
+      ) {
         blocksSynced = true;
       }
     };
@@ -677,13 +676,17 @@ export function handleCartUpdate(e) {
   }
   handledCartEvents.add(e);
 
-  const detail = (e instanceof CustomEvent && e.detail) || {};
+  const detail =
+    /** @type {CustomEvent<Record<string, unknown>>} */ (e).detail || {};
   const rawCartId = detail.cartId || detail.cart_id || '';
   const cartId = isValidCartTokenFormat(rawCartId) ? rawCartId : '';
   if (cartId) {
     setLatestCartToken(cartId);
   }
-  const directCart = detail.cart && typeof detail.cart === 'object' ? detail.cart : null;
+  const directCart =
+    detail.cart && typeof detail.cart === 'object'
+      ? /** @type {Record<string, unknown>} */ (detail.cart)
+      : null;
   const parsedCount =
     detail.totalQuantity !== undefined && detail.totalQuantity !== null
       ? Number(detail.totalQuantity)

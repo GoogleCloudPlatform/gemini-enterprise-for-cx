@@ -109,14 +109,15 @@ export function initDeferredWidgetListeners() {
 
   /** @param {Event} e */
   const onDeferredInteraction = (e) => {
-    const eventTarget = e.target instanceof Element ? e.target : null;
+    const eventTarget = /** @type {?Element} */ (e.target);
     const target = eventTarget?.closest?.(DEFERRED_TRIGGER_SELECTOR) ?? null;
     if (!target) {
       return;
     }
-    if (e.type === 'keydown' && e instanceof KeyboardEvent) {
-      const isEnter = e.key === 'Enter';
-      const isSpace = e.key === ' ' || e.key === 'Spacebar';
+    if (e.type === 'keydown') {
+      const keyEvent = /** @type {KeyboardEvent} */ (e);
+      const isEnter = keyEvent.key === 'Enter';
+      const isSpace = keyEvent.key === ' ' || keyEvent.key === 'Spacebar';
       if (!isEnter && !isSpace) {
         return;
       }
@@ -128,10 +129,12 @@ export function initDeferredWidgetListeners() {
     document.removeEventListener('keydown', onDeferredInteraction, true);
     loadWidget()
       .then(() => {
-        const btn = target.matches('gecx-agent-button')
-          ? target
-          : target.querySelector('gecx-agent-button');
-        if (btn instanceof HTMLElement && typeof btn.click === 'function') {
+        const btn = /** @type {?HTMLElement} */ (
+          target.matches('gecx-agent-button')
+            ? target
+            : target.querySelector('gecx-agent-button')
+        );
+        if (typeof btn?.click === 'function') {
           setTimeout(() => {
             btn.click();
           }, 50);
