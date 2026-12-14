@@ -231,8 +231,8 @@ class BackendWebhooksTest extends RestTestCase {
 
     public function test_unlink_pauses_backend_webhooks_and_link_resumes_them(): void {
         $this->link_agent();
-        $ids   = $this->seed_store();
-        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        $ids = $this->seed_store();
+        new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
 
         $this->http_responses[] = gecx_test_http_response( 200, '' );
         $response               = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );

@@ -96,8 +96,8 @@ class Order_Webhook {
                 if ( $webhook->get_id() > 0 ) {
                     $secret = $webhook->get_secret();
                 }
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Keep empty secret when webhook lookup fails.
             } catch ( \Exception $e ) {
-                $secret = '';
             }
         }
         return $secret;
@@ -151,8 +151,8 @@ class Order_Webhook {
                     if ( $webhook->get_id() <= 0 ) {
                         $webhook = null;
                     }
+                // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Ignore missing/invalid webhook IDs.
                 } catch ( \Exception $e ) {
-                    $webhook = null;
                 }
             }
 
@@ -256,7 +256,7 @@ class Order_Webhook {
 
         // New credentials are in place, so clear any invalidation recorded by
         // a previous SyncState reconciliation and mark store auth complete.
-        update_option( 'gecx_auth_complete', 1, 'no' );
+        update_option( 'gecx_auth_complete', 1, false );
         delete_option( Admin::STORE_AUTH_INVALID_OPTION );
 
         return new \WP_REST_Response( [
@@ -292,8 +292,8 @@ class Order_Webhook {
                 if ( $candidate->get_id() > 0 && 'order.created' === $candidate->get_topic() && 'GECX Agent Order Created' === $candidate->get_name() ) {
                     $primary = $candidate;
                 }
+            // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Fall back to searching by name/topic below.
             } catch ( \Exception $e ) {
-                $primary = null;
             }
         }
 
@@ -567,8 +567,8 @@ class Order_Webhook {
             if ( $id > 0 && class_exists( 'WC_Webhook' ) ) {
                 try {
                     $webhook = new \WC_Webhook( $id );
+                // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Ignore missing/invalid webhook IDs.
                 } catch ( \Exception $e ) {
-                    $webhook = null;
                 }
             }
         }
@@ -690,19 +690,15 @@ class Order_Webhook {
                     ];
                 }
             }
-        } elseif ( $order instanceof \WC_Order && method_exists( $order, 'get_items' ) ) {
+        } elseif ( $order instanceof \WC_Order ) {
             foreach ( $order->get_items() as $item ) {
-                if ( is_object( $item ) ) {
-                    $qty   = method_exists( $item, 'get_quantity' ) ? max( 1, $item->get_quantity() ) : 1;
-                    $total = method_exists( $item, 'get_total' ) ? (float) $item->get_total() : 0.0;
-                    $line_items[] = [
-                        'product_id'   => method_exists( $item, 'get_product_id' ) ? (int) $item->get_product_id() : 0,
-                        'variation_id' => method_exists( $item, 'get_variation_id' ) ? (int) $item->get_variation_id() : 0,
-                        'name'         => method_exists( $item, 'get_name' ) ? $item->get_name() : '',
-                        'price'        => method_exists( $order, 'get_item_total' ) ? $order->get_item_total( $item, false, false ) : round( $total / $qty, 4 ),
-                        'quantity'     => method_exists( $item, 'get_quantity' ) ? $item->get_quantity() : 0,
-                    ];
-                }
+                $line_items[] = [
+                    'product_id'   => method_exists( $item, 'get_product_id' ) ? (int) $item->get_product_id() : 0,
+                    'variation_id' => method_exists( $item, 'get_variation_id' ) ? (int) $item->get_variation_id() : 0,
+                    'name'         => $item->get_name(),
+                    'price'        => $order->get_item_total( $item, false, false ),
+                    'quantity'     => $item->get_quantity(),
+                ];
             }
         }
 
@@ -710,10 +706,10 @@ class Order_Webhook {
             'id'             => isset( $payload['id'] ) ? (int) $payload['id'] : ( $order instanceof \WC_Order ? $order->get_id() : (int) $resource_id ),
             // Empty when unknown rather than a guessed 'USD': GECX falls back to the
             // store's catalog currency, and a guess can't be told from a real USD order.
-            'currency'       => isset( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_currency' ) ? $order->get_currency() : '' ),
-            'total'          => isset( $payload['total'] ) ? (string) $payload['total'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_total' ) ? (string) $order->get_total() : '0.00' ),
-            'total_tax'      => isset( $payload['total_tax'] ) ? (string) $payload['total_tax'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_total_tax' ) ? (string) $order->get_total_tax() : '0.00' ),
-            'shipping_total' => isset( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order && method_exists( $order, 'get_shipping_total' ) ? $order->get_shipping_total() : '0.00' ),
+            'currency'       => isset( $payload['currency'] ) ? (string) $payload['currency'] : ( $order instanceof \WC_Order ? $order->get_currency() : '' ),
+            'total'          => isset( $payload['total'] ) ? (string) $payload['total'] : ( $order instanceof \WC_Order ? (string) $order->get_total() : '0.00' ),
+            'total_tax'      => isset( $payload['total_tax'] ) ? (string) $payload['total_tax'] : ( $order instanceof \WC_Order ? (string) $order->get_total_tax() : '0.00' ),
+            'shipping_total' => isset( $payload['shipping_total'] ) ? (string) $payload['shipping_total'] : ( $order instanceof \WC_Order ? $order->get_shipping_total() : '0.00' ),
             'meta_data'      => '' !== $session_id ? [
                 [
                     'key'   => '_gecx_session_id',

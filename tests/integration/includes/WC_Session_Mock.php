@@ -119,7 +119,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 * Exposes session data for tests.
 	 */
 	public function get_session_data_for_test(): array {
-		return is_array( $this->_data ) ? $this->_data : [];
+		return $this->_data;
 	}
 
 	/**
@@ -132,9 +132,9 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	/**
 	 * Records save data call.
 	 *
-	 * @param string $old_session_key Old session key.
+	 * @param mixed $old_session_key Old session key.
 	 */
-	public function save_data( $old_session_key = '' ): void {
+	public function save_data( $old_session_key = 0 ): void {
 		$this->save_data_calls++;
 	}
 

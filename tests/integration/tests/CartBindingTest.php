@@ -568,6 +568,7 @@ class CartBindingTest extends RestTestCase {
 
     public function test_answers_an_error_without_a_woocommerce_session_to_bind(): void {
         // Neither WooCommerce's session handler nor one built on WC_Session.
+        // @phpstan-ignore assign.propertyType (Intentionally injecting a non-WC_Session object to verify fallback error.)
         WC()->session = new stdClass();
 
         $response = ( new REST_API() )->cart_binding->bind_cart_session_handler( new WP_REST_Request( 'POST', '/gecx/v1/cart-session' ) );
@@ -577,8 +578,12 @@ class CartBindingTest extends RestTestCase {
         $this->assertSame( 500, $response->get_error_data()['status'] ?? 0 );
     }
 
-    public function test_starts_the_session_woocommerce_does_not_start_for_rest_requests(): void {
+    private function clear_wc_session(): void {
         WC()->session = null;
+    }
+
+    public function test_starts_the_session_woocommerce_does_not_start_for_rest_requests(): void {
+        $this->clear_wc_session();
 
         $this->assertSame( self::DEFERRED, $this->bind( null ) );
         $this->assertInstanceOf( WC_Session_Handler::class, WC()->session );
@@ -1396,10 +1401,10 @@ class CartBindingTest extends RestTestCase {
         WC()->cart = new \WC_Cart();
         WC()->session->destroy_session();
         wp_set_current_user( 0 );
-        $_COOKIE       = [];
-        $this->cookies = [];
-        WC()->session  = null;
-        WC()->cart     = null;
+        $_COOKIE = [];
+        $this->clear_cookies();
+        WC()->session = null;
+        WC()->cart    = null;
 
         // Logged-out shopper opens chat: empty browser cart binds straight to t_agent_direct ('agent').
         $this->assertSame( 'agent', $this->bind( $direct_token )['binding'] );
@@ -1461,10 +1466,10 @@ class CartBindingTest extends RestTestCase {
         WC()->cart = new \WC_Cart();
         WC()->session->destroy_session();
         wp_set_current_user( 0 );
-        $_COOKIE       = [];
-        $this->cookies = [];
-        WC()->session  = null;
-        WC()->cart     = null;
+        $_COOKIE = [];
+        $this->clear_cookies();
+        WC()->session = null;
+        WC()->cart    = null;
 
         $this->assertSame( 'agent', $this->bind( $variant_token )['binding'] );
         $_COOKIE[ $cookie_name ] = $this->cookies[ $cookie_name ]['value'];
@@ -1760,10 +1765,10 @@ class CartBindingTest extends RestTestCase {
             WC()->cart = new \WC_Cart();
             WC()->session->destroy_session();
             wp_set_current_user( 0 );
-            $_COOKIE       = [];
-            $this->cookies = [];
-            WC()->session  = null;
-            WC()->cart     = null;
+            $_COOKIE = [];
+            $this->clear_cookies();
+            WC()->session = null;
+            WC()->cart    = null;
 
             // Chat open binds guest directly to t_agent_pre88 ('agent'), then agent adds C.
             $this->assertSame( 'agent', $this->bind( $token )['binding'] );

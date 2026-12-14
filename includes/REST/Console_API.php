@@ -157,7 +157,7 @@ class Console_API {
         $previous_agent = (string) get_option( 'gecx_agent_name', '' );
         update_option( 'gecx_agent_name', $agent_name );
         Review_Prompt::record_linked( $previous_agent, $agent_name );
-        update_option( 'gecx_auth_complete', 1, 'no' );
+        update_option( 'gecx_auth_complete', 1, false );
         if ( '' !== $token_broker ) {
             update_option( 'gecx_token_broker_name', $token_broker );
         }
@@ -325,7 +325,7 @@ class Console_API {
      * asks whether someone is logged in still gets a truthful answer while
      * nothing gated by a capability can be exercised.
      *
-     * @param array $allcaps Array of key/value pairs where keys represent a capability name and boolean values represent whether the user has that capability.
+     * @param mixed $allcaps Array of key/value pairs where keys represent a capability name and boolean values represent whether the user has that capability.
      * @param array $caps    Required primitive capabilities for the requested capability.
      * @param array $args    Arguments that accompany the requested capability check.
      * @param mixed $user    WP_User object.
@@ -357,9 +357,9 @@ class Console_API {
      * `check_user_permissions` (priority 10) has verified the key's read/write
      * scope and after WordPress has resolved the exact route being dispatched.
      *
-     * @param mixed            $result  Response to replace the requested version with.
-     * @param \WP_REST_Server  $server  Server instance.
-     * @param \WP_REST_Request $request Request used to generate the response.
+     * @param mixed           $result  Response to replace the requested version with.
+     * @param \WP_REST_Server $server  Server instance.
+     * @param mixed           $request Request used to generate the response.
      * @return mixed
      */
     public function unlock_widened_wc_auth_on_dispatch( $result, $server, $request ) {

@@ -134,14 +134,17 @@ class Page_Cache {
             pantheon_wp_clear_edge_all();
         }
         // FlyingPress.
+        // @phpstan-ignore function.alreadyNarrowedType (Optional third-party class; stub cannot guarantee method exists at runtime.)
         if ( class_exists( '\FlyingPress\Purge' ) && method_exists( '\FlyingPress\Purge', 'purge_pages' ) ) {
             \FlyingPress\Purge::purge_pages();
         }
         // WP Engine.
         if ( class_exists( '\WpeCommon' ) ) {
+            // @phpstan-ignore function.alreadyNarrowedType (Optional third-party class; stub cannot guarantee method exists at runtime.)
             if ( method_exists( '\WpeCommon', 'purge_memcached' ) ) {
                 \WpeCommon::purge_memcached();
             }
+            // @phpstan-ignore function.alreadyNarrowedType (Optional third-party class; stub cannot guarantee method exists at runtime.)
             if ( method_exists( '\WpeCommon', 'purge_varnish_cache' ) ) {
                 \WpeCommon::purge_varnish_cache();
             }

@@ -66,6 +66,7 @@ class Session_Attribution {
             return;
         }
         $cookie_path   = defined( 'COOKIEPATH' ) && '' !== (string) COOKIEPATH ? (string) COOKIEPATH : '/';
+        // @phpstan-ignore function.alreadyNarrowedType (COOKIE_DOMAIN defaults to false on WordPress 6.2-6.5.)
         $cookie_domain = defined( 'COOKIE_DOMAIN' ) && is_string( COOKIE_DOMAIN ) ? COOKIE_DOMAIN : '';
         $is_secure     = is_ssl();
         setcookie(
@@ -191,7 +192,7 @@ class Session_Attribution {
         if ( ! self::is_valid_session_id( $session_id ) ) {
             return new \WP_Error( 'invalid_session_id', __( 'Session ID is invalid.', 'gemini-enterprise-for-cx' ), [ 'status' => 400 ] );
         }
-        if ( ! function_exists( 'WC' ) || ( null !== WC()->session && ( ! is_object( WC()->session ) || ! method_exists( WC()->session, 'set' ) ) ) ) {
+        if ( ! function_exists( 'WC' ) ) {
             return new \WP_Error( 'session_not_initialized', __( 'WooCommerce session not active.', 'gemini-enterprise-for-cx' ), [ 'status' => 500 ] );
         }
 
@@ -234,7 +235,7 @@ class Session_Attribution {
             }
         }
 
-        if ( isset( WC()->session ) && is_object( WC()->session ) && method_exists( WC()->session, 'set' ) ) {
+        if ( isset( WC()->session ) ) {
             WC()->session->set( 'gecx_session_id', $session_id );
         }
 
@@ -252,13 +253,13 @@ class Session_Attribution {
         $current_user_key = is_user_logged_in()
             ? (string) get_current_user_id()
             : '';
-        $wc_customer_key  = ( isset( WC()->session ) && is_object( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) )
+        $wc_customer_key  = isset( WC()->session )
             ? (string) WC()->session->get_customer_id()
             : '';
 
         $session_key    = '';
         $raw_cart_token = (string) $request->get_header( 'Cart-Token' );
-        if ( '' === $raw_cart_token && method_exists( $request, 'get_headers' ) ) {
+        if ( '' === $raw_cart_token ) {
             $raw_cart_token = Cart_Session::find_cart_token( $request->get_headers() );
         }
         if ( '' === $raw_cart_token ) {
@@ -389,7 +390,7 @@ class Session_Attribution {
                 ? WC_SESSION_CACHE_GROUP
                 : ( defined( 'WC_Cache_Helper::WC_SESSION_CACHE_GROUP' ) ? \WC_Cache_Helper::WC_SESSION_CACHE_GROUP : 'wc_sessions' );
 
-            $cache_prefix = ( class_exists( 'WC_Cache_Helper' ) && method_exists( 'WC_Cache_Helper', 'get_cache_prefix' ) )
+            $cache_prefix = class_exists( 'WC_Cache_Helper' )
                 ? \WC_Cache_Helper::get_cache_prefix( $cache_group )
                 : 'wc_session_';
 
@@ -451,7 +452,7 @@ class Session_Attribution {
     public static function get_gecx_session_id_safely( bool $include_cookie = true, bool $persist_to_wc_session = true ) {
         $session_id = '';
         if ( function_exists( 'WC' ) ) {
-            if ( isset( WC()->session ) && is_object( WC()->session ) && method_exists( WC()->session, 'get' ) ) {
+            if ( isset( WC()->session ) ) {
                 $session_id = (string) ( WC()->session->get( 'gecx_session_id' ) ?? '' );
             }
             if ( ! empty( $session_id ) ) {
@@ -462,7 +463,7 @@ class Session_Attribution {
             // on read-only attribution checks.
             global $wpdb;
             $candidate_keys = [];
-            if ( isset( WC()->session ) && is_object( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) ) {
+            if ( isset( WC()->session ) ) {
                 $wc_key = (string) WC()->session->get_customer_id();
                 if ( '' !== $wc_key ) {
                     $candidate_keys[] = $wc_key;
@@ -500,7 +501,7 @@ class Session_Attribution {
             $cookie_session_id = sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) );
             if ( self::is_valid_session_id( $cookie_session_id ) ) {
                 $session_id = $cookie_session_id;
-                if ( $persist_to_wc_session && function_exists( 'WC' ) && isset( WC()->session ) && is_object( WC()->session ) && method_exists( WC()->session, 'set' ) ) {
+                if ( $persist_to_wc_session && function_exists( 'WC' ) && isset( WC()->session ) ) {
                     WC()->session->set( 'gecx_session_id', $session_id );
                 }
             }

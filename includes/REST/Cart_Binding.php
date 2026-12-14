@@ -89,7 +89,7 @@ class Cart_Binding {
         $user_row = self::read_session_row( $user_key );
         if ( isset( $user_row['gecx_merged'] ) ) {
             $migrated_ledger = self::extract_merged_ledger( $user_row['gecx_merged'] );
-        } elseif ( function_exists( 'WC' ) && null !== WC()->session && is_object( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) && (string) WC()->session->get_customer_id() === $user_key && method_exists( WC()->session, 'get' ) ) {
+        } elseif ( function_exists( 'WC' ) && null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key ) {
             $in_mem = WC()->session->get( 'gecx_merged' );
             if ( null !== $in_mem ) {
                 $migrated_ledger = self::extract_merged_ledger( $in_mem );
@@ -115,10 +115,10 @@ class Cart_Binding {
         self::update_user_merged_ledger( $uid, $combined );
 
         if ( null !== $migrated_ledger ) {
-            if ( function_exists( 'WC' ) && null !== WC()->session && is_object( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) && (string) WC()->session->get_customer_id() === $user_key ) {
+            if ( function_exists( 'WC' ) && null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key ) {
                 if ( empty( $combined ) ) {
                     self::unset_in_memory_session_ledger( WC()->session );
-                } elseif ( method_exists( WC()->session, 'set' ) ) {
+                } else {
                     WC()->session->set( 'gecx_merged', $combined );
                 }
             }
@@ -147,8 +147,8 @@ class Cart_Binding {
             ? (bool) $clear_persistent_cart
             : ( 0 === did_action( 'wp_logout' ) );
 
-        $session     = ( function_exists( 'WC' ) && null !== WC()->session && is_object( WC()->session ) ) ? WC()->session : null;
-        $customer_id = ( null !== $session && method_exists( $session, 'get_customer_id' ) ) ? (string) $session->get_customer_id() : '';
+        $session     = function_exists( 'WC' ) ? WC()->session : null;
+        $customer_id = null !== $session ? (string) $session->get_customer_id() : '';
         $user_id     = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
 
         if ( $clear_meta && $user_id > 0 && null !== $session && ( self::is_table_backed( $session ) || self::can_persist_external_session( $session ) ) && $customer_id === (string) $user_id ) {
@@ -156,7 +156,7 @@ class Cart_Binding {
             $meta_ledger = self::read_user_merged_ledger( $user_id );
             $user_row    = self::is_table_backed( $session ) ? self::read_session_row( $user_key ) : [];
             $row_ledger  = isset( $user_row['gecx_merged'] ) ? self::extract_merged_ledger( $user_row['gecx_merged'] ) : null;
-            $mem_raw     = method_exists( $session, 'get' ) ? $session->get( 'gecx_merged' ) : null;
+            $mem_raw     = $session->get( 'gecx_merged' );
             $mem_ledger  = null !== $mem_raw ? self::extract_merged_ledger( $mem_raw ) : null;
 
             $combined = $meta_ledger;
@@ -169,9 +169,7 @@ class Cart_Binding {
             if ( ! empty( $combined ) ) {
                 $unapplied = self::mark_ledger_unapplied( $combined );
                 self::update_user_merged_ledger( $user_id, $unapplied );
-                if ( method_exists( $session, 'set' ) ) {
-                    $session->set( 'gecx_merged', $unapplied );
-                }
+                $session->set( 'gecx_merged', $unapplied );
                 if ( self::is_table_backed( $session ) ) {
                     self::set_session_row_ledger( $user_key, $unapplied );
                 }
@@ -186,7 +184,7 @@ class Cart_Binding {
         $table_backed = self::is_table_backed( $session );
         $row          = ( '' !== $customer_id && $table_backed ) ? self::read_session_row( $customer_id ) : [];
         $row_ledger   = isset( $row['gecx_merged'] ) ? self::extract_merged_ledger( $row['gecx_merged'] ) : null;
-        $mem_raw      = method_exists( $session, 'get' ) ? $session->get( 'gecx_merged' ) : null;
+        $mem_raw      = $session->get( 'gecx_merged' );
         $mem_ledger   = null !== $mem_raw ? self::extract_merged_ledger( $mem_raw ) : null;
 
         $combined = [];
@@ -198,9 +196,7 @@ class Cart_Binding {
         }
         if ( ! empty( $combined ) ) {
             $unapplied = self::mark_ledger_unapplied( $combined );
-            if ( method_exists( $session, 'set' ) ) {
-                $session->set( 'gecx_merged', $unapplied );
-            }
+            $session->set( 'gecx_merged', $unapplied );
             if ( '' !== $customer_id && $table_backed ) {
                 self::set_session_row_ledger( $customer_id, $unapplied );
             }
@@ -347,7 +343,7 @@ class Cart_Binding {
         if ( ! function_exists( 'WC' ) ) {
             return new \WP_Error( 'session_not_initialized', __( 'WooCommerce session not active.', 'gemini-enterprise-for-cx' ), [ 'status' => 500 ] );
         }
-        if ( null !== WC()->session && ( ! is_object( WC()->session ) || ! method_exists( WC()->session, 'set_customer_session_cookie' ) || ! method_exists( WC()->session, 'get_customer_id' ) ) ) {
+        if ( null !== WC()->session && ! method_exists( WC()->session, 'set_customer_session_cookie' ) ) {
             return new \WP_Error( 'session_not_initialized', __( 'WooCommerce session not active.', 'gemini-enterprise-for-cx' ), [ 'status' => 500 ] );
         }
 
@@ -457,7 +453,7 @@ class Cart_Binding {
             WC()->initialize_session();
         }
         $session = WC()->session;
-        if ( ! is_object( $session ) || ! method_exists( $session, 'set_customer_session_cookie' ) || ! method_exists( $session, 'get_customer_id' ) ) {
+        if ( null === $session || ! method_exists( $session, 'set_customer_session_cookie' ) ) {
             return null;
         }
         return $session;
@@ -687,9 +683,6 @@ class Cart_Binding {
      * @return bool
      */
     private static function can_persist_external_session( $session ): bool {
-        if ( ! is_object( $session ) ) {
-            return false;
-        }
         foreach ( [ 'get', 'set', 'save_data', 'get_customer_id', 'set_customer_session_cookie' ] as $method ) {
             if ( ! method_exists( $session, $method ) ) {
                 return false;
@@ -813,14 +806,15 @@ class Cart_Binding {
                 }
                 self::update_persistent_user_cart( $user_id, $diff['cart'] );
                 self::update_user_merged_ledger( $user_id, $ledger );
-                if ( null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key && method_exists( WC()->session, 'set' ) ) {
-                    WC()->session->set( 'cart', $diff['cart'] );
-                    WC()->session->set( 'gecx_merged', $ledger );
-                    if ( '' !== $gecx_session_id && method_exists( WC()->session, 'get' ) && empty( WC()->session->get( 'gecx_session_id' ) ) ) {
-                        WC()->session->set( 'gecx_session_id', $gecx_session_id );
+                $session = WC()->session;
+                if ( null !== $session && (string) $session->get_customer_id() === $user_key ) {
+                    $session->set( 'cart', $diff['cart'] );
+                    $session->set( 'gecx_merged', $ledger );
+                    if ( '' !== $gecx_session_id && empty( $session->get( 'gecx_session_id' ) ) ) {
+                        $session->set( 'gecx_session_id', $gecx_session_id );
                     }
-                    if ( method_exists( WC()->session, 'save_data' ) ) {
-                        WC()->session->save_data();
+                    if ( method_exists( $session, 'save_data' ) ) {
+                        $session->save_data();
                     }
                 }
                 return self::respond( $diff['changed'] ? 'merged' : 'existing' );
@@ -848,7 +842,7 @@ class Cart_Binding {
         $cart = null;
         if ( array_key_exists( 'cart', $row ) ) {
             $cart = self::extract_cart_lines( $row['cart'] );
-        } elseif ( null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key && method_exists( WC()->session, 'get' ) ) {
+        } elseif ( null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key ) {
             $in_memory = WC()->session->get( 'cart' );
             if ( null !== $in_memory ) {
                 $cart = self::extract_cart_lines( $in_memory );
@@ -862,7 +856,7 @@ class Cart_Binding {
         $fallback_ledger = null;
         if ( isset( $row['gecx_merged'] ) ) {
             $fallback_ledger = self::extract_merged_ledger( $row['gecx_merged'] );
-        } elseif ( null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key && method_exists( WC()->session, 'get' ) ) {
+        } elseif ( null !== WC()->session && (string) WC()->session->get_customer_id() === $user_key ) {
             $mem_ledger = WC()->session->get( 'gecx_merged' );
             if ( null !== $mem_ledger ) {
                 $fallback_ledger = self::extract_merged_ledger( $mem_ledger );
@@ -1059,19 +1053,20 @@ class Cart_Binding {
             }
         }
 
-        if ( null !== WC()->session && is_object( WC()->session ) && method_exists( WC()->session, 'get_customer_id' ) && (string) WC()->session->get_customer_id() === $user_key && method_exists( WC()->session, 'get' ) ) {
-            $mem_raw = WC()->session->get( 'gecx_merged' );
+        $session = WC()->session;
+        if ( null !== $session && (string) $session->get_customer_id() === $user_key ) {
+            $mem_raw = $session->get( 'gecx_merged' );
             if ( null !== $mem_raw ) {
                 $mem_ledger = self::extract_merged_ledger( $mem_raw );
                 if ( array_key_exists( $agent_key, $mem_ledger ) ) {
                     unset( $mem_ledger[ $agent_key ] );
                     if ( empty( $mem_ledger ) ) {
-                        self::unset_in_memory_session_ledger( WC()->session );
-                    } elseif ( method_exists( WC()->session, 'set' ) ) {
-                        WC()->session->set( 'gecx_merged', $mem_ledger );
+                        self::unset_in_memory_session_ledger( $session );
+                    } else {
+                        $session->set( 'gecx_merged', $mem_ledger );
                     }
-                    if ( method_exists( WC()->session, 'save_data' ) ) {
-                        WC()->session->save_data();
+                    if ( method_exists( $session, 'save_data' ) ) {
+                        $session->save_data();
                     }
                 }
             }
@@ -1217,8 +1212,7 @@ class Cart_Binding {
                     $new_target_qty = $existing_qty - $actual_removed;
                     if ( $new_target_qty <= 0 ) {
                         unset( $merged[ $match_key ] );
-                        $signature_map  = self::build_signature_map( $merged );
-                        $remaining_line = 0.0;
+                        $signature_map = self::build_signature_map( $merged );
                     } else {
                         $merged[ $match_key ]['quantity'] = self::normalize_qty( $new_target_qty );
                         self::strip_cached_line_totals( $merged[ $match_key ] );
@@ -1236,8 +1230,8 @@ class Cart_Binding {
                     'quantity'   => self::normalize_qty( $new_applied ),
                     'agent_qty'  => self::normalize_qty( $curr_qty ),
                     'target_key' => ( $new_applied > 0 && null !== $match_key && isset( $merged[ $match_key ] ) ) ? $match_key : '',
-                    'source_key' => (string) ( $current_agent[ $track_id ]['source_key'] ?? ( $prev_entry['source_key'] ?? '' ) ),
-                    'sig'        => (string) ( $current_agent[ $track_id ]['sig'] ?? ( $prev_entry['sig'] ?? '' ) ),
+                    'source_key' => $current_agent[ $track_id ]['source_key'],
+                    'sig'        => $current_agent[ $track_id ]['sig'],
                     'line'       => self::minimal_line_identity( $current_agent[ $track_id ]['line'] ),
                 ];
             }
@@ -1560,9 +1554,8 @@ class Cart_Binding {
      * @return string Generated key.
      */
     private static function generate_wc_cart_id( int $product_id, int $variation_id, array $variation, array $cart_item_data ): string {
-        if ( function_exists( 'WC' ) && null !== WC()->cart && method_exists( WC()->cart, 'generate_cart_id' ) ) {
-            $cart_id = WC()->cart->generate_cart_id( $product_id, $variation_id, $variation, $cart_item_data );
-            return is_string( $cart_id ) ? $cart_id : '';
+        if ( function_exists( 'WC' ) && null !== WC()->cart ) {
+            return WC()->cart->generate_cart_id( $product_id, $variation_id, $variation, $cart_item_data );
         }
         $id_parts = [ $product_id ];
         if ( 0 !== $variation_id ) {
@@ -1752,7 +1745,7 @@ class Cart_Binding {
         $cache_group  = defined( 'WC_SESSION_CACHE_GROUP' )
             ? WC_SESSION_CACHE_GROUP
             : ( defined( 'WC_Cache_Helper::WC_SESSION_CACHE_GROUP' ) ? \WC_Cache_Helper::WC_SESSION_CACHE_GROUP : 'wc_sessions' );
-        $cache_prefix = ( class_exists( 'WC_Cache_Helper' ) && method_exists( 'WC_Cache_Helper', 'get_cache_prefix' ) )
+        $cache_prefix = class_exists( 'WC_Cache_Helper' )
             ? \WC_Cache_Helper::get_cache_prefix( $cache_group )
             : 'wc_session_';
         wp_cache_delete( $cache_prefix . $session_key, $cache_group );

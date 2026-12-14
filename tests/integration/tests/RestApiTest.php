@@ -57,7 +57,6 @@ class RestApiTest extends RestTestCase {
 
         $response = rest_get_server()->dispatch( $request );
 
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( 'projects/123/locations/global/agents/agent-456', get_option( 'gecx_agent_name' ) );
         $this->assertSame( 'projects/123/locations/global/tokenBrokers/tb-456', get_option( 'gecx_token_broker_name' ) );
@@ -183,17 +182,15 @@ class RestApiTest extends RestTestCase {
         $this->assertSame( 42, $auth->authenticate_via_cart_token( 0 ) );
         $this->assertTrue( Auth::is_cart_token_request() );
 
-        $rest_api = new REST_API();
-        $perm     = Console_API::check_admin_permissions( new WP_REST_Request() );
+        $perm = Console_API::check_admin_permissions( new WP_REST_Request() );
 
         $this->assertInstanceOf( WP_Error::class, $perm );
         $this->assertSame( 403, $perm->get_error_data()['status'] );
     }
 
     public function test_secret_route_check_admin_permissions_logged_in_without_nonce_fails_csrf(): void {
-        $_COOKIE['wordpress_logged_in_test']       = 'cookie_session_val';
-        $rest_api                                   = new REST_API();
-        $request                                    = new WP_REST_Request();
+        $_COOKIE['wordpress_logged_in_test'] = 'cookie_session_val';
+        $request                             = new WP_REST_Request();
 
         $perm = Console_API::check_admin_permissions( $request );
         $this->assertTrue( $perm instanceof WP_Error );
@@ -205,16 +202,14 @@ class RestApiTest extends RestTestCase {
         wp_set_current_user( 1 );
         $_COOKIE['wordpress_logged_in_test'] = 'cookie_session_val';
 
-        $rest_api = new REST_API();
-        $request  = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $this->assertTrue( Console_API::check_admin_permissions( $request ) );
     }
 
     public function test_secret_route_check_admin_permissions_invalid_nonce_fails_without_cookie(): void {
-        $rest_api = new REST_API();
-        $request  = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'forged' );
 
         $perm = Console_API::check_admin_permissions( $request );
@@ -224,7 +219,6 @@ class RestApiTest extends RestTestCase {
 
     public function test_secret_route_check_admin_permissions_custom_cookie_prefix_fails_csrf_without_nonce(): void {
         $_COOKIE['wordpress_logged_in_custom_hash'] = 'cookie_session_val';
-        $rest_api                                   = new REST_API();
         $request                                    = new WP_REST_Request();
         // Attacker adds dummy consumer_key parameter; cookie presence still requires nonce
         $request->set_param( 'consumer_key', 'dummy_key' );
@@ -237,8 +231,7 @@ class RestApiTest extends RestTestCase {
 
     public function test_secret_route_check_admin_permissions_api_key_auth_succeeds_without_nonce(): void {
         wp_set_current_user( 1 );
-        $rest_api                          = new REST_API();
-        $request                           = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'Authorization', 'Basic Y2tfMTIzOmNzXzQ1Ng==' );
 
         $perm = Console_API::check_admin_permissions( $request );
@@ -252,8 +245,7 @@ class RestApiTest extends RestTestCase {
     }
 
     public function test_session_route_check_session_permissions_success(): void {
-        $rest_api = new REST_API();
-        $request  = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $perm = Session_Attribution::check_session_permissions( $request );
@@ -261,8 +253,7 @@ class RestApiTest extends RestTestCase {
     }
 
     public function test_session_route_check_session_permissions_invalid_nonce(): void {
-        $rest_api = new REST_API();
-        $request  = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'invalid_nonce' );
 
         $perm = Session_Attribution::check_session_permissions( $request );
@@ -324,8 +315,7 @@ class RestApiTest extends RestTestCase {
 
     public function test_secret_route_check_admin_permissions_success(): void {
         wp_set_current_user( 1 );
-        $rest_api                          = new REST_API();
-        $request                           = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $perm = Console_API::check_admin_permissions( $request );
@@ -333,8 +323,7 @@ class RestApiTest extends RestTestCase {
     }
 
     public function test_secret_route_check_admin_permissions_invalid_nonce(): void {
-        $rest_api                          = new REST_API();
-        $request                           = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', 'invalid_nonce' );
 
         $perm = Console_API::check_admin_permissions( $request );
@@ -346,8 +335,7 @@ class RestApiTest extends RestTestCase {
     public function test_secret_route_check_admin_permissions_non_admin(): void {
         $customer_id = self::factory()->user->create( [ 'role' => 'customer' ] );
         wp_set_current_user( $customer_id );
-        $rest_api = new REST_API();
-        $request  = new WP_REST_Request();
+        $request = new WP_REST_Request();
         $request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 
         $perm = Console_API::check_admin_permissions( $request );
@@ -1100,7 +1088,6 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 
 		$response = rest_get_server()->dispatch( $request );
-		$this->assertInstanceOf( WP_REST_Response::class, $response );
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
 		$this->assertTrue( $data['success'] );
@@ -1120,7 +1107,6 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 
 		$response = rest_get_server()->dispatch( $request );
-		$this->assertInstanceOf( WP_REST_Response::class, $response );
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
 		$this->assertTrue( $data['success'] );
@@ -1159,7 +1145,6 @@ class RestApiTest extends RestTestCase {
         $request  = new WP_REST_Request( 'GET', '/gecx/v1/public-key' );
         $response = rest_get_server()->dispatch( $request );
 
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
         $data = $response->get_data();
         $this->assertTrue( isset( $data['public_key'] ) );
@@ -1226,7 +1211,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, null, $request );
+        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, rest_get_server(), $request );
 
         $this->assertSame( 'a.cart.token', $result->get_headers()['Cart-Token'] );
     }
@@ -1246,7 +1231,7 @@ class RestApiTest extends RestTestCase {
         ];
         $response = new WP_REST_Response( $payload );
 
-        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, null, $request );
+        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, rest_get_server(), $request );
 
         $this->assertSame( $payload, $result->get_data() );
     }
@@ -1266,7 +1251,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, null, $request );
+        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, rest_get_server(), $request );
 
         $this->assertSame( 'second.token', $result->get_headers()['Cart-Token'] );
     }
@@ -1281,7 +1266,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, null, $request );
+        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, rest_get_server(), $request );
 
         $this->assertArrayNotHasKey( 'Cart-Token', $result->get_headers() );
     }
@@ -1296,7 +1281,7 @@ class RestApiTest extends RestTestCase {
         $response = new WP_REST_Response( [ 'items_count' => 0 ] );
         $response->header( 'Cart-Token', 'a.cart.token' );
 
-        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, null, $request );
+        $result = $rest_api->cart_session->expose_batch_cart_token_header( $response, rest_get_server(), $request );
 
         $this->assertSame( [ 'items_count' => 0 ], $result->get_data() );
         $this->assertSame( 'a.cart.token', $result->get_headers()['Cart-Token'] );
@@ -1336,7 +1321,7 @@ class RestApiTest extends RestTestCase {
         $request->set_route( '/wc/store/v1/batch' );
         $error    = new WP_Error( 'woocommerce_rest_batch_error', 'Nope.' );
 
-        $this->assertSame( $error, $rest_api->cart_session->expose_batch_cart_token_header( $error, null, $request ) );
+        $this->assertSame( $error, $rest_api->cart_session->expose_batch_cart_token_header( $error, rest_get_server(), $request ) );
     }
 
     /**
@@ -1352,7 +1337,7 @@ class RestApiTest extends RestTestCase {
         $response = new WP_REST_Response( [ 'items' => [], 'items_count' => 0 ] );
         $response->header( 'Cart-Token', 'a.cart.token' );
 
-        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, null, $request );
+        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
 
         $this->assertSame( [ 'items' => [], 'items_count' => 0 ], $result->get_data() );
         $this->assertSame( 'a.cart.token', $result->get_headers()['Cart-Token'] );
@@ -1369,7 +1354,7 @@ class RestApiTest extends RestTestCase {
         $this->send_cart_token( $request, 'a.cart.token' );
         $response = new WP_REST_Response( [ 'items_count' => 0 ] );
 
-        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, null, $request );
+        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
 
         $this->assertArrayNotHasKey( 'id', $result->get_data() );
     }
@@ -1385,7 +1370,7 @@ class RestApiTest extends RestTestCase {
         $response = new WP_REST_Response( [ 'id' => 99, 'quantity' => 2 ] );
         $response->header( 'Cart-Token', 'a.cart.token' );
 
-        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, null, $request );
+        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
 
         $this->assertSame( 99, $result->get_data()['id'] );
     }
@@ -1405,7 +1390,7 @@ class RestApiTest extends RestTestCase {
         ];
         $response = new WP_REST_Response( $payload );
 
-        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, null, $request );
+        $result = $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
 
         $this->assertSame( $payload, $result->get_data() );
     }
@@ -1420,7 +1405,7 @@ class RestApiTest extends RestTestCase {
         $request->set_route( '/wc/store/v1/cart' );
         $error    = new WP_Error( 'woocommerce_rest_cart_error', 'Nope.' );
 
-        $this->assertSame( $error, $rest_api->cart_session->sync_cart_session_after_dispatch( $error, null, $request ) );
+        $this->assertSame( $error, $rest_api->cart_session->sync_cart_session_after_dispatch( $error, rest_get_server(), $request ) );
     }
     /**
      * The batch body repeats each sub-response's headers, so the token
@@ -1442,7 +1427,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, null, $request );
+        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
         $this->assertSame( [], $result->get_data()['responses'][0]['headers'] );
     }
@@ -1469,7 +1454,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, null, $request );
+        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
         $this->assertSame(
             [ 'Nonce' => 'a-nonce', 'Cart-Hash' => 'a-hash' ],
@@ -1491,7 +1476,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, null, $request );
+        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
         $this->assertSame( [ 'items_count' => 1, 'id' => 99 ], $result->get_data()['responses'][0]['body'] );
         $this->assertSame( 200, $result->get_data()['responses'][0]['status'] );
@@ -1508,7 +1493,7 @@ class RestApiTest extends RestTestCase {
             ],
         ] );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, null, $request );
+        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
         $data = $result->get_data();
         $this->assertSame( [], $data['responses'][0]['headers'] );
@@ -1526,7 +1511,7 @@ class RestApiTest extends RestTestCase {
         $payload  = [ 'items_count' => 0, 'responses' => [ [ 'headers' => [ 'Cart-Token' => 'a.cart.token' ] ] ] ];
         $response = new WP_REST_Response( $payload );
 
-        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, null, $request );
+        $result = $rest_api->cart_session->strip_cart_token_from_batch_body( $response, rest_get_server(), $request );
 
         $this->assertSame( $payload, $result->get_data() );
     }
@@ -1537,7 +1522,7 @@ class RestApiTest extends RestTestCase {
         $request->set_route( '/wc/store/v1/batch' );
         $error    = new WP_Error( 'woocommerce_rest_batch_error', 'Nope.' );
 
-        $this->assertSame( $error, $rest_api->cart_session->strip_cart_token_from_batch_body( $error, null, $request ) );
+        $this->assertSame( $error, $rest_api->cart_session->strip_cart_token_from_batch_body( $error, rest_get_server(), $request ) );
     }
 
     /**
@@ -1580,7 +1565,6 @@ class RestApiTest extends RestTestCase {
 
         $response = $rest_api->auth_context->auth_context_handler( $request );
 
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
 
         $data = $response->get_data();
@@ -1613,7 +1597,6 @@ class RestApiTest extends RestTestCase {
 
         $response = $rest_api->auth_context->auth_context_handler( $request );
 
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( 0, get_current_user_id() );
 
@@ -1940,7 +1923,6 @@ class RestApiTest extends RestTestCase {
 
         $response = $rest_api->auth_context->auth_context_handler( $request );
 
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
 
         $data = $response->get_data();
@@ -1962,7 +1944,6 @@ class RestApiTest extends RestTestCase {
 
             $response = $rest_api->auth_context->auth_context_handler( $request );
 
-            $this->assertInstanceOf( WP_REST_Response::class, $response );
             $this->assertSame( 200, $response->get_status() );
 
             $data = $response->get_data();
@@ -1998,7 +1979,7 @@ class RestApiTest extends RestTestCase {
         $rest_api = new REST_API();
         foreach ( [ '/wp/v2/posts', '/gecx/v1/auth-context', '/wc/v3/orders' ] as $route ) {
             $request = new WP_REST_Request( 'POST', $route );
-            $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'ok' => true ], 200 ), null, $request );
+            $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'ok' => true ], 200 ), rest_get_server(), $request );
         }
 
         $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
@@ -2015,7 +1996,7 @@ class RestApiTest extends RestTestCase {
 
         // 1. GET /wc/store/v1/cart (e.g. Mini-Cart block on /my-account/)
         $get_cart = new WP_REST_Request( 'GET', '/wc/store/v1/cart' );
-        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $get_cart );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $get_cart );
 
         // 2. POST /wc/store/v1/batch containing only GET sub-requests
         $read_only_batch = new WP_REST_Request( 'POST', '/wc/store/v1/batch' );
@@ -2028,7 +2009,7 @@ class RestApiTest extends RestTestCase {
                 ],
             ]
         );
-        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), null, $read_only_batch );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), rest_get_server(), $read_only_batch );
 
         $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, WC()->cart->persistent_cart_updates );
@@ -2042,7 +2023,7 @@ class RestApiTest extends RestTestCase {
 
         $rest_api = new REST_API();
         $request  = new WP_REST_Request( 'POST', '/wc/store/v1/cart/update-customer' );
-        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
         $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, WC()->cart->persistent_cart_updates );
@@ -2061,7 +2042,7 @@ class RestApiTest extends RestTestCase {
 
 		$rest_api = new REST_API();
 		$request  = new WP_REST_Request( 'POST', '/wc/store/v1/cart/add-item' );
-		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items_count' => 2 ], 200 ), null, $request );
+		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items_count' => 2 ], 200 ), rest_get_server(), $request );
 
 		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
 		$this->assertSame( [], $this->cookies );
@@ -2088,7 +2069,7 @@ class RestApiTest extends RestTestCase {
             ]
         );
 
-        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), null, $request );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'responses' => [] ], 200 ), rest_get_server(), $request );
 
         $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 1, WC()->cart->persistent_cart_updates );
@@ -2331,7 +2312,7 @@ class RestApiTest extends RestTestCase {
 		$cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 		unset( $_COOKIE[ $cookie_name ] );
 
-		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		// Not the request's own session handler, which names another session.
 		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
@@ -2356,7 +2337,7 @@ class RestApiTest extends RestTestCase {
 		$this->send_cart_token( $request, $this->generate_jwt( 't_guest_shopper_999' ) );
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$request->set_header( 'Referer', 'https://example.org/product/hoodie/' );
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$this->assertSame( 1, $this->session_mock()->cookie_set_calls );
 		$this->assertSame( 1, $this->session_mock()->session_expiration_calls );
@@ -2388,7 +2369,7 @@ class RestApiTest extends RestTestCase {
 		}
 		$this->cookies = [];
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$this->assertArrayNotHasKey( $cookie_name, $_COOKIE );
 		$this->assertSame( 0, $this->session_mock()->cookie_set_calls );
@@ -2431,7 +2412,7 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-site' );
 		$request->set_header( 'Origin', 'https://evil.example.org' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$row = $this->get_wc_session( 't_sibling_cart_777' );
 		$this->assertIsArray( $row );
@@ -2472,7 +2453,7 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$request->set_header( 'Origin', 'https://example.org' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$row = $this->get_wc_session( 't_sibling_cart_888' );
 		$this->assertIsArray( $row );
@@ -2499,7 +2480,7 @@ class RestApiTest extends RestTestCase {
 		$request = new WP_REST_Request( 'POST', '/wc/store/v1/cart/add-item' );
 		$request->set_header( 'Cart-Token', $this->generate_jwt( 't_sibling_cart_888' ) );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$this->assertNull( $this->get_wc_session( 't_sibling_cart_888' ) );
 	}
@@ -2516,7 +2497,7 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$request->set_header( 'Referer', 'https://example.org/product/hoodie/' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$row = $this->get_wc_session( 't_agent_cart_555' );
 		$this->assertIsArray( $row );
@@ -2546,7 +2527,7 @@ class RestApiTest extends RestTestCase {
 		$request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$request->set_header( 'Referer', 'https://example.org/shop/' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$row = $this->get_wc_session( 't_concurrent_cart_111' );
 		$this->assertIsArray( $row );
@@ -2563,7 +2544,7 @@ class RestApiTest extends RestTestCase {
 		$merged_request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$merged_request->set_header( 'Referer', 'https://example.org/shop/' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $merged_request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $merged_request );
 
 		$this->assertNull( $this->get_wc_session( 't_already_merged_222' ) );
 
@@ -2580,7 +2561,7 @@ class RestApiTest extends RestTestCase {
 		$redis_request->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$redis_request->set_header( 'Referer', 'https://example.org/shop/' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $redis_request );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $redis_request );
 
 		$this->assertSame( 0, $custom_session->save_data_calls );
 		$this->assertNull( $custom_session->get( 'gecx_session_id' ) );
@@ -2591,7 +2572,7 @@ class RestApiTest extends RestTestCase {
 		$redis_mutation->set_header( 'Sec-Fetch-Site', 'same-origin' );
 		$redis_mutation->set_header( 'Referer', 'https://example.org/shop/' );
 
-		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $redis_mutation );
+		( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $redis_mutation );
 
 		$this->assertSame( 1, $custom_session->save_data_calls );
 		$this->assertSame( $newer_cart, $custom_session->get( 'cart' ) );
@@ -2611,7 +2592,7 @@ class RestApiTest extends RestTestCase {
 		$cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 		unset( $_COOKIE[ $cookie_name ] );
 
-		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$this->assertArrayNotHasKey( $cookie_name, $_COOKIE );
 	}
@@ -2633,7 +2614,7 @@ class RestApiTest extends RestTestCase {
 		$cookie_name = 'wp_woocommerce_session_' . COOKIEHASH;
 		unset( $_COOKIE[ $cookie_name ] );
 
-		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), null, $request );
+		$rest_api->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items' => [] ], 200 ), rest_get_server(), $request );
 
 		$this->assertArrayNotHasKey( $cookie_name, $_COOKIE );
 	}
@@ -2805,7 +2786,7 @@ class RestApiTest extends RestTestCase {
 
         $response = new WP_REST_Response( [ 'items' => [] ], 200 );
 
-        $rest_api->cart_session->sync_cart_session_after_dispatch( $response, null, $request );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( $response, rest_get_server(), $request );
 
         $session_row = $this->get_wc_session( 't_guest_session_abc' );
         $this->assertNotNull( $session_row );
@@ -2828,7 +2809,7 @@ class RestApiTest extends RestTestCase {
         $get_request = new WP_REST_Request( 'GET', '/wc/store/v1/cart' );
         $ok_response = new WP_REST_Response( [ 'items' => [] ], 200 );
 
-        $rest_api->cart_session->sync_cart_session_after_dispatch( $ok_response, null, $get_request );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( $ok_response, rest_get_server(), $get_request );
         $this->assertNull( $this->get_wc_session( 't_guest_session_skip' ) );
         $this->assertSame( 0, $this->session_mock()->save_data_calls );
 
@@ -2836,7 +2817,7 @@ class RestApiTest extends RestTestCase {
         $this->send_cart_token( $post_request, $token );
         $err_response = new WP_REST_Response( [ 'code' => 'invalid_stock' ], 400 );
 
-        $rest_api->cart_session->sync_cart_session_after_dispatch( $err_response, null, $post_request );
+        $rest_api->cart_session->sync_cart_session_after_dispatch( $err_response, rest_get_server(), $post_request );
         $this->assertNull( $this->get_wc_session( 't_guest_session_skip' ) );
         $this->assertSame( 0, $this->session_mock()->save_data_calls );
     }
@@ -2857,13 +2838,13 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( user_can( $other_admin, 'manage_woocommerce' ) );
 
         // At rest_pre_dispatch priority 20 on an allowed GECX route, capabilities are unlocked.
-        $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, null, $request );
+        $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, rest_get_server(), $request );
         $this->assertTrue( current_user_can( 'manage_woocommerce' ) );
         $this->assertTrue( current_user_can( 'manage_options' ) );
 
         // After rest_post_dispatch, both widened-auth flags are reset so shutdown
         // hooks see the user's normal capabilities again.
-        $rest_api->console->lock_widened_wc_auth_after_dispatch( new WP_REST_Response(), null, $request );
+        $rest_api->console->lock_widened_wc_auth_after_dispatch( new WP_REST_Response(), rest_get_server(), $request );
         $this->assertTrue( current_user_can( 'manage_woocommerce' ) );
     }
     public function test_widened_wc_auth_rejects_a_route_mismatch_with_403_and_keeps_capabilities_withheld(): void {
@@ -2883,7 +2864,7 @@ class RestApiTest extends RestTestCase {
         // route WordPress actually dispatches is a core route. It must be
         // rejected rather than served with the key owner's capabilities.
         $mismatch = new WP_REST_Request( 'GET', '/wp/v2/users' );
-        $result   = $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, null, $mismatch );
+        $result   = $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, rest_get_server(), $mismatch );
         $this->assertInstanceOf( WP_Error::class, $result );
         $this->assertSame( 403, $result->get_error_data()['status'] );
 
@@ -2897,7 +2878,7 @@ class RestApiTest extends RestTestCase {
         // priority 10) is passed through with capabilities still withheld.
         $allowed  = new WP_REST_Request( 'GET', '/gecx/v1/public-key' );
         $wp_error = new WP_Error( 'woocommerce_rest_authentication_error', 'denied', [ 'status' => 401 ] );
-        $this->assertSame( $wp_error, $rest_api->console->unlock_widened_wc_auth_on_dispatch( $wp_error, null, $allowed ) );
+        $this->assertSame( $wp_error, $rest_api->console->unlock_widened_wc_auth_on_dispatch( $wp_error, rest_get_server(), $allowed ) );
         $this->assertFalse( current_user_can( 'manage_woocommerce' ) );
     }
 
@@ -2919,7 +2900,7 @@ class RestApiTest extends RestTestCase {
         $this->assertTrue( current_user_can( 'manage_woocommerce' ) );
 
         $wc_request = new WP_REST_Request( 'GET', '/wc/v3/orders' );
-        $this->assertNull( $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, null, $wc_request ) );
+        $this->assertNull( $rest_api->console->unlock_widened_wc_auth_on_dispatch( null, rest_get_server(), $wc_request ) );
     }
 
     /**
@@ -3097,7 +3078,7 @@ class RestApiTest extends RestTestCase {
             $request->set_header( $name, $value );
         }
         $this->cookies = [];
-        ( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items_count' => 1 ] ), null, $request );
+        ( new REST_API() )->cart_session->sync_cart_session_after_dispatch( new WP_REST_Response( [ 'items_count' => 1 ] ), rest_get_server(), $request );
         return array_intersect_key(
             $this->cookies,
             array_flip( [ 'woocommerce_items_in_cart', 'woocommerce_cart_hash' ] )
