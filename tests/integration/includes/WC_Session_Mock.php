@@ -112,7 +112,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 * @param int    $timestamp   Timestamp.
 	 */
 	public function update_session_timestamp( $customer_id, $timestamp ): void {
-		$this->session_timestamp_updates[] = [ (string) $customer_id, (int) $timestamp ];
+		$this->session_timestamp_updates[] = [ $customer_id, $timestamp ];
 	}
 
 	/**
@@ -126,7 +126,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 * Exposes session expiration for tests.
 	 */
 	public function get_session_expiration_for_test(): int {
-		return (int) ( $this->_session_expiration ?? 0 );
+		return $this->_session_expiration ?? 0;
 	}
 
 	/**

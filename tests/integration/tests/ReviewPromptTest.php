@@ -61,7 +61,7 @@ class ReviewPromptTest extends RestTestCase {
             $order->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-1' );
         }
         $order->set_status( $status );
-        return (int) $order->save();
+        return $order->save();
     }
 
     private function send_cart_token( WP_REST_Request $request, string $token ): void {
@@ -150,7 +150,7 @@ class ReviewPromptTest extends RestTestCase {
     public function test_not_eligible_for_a_non_administrator(): void {
         $this->seed_active_store();
         foreach ( [ 'editor', 'shop_manager', 'subscriber' ] as $role ) {
-            $user_id = $this->factory()->user->create( [ 'role' => $role ] );
+            $user_id = self::factory()->user->create( [ 'role' => $role ] );
             $this->assertFalse( Review_Prompt::is_eligible( $user_id ), $role );
         }
         $this->assertFalse( Review_Prompt::is_eligible( 0 ) );
@@ -183,7 +183,7 @@ class ReviewPromptTest extends RestTestCase {
 
     public function test_state_is_per_user(): void {
         $this->seed_active_store();
-        $other = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $other = self::factory()->user->create( [ 'role' => 'administrator' ] );
         Review_Prompt::apply_action( $other, 'dismiss' );
 
         $this->assertFalse( Review_Prompt::is_eligible( $other ) );
@@ -244,7 +244,7 @@ class ReviewPromptTest extends RestTestCase {
         $this->assertSame( 401, $response->get_status() );
 
         foreach ( [ 'editor', 'shop_manager', 'subscriber' ] as $role ) {
-            wp_set_current_user( $this->factory()->user->create( [ 'role' => $role ] ) );
+            wp_set_current_user( self::factory()->user->create( [ 'role' => $role ] ) );
             $this->assertSame( 403, $this->post_action( 'dismiss' )->get_status(), $role );
             $this->assertSame( '', get_user_meta( get_current_user_id(), Review_Prompt::USER_META_KEY, true ) );
         }
@@ -282,7 +282,7 @@ class ReviewPromptTest extends RestTestCase {
         $this->assertSame( 'done', $this->post_action( 'done' )->get_data()['state'] );
         $this->assertSame( 'done', Review_Prompt::get_user_state( 1 )['state'] );
 
-        $other = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $other = self::factory()->user->create( [ 'role' => 'administrator' ] );
         $this->assertSame( '', Review_Prompt::get_user_state( $other )['state'] );
 
         wp_set_current_user( $other );
@@ -421,7 +421,7 @@ class ReviewPromptTest extends RestTestCase {
 
     public function test_backfill_finds_the_order_with_custom_orders_table_enabled(): void {
         if ( ! class_exists( \Automattic\WooCommerce\Utilities\OrderUtil::class ) ) {
-            $this->markTestSkipped( 'OrderUtil is not available.' );
+            self::markTestSkipped( 'OrderUtil is not available.' );
         }
 
         // Switched on by filter: the option itself refuses to change while
@@ -435,7 +435,7 @@ class ReviewPromptTest extends RestTestCase {
         } );
         try {
             if ( ! \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ) {
-                $this->markTestSkipped( 'The custom orders table could not be enabled.' );
+                self::markTestSkipped( 'The custom orders table could not be enabled.' );
             }
             $this->create_order( 'failed', true );
             $this->assertFalse( Review_Prompt::has_attributed_order() );
@@ -637,7 +637,7 @@ class ReviewPromptTest extends RestTestCase {
         $this->assertSame( 'x', $admin->settings_page->filter_admin_footer_text( 'x' ) );
 
         update_option( 'gecx_agent_enabled', 1 );
-        wp_set_current_user( $this->factory()->user->create( [ 'role' => 'editor' ] ) );
+        wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
         $this->assertSame( 'x', $admin->settings_page->filter_admin_footer_text( 'x' ) );
     }
 
@@ -669,7 +669,7 @@ class ReviewPromptTest extends RestTestCase {
     public function test_uninstall_removes_review_prompt_options_transient_and_user_meta(): void {
         $this->seed_active_store();
         set_transient( Review_Prompt::NO_ORDER_TRANSIENT, 1, DAY_IN_SECONDS );
-        $other = $this->factory()->user->create( [ 'role' => 'administrator' ] );
+        $other = self::factory()->user->create( [ 'role' => 'administrator' ] );
         Review_Prompt::apply_action( 1, 'snooze' );
         Review_Prompt::apply_action( $other, 'dismiss' );
         update_user_meta( $other, 'unrelated_meta', 'keep' );
@@ -689,10 +689,10 @@ class ReviewPromptTest extends RestTestCase {
      */
     public function test_uninstall_removes_review_prompt_options_on_every_site(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
 
-        $other_site = $this->factory()->blog->create();
+        $other_site = self::factory()->blog->create();
         $this->seed_active_store();
         set_transient( Review_Prompt::NO_ORDER_TRANSIENT, 1, DAY_IN_SECONDS );
         switch_to_blog( $other_site );

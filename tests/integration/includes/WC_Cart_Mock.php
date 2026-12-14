@@ -35,7 +35,10 @@ class WC_Cart_Mock extends \WC_Cart {
 
 	/**
 	 * Constructor.
+	 *
+	 * Intentionally skips WC_Cart::__construct() to avoid registering WooCommerce cart/session hooks.
 	 */
+	// @phpstan-ignore constructor.missingParentCall
 	public function __construct() {}
 
 	/**
@@ -66,7 +69,7 @@ class WC_Cart_Mock extends \WC_Cart {
 	 */
 	public function get_cart_hash(): string {
 		$cart = $this->get_cart_for_session();
-		return $cart ? md5( (string) wp_json_encode( $cart ) ) : '';
+		return [] !== $cart ? md5( (string) wp_json_encode( $cart ) ) : '';
 	}
 }
 

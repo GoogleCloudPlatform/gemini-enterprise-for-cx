@@ -149,7 +149,7 @@ class ActivationTest extends TestCase {
 	 */
 	public function test_webhook_lifecycle_through_woocommerce(): void {
 		if ( ! class_exists( 'WC_Webhook' ) ) {
-			$this->markTestSkipped( 'WooCommerce is not active.' );
+			self::markTestSkipped( 'WooCommerce is not active.' );
 		}
 
 		$webhook = new \WC_Webhook();

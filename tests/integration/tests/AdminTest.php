@@ -412,7 +412,7 @@ class AdminTest extends RestTestCase {
      */
     public function test_uninstall_also_cleans_archived_spam_and_deactivated_sites(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
         update_option( 'gecx_webhook_id', 4242 );
 
@@ -430,7 +430,7 @@ class AdminTest extends RestTestCase {
      */
     public function test_uninstall_cleans_every_site_on_a_network(): void {
         if ( ! is_multisite() ) {
-            $this->markTestSkipped( 'Multisite only.' );
+            self::markTestSkipped( 'Multisite only.' );
         }
         $this->http_requests = [];
 
@@ -707,7 +707,7 @@ class AdminTest extends RestTestCase {
     }
 
     public function test_show_activation_notice_hidden_without_manage_options_capability(): void {
-        $author_id = $this->factory()->user->create( [ 'role' => 'author' ] );
+        $author_id = self::factory()->user->create( [ 'role' => 'author' ] );
         wp_set_current_user( $author_id );
         delete_option( 'gecx_dismiss_activation_notice' );
         delete_option( 'gecx_agent_name' );
@@ -965,7 +965,7 @@ class AdminTest extends RestTestCase {
         delete_option( 'gecx_dismiss_activation_notice' );
 
         // 2. Subscriber gets 403 Forbidden and mutates nothing.
-        $subscriber_id = $this->factory()->user->create( [ 'role' => 'subscriber' ] );
+        $subscriber_id = self::factory()->user->create( [ 'role' => 'subscriber' ] );
         wp_set_current_user( $subscriber_id );
 
         $settings_request = new WP_REST_Request( 'POST', '/wp/v2/settings' );

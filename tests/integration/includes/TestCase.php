@@ -205,9 +205,9 @@ abstract class TestCase extends PolyfilledTestCase {
 	 */
 	public function capture_wc_cookies( $enabled, $name, $value, $expire = 0, $secure = false ): bool {
 		$this->cookies[ $name ] = [
-			'value'  => (string) $value,
-			'expire' => (int) $expire,
-			'secure' => (bool) $secure,
+			'value'  => $value,
+			'expire' => $expire,
+			'secure' => $secure,
 		];
 		return false;
 	}
@@ -222,12 +222,13 @@ abstract class TestCase extends PolyfilledTestCase {
 		return new class( $logs ) extends \WC_Logger {
 			private array $logs;
 			public function __construct( array &$logs ) {
+				parent::__construct( [] );
 				$this->logs = &$logs;
 			}
 			public function log( $level, $message, $context = [] ): void {
 				$this->logs[] = [
-					'level'   => (string) $level,
-					'message' => (string) $message,
+					'level'   => $level,
+					'message' => $message,
 				];
 			}
 		};
@@ -267,7 +268,7 @@ abstract class TestCase extends PolyfilledTestCase {
 		$new_user = new \WP_User( $id );
 		$new_user->set_role( $role );
 		if ( is_multisite() ) {
-			add_user_to_blog( (int) get_current_blog_id(), $id, $role );
+			add_user_to_blog( get_current_blog_id(), $id, $role );
 		}
 		return $new_user;
 	}
@@ -280,9 +281,9 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * @throws RedirectException Always throws to halt execution.
 	 */
 	public function catch_redirect( $location, $status = 302 ) {
-		$this->last_redirect        = (string) $location;
-		$this->last_redirect_status = (int) $status;
-		throw new RedirectException( (string) $location, (int) $status );
+		$this->last_redirect        = $location;
+		$this->last_redirect_status = $status;
+		throw new RedirectException( $location, $status );
 	}
 
 	/**
@@ -343,7 +344,7 @@ abstract class TestCase extends PolyfilledTestCase {
 				'message' => 'OK',
 			],
 			'headers'  => $headers,
-			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : (string) $body,
+			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : $body,
 			'cookies'  => [],
 		];
 		$this->http_responses[] = $response;
@@ -360,7 +361,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	protected function subscribe_to_wp_http_requests( \Closure $listener, $response = null ): \Closure {
 		$capture_callback = static function ( $_, $args, $url ) use ( $listener, $response ) {
 			$listener( $url, $args );
-			return $response ?: $_;
+			return null !== $response ? $response : $_;
 		};
 
 		add_filter( 'pre_http_request', $capture_callback, 0, 3 );
@@ -375,10 +376,11 @@ abstract class TestCase extends PolyfilledTestCase {
 	 */
 	protected function base64_url_decode( string $string ): string {
 		$remainder = strlen( $string ) % 4;
-		if ( $remainder ) {
+		if ( 0 !== $remainder ) {
 			$string .= str_repeat( '=', 4 - $remainder );
 		}
-		return (string) base64_decode( strtr( $string, '-_', '+/' ) );
+		$decoded = base64_decode( strtr( $string, '-_', '+/' ), true );
+		return false === $decoded ? '' : $decoded;
 	}
 
 	/**
@@ -498,7 +500,7 @@ if ( ! function_exists( 'gecx_test_http_response' ) ) {
 				'message' => 'OK',
 			],
 			'headers'  => $headers,
-			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : (string) $body,
+			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : $body,
 			'cookies'  => [],
 		];
 	}

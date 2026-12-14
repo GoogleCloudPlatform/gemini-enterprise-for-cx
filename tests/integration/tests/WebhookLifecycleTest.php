@@ -671,7 +671,7 @@ class WebhookLifecycleTest extends RestTestCase {
         $order->update_meta_data( '_gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-701' );
         $order->set_currency( 'USD' );
 
-        $product_id = $this->factory()->post->create( [ 'post_type' => 'product' ] );
+        $product_id = self::factory()->post->create( [ 'post_type' => 'product' ] );
 
         $item = new WC_Order_Item_Product();
         $item->set_product_id( $product_id );
