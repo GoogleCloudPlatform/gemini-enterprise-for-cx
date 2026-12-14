@@ -856,6 +856,7 @@ class AuthTest extends RestTestCase {
         $this->assertTrue( $payload['is_admin'] );
         $this->assertEquals( wp_parse_url( home_url(), PHP_URL_HOST ), $payload['iss'] );
         $this->assertTrue( isset( $payload['iat'] ) && isset( $payload['exp'] ) );
+        $this->assertIsInt( $payload['iat'] );
         $this->assertEquals( $payload['iat'] + 3600, $payload['exp'] );
     }
 
@@ -873,6 +874,7 @@ class AuthTest extends RestTestCase {
         $payload = $this->decode_jwt_payload( $jwt );
         $this->assertNotNull( $payload );
         $this->assertEquals( 'custom_admin@example.org', $payload['user_email'] );
+        $this->assertIsInt( $payload['iat'] );
         $this->assertEquals( $payload['iat'] + 600, $payload['exp'] );
         $this->assertTrue( $payload['is_admin'] );
     }
@@ -914,6 +916,7 @@ class AuthTest extends RestTestCase {
         // signing, so the token must come back RS256.
         $parts  = explode( '.', $jwt );
         $header = json_decode( $this->base64_url_decode( $parts[0] ), true );
+        $this->assertIsArray( $header );
         $this->assertEquals( 'RS256', $header['alg'] );
 
         $payload = $this->decode_jwt_payload( $jwt );
@@ -922,7 +925,8 @@ class AuthTest extends RestTestCase {
 
         // The corrupt key is gone, not left in place to fail again next time.
         $this->assertTrue( $encrypted !== get_option( 'gecx_private_key' ) );
-        $this->assertTrue( false === strpos( (string) get_option( 'gecx_public_key' ), 'MIIB...' ) );
+        $stored_pub = get_option( 'gecx_public_key' );
+        $this->assertTrue( ! is_string( $stored_pub ) || false === strpos( $stored_pub, 'MIIB...' ) );
 
         delete_option( 'gecx_api_secret' );
     }
@@ -1036,6 +1040,7 @@ class AuthTest extends RestTestCase {
         $this->assertEquals( $user->user_email, $payload['user_email'] );
         $this->assertEquals( wp_parse_url( home_url(), PHP_URL_HOST ), $payload['iss'] );
         $this->assertEquals( 'gecx.cloud.google.com', $payload['aud'] );
+        $this->assertIsInt( $payload['iat'] );
         $this->assertEquals( $payload['iat'] + 3600, $payload['exp'] );
         // The hook is gone rather than constrained, so a filter's own claims do
         // not reach the token either.
@@ -1070,6 +1075,7 @@ class AuthTest extends RestTestCase {
         $this->assertEquals( 'gecx.cloud.google.com', $payload['aud'] );
         // The admin TTL is 3600 seconds and nothing downstream caps it, so the
         // token must not be able to outlive it.
+        $this->assertIsInt( $payload['iat'] );
         $this->assertEquals( $payload['iat'] + 3600, $payload['exp'] );
         $this->assertArrayNotHasKey( 'loyalty_tier', $payload );
     }
@@ -1254,7 +1260,8 @@ class AuthTest extends RestTestCase {
         $keypair = Auth::get_or_generate_keypair();
         $this->assertNotNull( $keypair );
         $this->assertFalse( empty( $keypair['private_key'] ) );
-        $this->assertTrue( false === strpos( (string) get_option( 'gecx_public_key' ), 'MIIB...' ) );
+        $stored_pub = get_option( 'gecx_public_key' );
+        $this->assertTrue( ! is_string( $stored_pub ) || false === strpos( $stored_pub, 'MIIB...' ) );
 
         // Case 2: Only private key exists.
         delete_option( 'gecx_keypair' );
@@ -1386,7 +1393,7 @@ class AuthTest extends RestTestCase {
         $this->assertTrue( is_wp_error( $result ) );
         $this->assertSame( 'rest_forbidden', $result->get_error_code() );
         $this->assertSame( 'Sorry, you are not allowed to do that.', $result->get_error_message() );
-        $this->assertSame( 403, $result->get_error_data()['status'] );
+        $this->assertSame( 403, $this->error_status( $result ) );
     }
 
     public function test_cart_token_rejected_when_request_rest_route_param_is_an_array(): void {
@@ -1619,7 +1626,7 @@ class AuthTest extends RestTestCase {
             $generate->setAccessible( true );
         }
         $published = $generate->invoke( null );
-        $this->assertNotNull( $published, 'Test setup failed: could not generate a keypair to publish.' );
+        $this->assertIsArray( $published, 'Test setup failed: could not generate a keypair to publish.' );
 
         $method = new ReflectionMethod( Auth::class, 'wait_for_concurrent_keypair' );
         if ( PHP_VERSION_ID < 80100 ) {
@@ -1627,7 +1634,7 @@ class AuthTest extends RestTestCase {
         }
         $result = $method->invoke( null );
 
-        $this->assertNotNull( $result );
+        $this->assertIsArray( $result );
         $this->assertSame( $published['public_key'], $result['public_key'] );
     }
 
@@ -1659,8 +1666,8 @@ class AuthTest extends RestTestCase {
         $jwt = Auth::generate_existing_rs256_admin_jwt();
         $this->assertNotNull( $jwt );
 
-        $parts   = explode( '.', $jwt );
-        $payload = json_decode( $this->base64_url_decode( $parts[1] ), true );
+        $payload = $this->decode_jwt_payload( $jwt );
+        $this->assertNotNull( $payload );
         $this->assertSame( $first_admin_id, $payload['user_id'] );
         $this->assertSame( $first_user->user_email, $payload['user_email'] );
         $this->assertTrue( $payload['is_admin'] );
