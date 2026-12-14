@@ -10,6 +10,7 @@ phpunit-multisite.xml.dist
 phpcs.xml.dist
 phpstan.neon.dist
 playwright.config.js
+vitest.config.mjs
 
 # Build and package manager configuration
 .distignore
