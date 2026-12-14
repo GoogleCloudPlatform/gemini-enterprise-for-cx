@@ -266,9 +266,11 @@ class RestApiTest extends RestTestCase {
         new REST_API();
         do_action( 'rest_api_init' );
 
-        $routes = rest_get_server()->get_routes();
-        $route  = $routes['/gecx/v1/session'][0] ?? [];
-        $this->assertSame( 'check_save_session_permissions', $route['permission_callback'][1] ?? null );
+        $routes   = rest_get_server()->get_routes();
+        $route    = $routes['/gecx/v1/session'][0] ?? [];
+        $callback = $route['permission_callback'] ?? null;
+        $this->assertIsArray( $callback );
+        $this->assertSame( 'check_save_session_permissions', $callback[1] );
     }
 
 	public function test_save_session_permissions_accept_a_nonce_sent_from_the_store(): void {
@@ -708,6 +710,7 @@ class RestApiTest extends RestTestCase {
 
         $res = ( new REST_API() )->session_attribution->save_session_handler( $request );
 
+        $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
         $this->assertSame( $session_id, WC()->session->get( 'gecx_session_id' ) );
         $this->assertSame( [], $this->logs );
@@ -809,7 +812,9 @@ class RestApiTest extends RestTestCase {
         // A stale delivery URL is rewritten to the console webhook URL.
         $this->assertSame( 'https://gecx.cloud.google.com/woocommerce/webhook', $result->get_delivery_url() );
         $this->assertSame( 'cs_new_secret', $result->get_secret() );
-        $this->assertCount( 1, \WC_Data_Store::load( 'webhook' )->search_webhooks( [ 'search' => 'GECX Agent Order Created' ] ) );
+        $webhooks = \WC_Data_Store::load( 'webhook' )->search_webhooks( [ 'search' => 'GECX Agent Order Created' ] );
+        $this->assertIsArray( $webhooks );
+        $this->assertCount( 1, $webhooks );
     }
 
     public function test_order_created_webhooks_handler_with_explicit_consumer_secret(): void {
@@ -1548,7 +1553,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertSame( 'a.cart.token', $result->get_headers()['Cart-Token'] );
         $this->assertSame( [ 'Nonce' => 'a-nonce' ], $result->get_data()['responses'][0]['headers'] );
-        $this->assertStringNotContainsString( 'a.cart.token', wp_json_encode( $result->get_data() ) );
+        $this->assertStringNotContainsString( 'a.cart.token', (string) wp_json_encode( $result->get_data() ) );
     }
 
     public function test_auth_context_handler_returns_fresh_nonce_and_customer_jwt_when_logged_in(): void {
@@ -3004,8 +3009,10 @@ class RestApiTest extends RestTestCase {
         $session_route = $routes['/gecx/v1/session'][0] ?? [];
         $this->assertArrayHasKey( 'args', $session_route );
         $this->assertArrayHasKey( 'session_id', $session_route['args'] );
-        $this->assertTrue( ( $session_route['args']['session_id']['validate_callback'] )( 'sess_valid_123' ) );
-        $this->assertFalse( ( $session_route['args']['session_id']['validate_callback'] )( 'bad session!' ) );
+        $validate = $session_route['args']['session_id']['validate_callback'] ?? null;
+        $this->assertIsCallable( $validate );
+        $this->assertTrue( $validate( 'sess_valid_123' ) );
+        $this->assertFalse( $validate( 'bad session!' ) );
 
         $webhook_route = $routes['/gecx/v1/webhooks/order-created'][0] ?? [];
         $this->assertArrayHasKey( 'args', $webhook_route );
@@ -3028,7 +3035,7 @@ class RestApiTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123456789/locations/global/agents/a1' );
         update_option( 'gecx_agent_enabled', 1 );
 
-        $order    = wc_create_order();
+        $order    = $this->create_wc_order();
         $order_id = $order->get_id();
         $order->update_meta_data( '_gecx_session_id', $omnichannel_session );
         $order->save();

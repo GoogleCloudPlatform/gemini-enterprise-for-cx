@@ -212,7 +212,7 @@ class Connection {
         $nonce = isset( $_POST['gecx_connect_nonce'] )
             ? sanitize_text_field( wp_unslash( $_POST['gecx_connect_nonce'] ) )
             : '';
-        if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'gecx_connect_agent_action' ) ) {
+        if ( empty( $nonce ) || false === wp_verify_nonce( $nonce, 'gecx_connect_agent_action' ) ) {
             set_transient(
                 'gecx_admin_notice_error',
                 __( 'Security validation failed. Please try connecting again.', 'gemini-enterprise-for-cx' ),

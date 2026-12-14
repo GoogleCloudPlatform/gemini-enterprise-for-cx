@@ -484,7 +484,7 @@ class AdminTest extends RestTestCase {
         try {
             $admin->settings_page->render_settings_page();
         } finally {
-            $html = ob_get_clean();
+            $html = (string) ob_get_clean();
         }
 
         $this->assertStringContainsString( 'id="gecx-connect-btn"', $html );
@@ -518,7 +518,7 @@ class AdminTest extends RestTestCase {
         try {
             $admin->settings_page->render_settings_page();
         } finally {
-            $html = ob_get_clean();
+            $html = (string) ob_get_clean();
         }
 
         $this->assertStringContainsString( 'id="gecx-authorize-btn"', $html );
@@ -645,7 +645,7 @@ class AdminTest extends RestTestCase {
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         ob_start();
         $admin->settings_page->show_activation_notice();
-        $output = ob_get_clean();
+        $output = (string) ob_get_clean();
 
         $this->assertStringContainsString( 'notice notice-info is-dismissible gecx-activation-notice', $output );
         $this->assertStringContainsString( 'Thanks for installing Gemini Enterprise for CX! <a href="', $output );
@@ -779,7 +779,7 @@ class AdminTest extends RestTestCase {
         // the agent; the store must not adopt it after the merchant unlinked.
         $this->http_responses[] = gecx_test_http_response(
             200,
-            wp_json_encode(
+            (string) wp_json_encode(
                 [
                     'syncStatus'          => 'WOOCOMMERCE_SYNC_STATUS_LINK_REQUIRED',
                     'actualLinkedAgentId' => 'projects/123/locations/global/agents/agent-1',
@@ -804,7 +804,7 @@ class AdminTest extends RestTestCase {
         try {
             $admin->settings_page->render_settings_page();
         } finally {
-            $html = ob_get_clean();
+            $html = (string) ob_get_clean();
         }
 
         // Must render Step 2 (Connect Your Store to Google Cloud), not Step 1 (Authorize Store).
@@ -878,7 +878,7 @@ class AdminTest extends RestTestCase {
         try {
             $admin->settings_page->render_settings_page();
         } finally {
-            $html = ob_get_clean();
+            $html = (string) ob_get_clean();
         }
 
         $this->assertStringNotContainsString( 'attacker.example', $html );
@@ -902,13 +902,12 @@ class AdminTest extends RestTestCase {
         try {
             $admin->settings_page->render_settings_page();
         } finally {
-            $html = ob_get_clean();
+            $html = (string) ob_get_clean();
         }
 
         $this->assertStringContainsString( '<code>[gecx_agent_button]</code>', $html );
         $this->assertStringContainsString( '<code>[gecx_suggested_prompts]</code>', $html );
-        $this->assertMatchesRegularExpression( '/id="gecx-manual-placement-tip".*?style="(.*?)"/s', $html );
-        preg_match( '/id="gecx-manual-placement-tip".*?style="(.*?)"/s', $html, $manual );
+        $this->assertSame( 1, preg_match( '/id="gecx-manual-placement-tip".*?style="(.*?)"/s', $html, $manual ) );
         $this->assertSame( $manual_tip_shown ? '' : 'display: none;', $manual[1] );
         // The prompts tip is always shown, whatever the setting.
         $this->assertMatchesRegularExpression( '/id="gecx-prompts-manual-tip"[^>]*aria-describedby="gecx-prompts-manual-tip-text">/', $html );

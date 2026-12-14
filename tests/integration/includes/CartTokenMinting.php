@@ -17,7 +17,7 @@ trait CartTokenMinting {
 	/**
 	 * Generates a signed Cart-Token for tests.
 	 *
-	 * @param string|int  $user_id    Customer ID or user ID.
+	 * @param string|int|bool $user_id    Customer ID or user ID (bool used to test malformed claims).
 	 * @param int         $exp_offset Expiration offset in seconds.
 	 * @param string|null $salt       Salt.
 	 * @param bool        $valid_sig  Whether to produce a valid signature.
