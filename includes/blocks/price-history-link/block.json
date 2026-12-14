@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gecx/price-history-link",
+	"title": "Gemini Enterprise for CX Price History Link",
+	"category": "widgets",
+	"icon": "chart-line",
+	"description": "Opens the product's price history in the chat, shown only when the price is lower than usual. For the Single Product template.",
+	"textdomain": "gemini-enterprise-for-cx",
+	"editorScript": "gecx-editor-blocks",
+	"supports": {
+		"html": false,
+		"multiple": false
+	}
+}

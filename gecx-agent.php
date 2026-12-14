@@ -13,7 +13,7 @@
  * Plugin URI:  https://github.com/GoogleCloudPlatform/gemini-enterprise-for-cx
  * Description: Drive sales with an AI agent that's already an expert on your brand and products. Go live instantly on your WooCommerce storefront.
  * Requires Plugins: woocommerce
- * Requires at least: 6.2
+ * Requires at least: 6.3
  * Requires PHP:     7.4
  * Version:          1.2.3
  * Author:           Google LLC
@@ -55,7 +55,7 @@ register_deactivation_hook( __FILE__, [ Google\Gemini_Enterprise_For_CX\Admin::c
  * authenticates WooCommerce Store API requests. The "Requires Plugins" header
  * keeps WordPress from activating this plugin without WooCommerce, but that
  * header is only honoured on WordPress 6.5 and later and this plugin supports
- * 6.2, so on 6.2 through 6.4 a store can deactivate WooCommerce and leave this
+ * 6.3, so on 6.3 through 6.4 a store can deactivate WooCommerce and leave this
  * plugin running against classes and functions that no longer exist.
  *
  * Runs on plugins_loaded so that the check sees the final plugin set.

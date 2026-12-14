@@ -341,56 +341,23 @@ class Storefront {
             'gecx-editor-blocks',
             'gemini-enterprise-for-cx'
         );
+        $blocks_dir = dirname( $this->plugin_file ) . '/includes/blocks';
         register_block_type(
-            'gecx/agent-button',
+            $blocks_dir . '/agent-button/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Launcher', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'The AI shopping agent launcher button. Pair it with the "Manual" launcher placement.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
                 'render_callback' => [ $this, 'render_agent_button_shortcode' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
         register_block_type(
-            'gecx/suggested-prompts',
+            $blocks_dir . '/suggested-prompts/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Suggested Prompts', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'AI-generated questions about a product. In the Single Product template it uses the product being viewed; elsewhere, set a Product ID.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
-                'attributes'      => [
-                    'productId' => [
-                        'type'    => 'number',
-                        'default' => 0,
-                    ],
-                ],
-                'uses_context'    => [ 'postId' ],
                 'render_callback' => [ $this, 'render_suggested_prompts_block' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
         register_block_type(
-            'gecx/price-history-link',
+            $blocks_dir . '/price-history-link/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Price History Link', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'Opens the product\'s price history in the chat, shown only when the price is lower than usual. For the Single Product template.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
                 'render_callback' => [ $this, 'render_price_history_link_shortcode' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
     }
@@ -512,7 +479,16 @@ class Storefront {
         $should_load_widget = apply_filters( 'gecx_should_load_widget', ! $defer_until_interaction );
 
         if ( $should_load_widget ) {
-            wp_enqueue_script( 'gecx-widget-script', $urls['script'], [], $version, true );
+            wp_enqueue_script(
+                'gecx-widget-script',
+                $urls['script'],
+                [],
+                $version,
+                [
+                    'strategy'  => 'defer',
+                    'in_footer' => true,
+                ]
+            );
         }
 
         $storefront_asset_file = dirname( $this->plugin_file ) . '/build/scripts/storefront/index.min.asset.php';
@@ -528,7 +504,10 @@ class Storefront {
             $storefront_url,
             $storefront_asset['dependencies'],
             $storefront_asset['version'],
-            true
+            [
+                'strategy'  => 'defer',
+                'in_footer' => true,
+            ]
         );
 
         wp_set_script_translations(

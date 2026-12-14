@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gecx/suggested-prompts",
+	"title": "Gemini Enterprise for CX Suggested Prompts",
+	"category": "widgets",
+	"icon": "format-chat",
+	"description": "AI-generated questions about a product. In the Single Product template it uses the product being viewed; elsewhere, set a Product ID.",
+	"textdomain": "gemini-enterprise-for-cx",
+	"editorScript": "gecx-editor-blocks",
+	"attributes": {
+		"productId": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"usesContext": [ "postId" ],
+	"supports": {
+		"html": false,
+		"multiple": false
+	}
+}
