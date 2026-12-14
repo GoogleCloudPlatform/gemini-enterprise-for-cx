@@ -67,7 +67,7 @@ class ReviewPromptTest extends RestTestCase {
         $_SERVER['HTTP_CART_TOKEN'] = $token;
     }
 
-    private function post_action( string $action ) {
+    private function post_action( string $action ): WP_REST_Response {
         $request = new WP_REST_Request( 'POST', '/gecx/v1/review-prompt' );
         $request->set_body_params( [ 'action' => $action ] );
         return rest_get_server()->dispatch( $request );
@@ -272,7 +272,6 @@ class ReviewPromptTest extends RestTestCase {
 
     public function test_route_stores_each_action_for_the_current_user_only(): void {
         $response = $this->post_action( 'snooze' );
-        $this->assertInstanceOf( WP_REST_Response::class, $response );
         $this->assertSame( 200, $response->get_status() );
         $this->assertSame( 'snoozed', $response->get_data()['state'] );
         $this->assertSame( 'snoozed', Review_Prompt::get_user_state( 1 )['state'] );

@@ -117,6 +117,8 @@ class WC_Session_Mock extends \WC_Session_Handler {
 
 	/**
 	 * Exposes session data for tests.
+	 *
+	 * @return array<string, mixed>
 	 */
 	public function get_session_data_for_test(): array {
 		return $this->_data;
@@ -164,7 +166,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	/**
 	 * Gets session cookie.
 	 *
-	 * @return array|false
+	 * @return array{0: string, 1: int, 2: int, 3: string}|false
 	 */
 	public function get_session_cookie() {
 		if ( ! empty( $_COOKIE ) ) {

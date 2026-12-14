@@ -72,6 +72,12 @@ class BackendWebhooksTest extends RestTestCase {
         return null !== $status ? (string) $status : null;
     }
 
+    /**
+     * Filters seeded webhook IDs down to the backend-managed ones.
+     *
+     * @param array<string, int> $ids Seeded webhook IDs.
+     * @return array<string, int>
+     */
     private function backend_ids( array $ids ): array {
         return array_intersect_key( $ids, array_flip( [ 'created', 'updated', 'deleted', 'restored', 'order' ] ) );
     }

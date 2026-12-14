@@ -19,6 +19,12 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 
 	public int $cookie_set_calls = 0;
 	public int $session_expiration_calls = 0;
+
+	/**
+	 * Recorded session timestamp updates.
+	 *
+	 * @var array<int, array{0: mixed, 1: mixed}>
+	 */
 	public array $session_timestamp_updates = [];
 
 	public function __construct() {
@@ -45,6 +51,11 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 		$this->session_timestamp_updates[] = [ $customer_id, $timestamp ];
 	}
 
+	/**
+	 * Exposes session data for tests.
+	 *
+	 * @return array<string, mixed>
+	 */
 	public function get_session_data_for_test(): array {
 		return $this->_data;
 	}
@@ -53,6 +64,11 @@ class WC_Table_Backed_Session_Mock extends WC_Session_Handler {
 		return $this->_session_expiration ?? 0;
 	}
 
+	/**
+	 * Gets session cookie.
+	 *
+	 * @return array<int, string>|false
+	 */
 	public function get_session_cookie() {
 		foreach ( $_COOKIE as $name => $value ) {
 			if ( 0 !== strpos( (string) $name, 'wp_woocommerce_session_' ) ) {

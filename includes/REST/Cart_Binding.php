@@ -208,8 +208,8 @@ class Cart_Binding {
      * cart (`quantity => 0`, `target_key => ''`) while keeping `agent_qty`
      * unchanged.
      *
-     * @param array $ledger Existing `gecx_merged` ledger.
-     * @return array
+     * @param array<string, mixed> $ledger Existing `gecx_merged` ledger.
+     * @return array<string, mixed>
      */
     private static function mark_ledger_unapplied( array $ledger ): array {
         foreach ( $ledger as $agent_key => $synced_lines ) {
@@ -505,7 +505,7 @@ class Cart_Binding {
      * it.
      *
      * @param string $session_key Session key.
-     * @return array Session data, or [] when there is no row.
+     * @return array<string, mixed> Session data, or [] when there is no row.
      */
     private static function read_session_row( string $session_key ): array {
         global $wpdb;
@@ -525,7 +525,7 @@ class Cart_Binding {
      * Extracts a normalized array of cart line items from raw session storage.
      *
      * @param mixed $raw_cart Serialized or array cart data.
-     * @return array
+     * @return array<string, mixed>
      */
     private static function extract_cart_lines( $raw_cart ): array {
         if ( empty( $raw_cart ) ) {
@@ -587,7 +587,7 @@ class Cart_Binding {
      * database row when table-backed.
      *
      * @param object $session WC()->session.
-     * @return array
+     * @return array<string, mixed>
      */
     private static function read_browser_merged_ledger( $session ): array {
         $customer_id = method_exists( $session, 'get_customer_id' ) ? (string) $session->get_customer_id() : '';
@@ -604,7 +604,7 @@ class Cart_Binding {
      * Normalizes raw `gecx_merged` session storage into an array map.
      *
      * @param mixed $raw Raw serialized or array ledger.
-     * @return array
+     * @return array<string, mixed>
      */
     private static function extract_merged_ledger( $raw ): array {
         if ( empty( $raw ) ) {
@@ -830,7 +830,7 @@ class Cart_Binding {
      * agent keys.
      *
      * @param int $user_id WordPress user ID.
-     * @return array `['cart' => array, 'ledger' => array, 'meta_ledger' => array]`
+     * @return array{cart: array<string, mixed>, ledger: array<string, mixed>, meta_ledger: array<string, mixed>}
      */
     private static function read_user_cart_state( int $user_id ): array {
         $user_key   = (string) $user_id;
@@ -896,7 +896,7 @@ class Cart_Binding {
      * Reads a logged-in user's dedicated `_gecx_merged_{blog_id}` ledger.
      *
      * @param int $user_id WordPress user ID.
-     * @return array
+     * @return array<string, mixed>
      */
     private static function read_user_merged_ledger( int $user_id ): array {
         if ( $user_id <= 0 || ! function_exists( 'get_user_meta' ) ) {
@@ -909,8 +909,8 @@ class Cart_Binding {
      * Persists or deletes a logged-in user's dedicated `_gecx_merged_{blog_id}`
      * ledger (deleting the meta row when empty).
      *
-     * @param int   $user_id WordPress user ID.
-     * @param array $ledger  Per-agent merged line ledger.
+     * @param int                  $user_id WordPress user ID.
+     * @param array<string, mixed> $ledger  Per-agent merged line ledger.
      */
     private static function update_user_merged_ledger( int $user_id, array $ledger ): void {
         if ( $user_id <= 0 ) {
@@ -931,8 +931,8 @@ class Cart_Binding {
      * Updates a logged-in user's persistent cart user meta in WooCommerce's
      * native `['cart' => ...]` format.
      *
-     * @param int   $user_id    WordPress user ID.
-     * @param array $cart_lines Session cart lines.
+     * @param int                      $user_id    WordPress user ID.
+     * @param array<int|string, mixed> $cart_lines Session cart lines.
      */
     private static function update_persistent_user_cart( int $user_id, array $cart_lines ): void {
         if ( function_exists( 'update_user_meta' ) && function_exists( 'get_current_blog_id' ) ) {
@@ -1122,10 +1122,10 @@ class Cart_Binding {
      * Records `$synced_lines` under `$agent_key` in `$ledger`, capping ledger
      * history to the 16 most recent guest tokens.
      *
-     * @param array  $ledger       Existing `gecx_merged` map.
-     * @param string $agent_key    Agent guest session key (`t_...`).
-     * @param array  $synced_lines Updated per-line sync state for `$agent_key`.
-     * @return array
+     * @param array<string, mixed> $ledger       Existing `gecx_merged` map.
+     * @param string               $agent_key    Agent guest session key (`t_...`).
+     * @param array<string, mixed> $synced_lines Updated per-line sync state for `$agent_key`.
+     * @return array<string, mixed>
      */
     private static function record_synced_agent_entry( array $ledger, string $agent_key, array $synced_lines ): array {
         unset( $ledger[ $agent_key ] );
@@ -1142,10 +1142,10 @@ class Cart_Binding {
      * cart) onto `$target_lines`, supporting additions, quantity updates, and
      * removals while respecting `sold_individually` and stock caps.
      *
-     * @param array $target_lines Existing browser/user cart lines.
-     * @param array $source_lines Current agent guest cart lines.
-     * @param array $prev_synced  Previously synced lines for this `$agent_key`.
-     * @return array `['cart' => array, 'synced' => array, 'changed' => bool]`
+     * @param array<int|string, mixed> $target_lines Existing browser/user cart lines.
+     * @param array<int|string, mixed> $source_lines Current agent guest cart lines.
+     * @param array<string, mixed>     $prev_synced  Previously synced lines for this `$agent_key`.
+     * @return array{cart: array<int|string, mixed>, synced: array<string, mixed>, changed: bool}
      */
     private static function apply_agent_cart_diff( array $target_lines, array $source_lines, array $prev_synced ): array {
         $merged        = $target_lines;
@@ -1381,8 +1381,8 @@ class Cart_Binding {
      * Builds a map from canonical line signature to cart item key for
      * non-composite lines in `$lines`.
      *
-     * @param array $lines Cart lines.
-     * @return array
+     * @param array<int|string, mixed> $lines Cart lines.
+     * @return array<string, string>
      */
     private static function build_signature_map( array $lines ): array {
         $map = [];
@@ -1402,9 +1402,9 @@ class Cart_Binding {
      * Locates the target cart item key in `$merged` corresponding to a
      * previously synced ledger entry.
      *
-     * @param array $merged        Current target cart lines.
-     * @param array $signature_map Signature-to-key map on `$merged`.
-     * @param array $prev_entry    Entry from `gecx_merged[$agent_key]`.
+     * @param array<int|string, mixed> $merged        Current target cart lines.
+     * @param array<string, string>    $signature_map Signature-to-key map on `$merged`.
+     * @param array<string, mixed>     $prev_entry    Entry from `gecx_merged[$agent_key]`.
      * @return string|null
      */
     private static function find_synced_target_key( array $merged, array $signature_map, array $prev_entry ): ?string {
@@ -1429,8 +1429,8 @@ class Cart_Binding {
     /**
      * Extracts compact product/variation identity fields for ledger storage.
      *
-     * @param array $line Cart line array.
-     * @return array
+     * @param array<string, mixed> $line Cart line array.
+     * @return array{product_id: int, variation_id: int, variation: array<mixed>}
      */
     private static function minimal_line_identity( array $line ): array {
         return [
@@ -1454,7 +1454,7 @@ class Cart_Binding {
     /**
      * Strips cached line subtotal/tax fields so WooCommerce recalculates them.
      *
-     * @param array $line Cart line (by reference).
+     * @param array<string, mixed> $line Cart line (by reference).
      */
     private static function strip_cached_line_totals( array &$line ): void {
         unset(
@@ -1470,11 +1470,11 @@ class Cart_Binding {
      * Combines an incoming quantity into an existing cart line in `$merged`,
      * enforcing `sold_individually` and stock caps and clearing stale totals.
      *
-     * @param array    $merged            Target cart lines array (by reference).
-     * @param string   $target_key        Existing cart item key in `$merged`.
-     * @param float    $incoming_qty      Quantity to add.
-     * @param bool     $sold_individually Whether the product is sold individually.
-     * @param float|null $stock_cap         Maximum stock quantity, or null if uncapped.
+     * @param array<int|string, mixed> $merged            Target cart lines array (by reference).
+     * @param string                   $target_key        Existing cart item key in `$merged`.
+     * @param float                    $incoming_qty      Quantity to add.
+     * @param bool                     $sold_individually Whether the product is sold individually.
+     * @param float|null               $stock_cap         Maximum stock quantity, or null if uncapped.
      */
     private static function combine_into_existing_cart_line( array &$merged, string $target_key, float $incoming_qty, bool $sold_individually, ?float $stock_cap ): void {
         $existing_qty = isset( $merged[ $target_key ]['quantity'] ) ? (float) $merged[ $target_key ]['quantity'] : 0.0;
@@ -1493,8 +1493,8 @@ class Cart_Binding {
      * Whether two non-composite cart lines refer to the same product,
      * variation ID, and sorted variation attribute map.
      *
-     * @param mixed $existing Existing cart line entry.
-     * @param array $incoming Incoming cart line entry.
+     * @param mixed                $existing Existing cart line entry.
+     * @param array<string, mixed> $incoming Incoming cart line entry.
      * @return bool
      */
     private static function lines_match_product_and_variation( $existing, array $incoming ): bool {
@@ -1519,8 +1519,8 @@ class Cart_Binding {
      * Extracts custom item data fields from a cart line, stripping standard
      * WooCommerce cart-line bookkeeping fields.
      *
-     * @param array $line Cart line array.
-     * @return array
+     * @param array<string, mixed> $line Cart line array.
+     * @return array<int|string, mixed>
      */
     private static function extract_custom_cart_item_data( array $line ): array {
         $custom = $line;
@@ -1547,10 +1547,10 @@ class Cart_Binding {
      * `WC_Cart::generate_cart_id()`, working even on REST routes where
      * `WC()->cart` has not been instantiated.
      *
-     * @param int   $product_id     Product ID.
-     * @param int   $variation_id   Variation ID.
-     * @param array $variation      Variation attributes.
-     * @param array $cart_item_data Custom cart item data.
+     * @param int                      $product_id     Product ID.
+     * @param int                      $variation_id   Variation ID.
+     * @param array<mixed>             $variation      Variation attributes.
+     * @param array<int|string, mixed> $cart_item_data Custom cart item data.
      * @return string Generated key.
      */
     private static function generate_wc_cart_id( int $product_id, int $variation_id, array $variation, array $cart_item_data ): string {
@@ -1586,7 +1586,7 @@ class Cart_Binding {
      * Whether a cart line participates in parent/child bundle or composite key
      * references that must keep separate line entries.
      *
-     * @param array $line Cart line array.
+     * @param array<string, mixed> $line Cart line array.
      * @return bool
      */
     private static function is_composite_cart_line( array $line ): bool {
@@ -1602,7 +1602,7 @@ class Cart_Binding {
      * Computes a canonical identity signature for a cart line based on
      * product_id, variation_id, variation attributes, and custom item data.
      *
-     * @param array $line Cart line array.
+     * @param array<string, mixed> $line Cart line array.
      * @return string Signature, or '' when invalid.
      */
     private static function cart_line_signature( array $line ): string {
@@ -1656,10 +1656,10 @@ class Cart_Binding {
      * Writes updated cart lines and `gecx_merged` ledger into a
      * `woocommerce_sessions` SQL row and evicts its object-cache entry.
      *
-     * @param string     $session_key     Session key.
-     * @param array      $cart_lines      Merged cart lines.
-     * @param string     $gecx_session_id Optional GECX session ID to preserve.
-     * @param array|null $ledger          Optional `gecx_merged` ledger to persist.
+     * @param string                    $session_key     Session key.
+     * @param array<int|string, mixed>  $cart_lines      Merged cart lines.
+     * @param string                    $gecx_session_id Optional GECX session ID to preserve.
+     * @param array<string, mixed>|null $ledger          Optional `gecx_merged` ledger to persist.
      * @return bool True when the database write succeeded.
      */
     private static function write_session_row_cart( string $session_key, array $cart_lines, string $gecx_session_id = '', ?array $ledger = null ): bool {
@@ -1702,8 +1702,8 @@ class Cart_Binding {
      * `woocommerce_sessions` SQL row without creating a phantom row when none
      * exists.
      *
-     * @param string $session_key Session key.
-     * @param array  $ledger      Updated ledger, or `[]` to remove `gecx_merged`.
+     * @param string               $session_key Session key.
+     * @param array<string, mixed> $ledger      Updated ledger, or `[]` to remove `gecx_merged`.
      */
     private static function set_session_row_ledger( string $session_key, array $ledger ): void {
         global $wpdb;
