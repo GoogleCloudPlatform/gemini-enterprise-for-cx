@@ -42,7 +42,7 @@ export const PDP_EXCLUDED_CONTAINERS = [
  * Reports a failure that would otherwise be invisible.
  *
  * @param {string} context What was being attempted.
- * @param {*} err The rejection value.
+ * @param {unknown} err The rejection value.
  */
 export function reportError(context, err) {
   window.console?.warn?.(`[gecx] ${context} failed:`, err);
@@ -132,7 +132,8 @@ export function isElementVisible(el) {
   if (style.display === 'none' || style.visibility === 'hidden') {
     return false;
   }
-  return Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  const hasLayoutBox = el instanceof HTMLElement && Boolean(el.offsetWidth || el.offsetHeight);
+  return hasLayoutBox || el.getClientRects().length > 0;
 }
 
 /**

@@ -27,14 +27,9 @@ export default [
     },
     rules: {
       'prettier/prettier': 'off',
-      // Closure Compiler annotations compatibility
       'jsdoc/require-returns-description': 'off',
       'jsdoc/check-line-alignment': 'off',
-      'jsdoc/reject-any-type': 'off',
-      'jsdoc/reject-function-type': 'off',
       'jsdoc/no-undefined-types': 'off',
-      'jsdoc/valid-types': 'off',
-      'jsdoc/require-param': 'off',
       camelcase: [
         'error',
         {
@@ -45,7 +40,6 @@ export default [
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-nested-ternary': 'off',
       'object-shorthand': 'off',
-      'react-hooks/rules-of-hooks': 'off',
     },
   },
 ];

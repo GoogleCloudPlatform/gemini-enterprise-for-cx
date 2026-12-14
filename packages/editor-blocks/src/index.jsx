@@ -55,6 +55,7 @@ registerBlockType('gecx/agent-button', {
       'gemini-enterprise-for-cx'),
   category: 'widgets',
   icon: 'format-chat',
+  attributes: {},
   supports: {html: false, multiple: false},
   edit: function() {
     return <Placeholder label={__('AI shopping agent', 'gemini-enterprise-for-cx')} />;
@@ -75,6 +76,9 @@ registerBlockType('gecx/suggested-prompts', {
   attributes: {productId: {type: 'number', default: 0}},
   usesContext: ['postId'],
   supports: {html: false, multiple: false},
+  /**
+   * @param {{ attributes: { productId?: number }, setAttributes: (attrs: { productId: number }) => void }} props
+   */
   edit: function(props) {
     const productId = props.attributes.productId || 0;
     const label = productId > 0 ?
@@ -96,7 +100,7 @@ registerBlockType('gecx/suggested-prompts', {
                   'gemini-enterprise-for-cx')}
               type="number"
               value={productId > 0 ? String(productId) : ''}
-              onChange={function(value) {
+              onChange={function(/** @type {string} */ value) {
                 const id = parseInt(value, 10);
                 props.setAttributes({productId: id > 0 ? id : 0});
               }}
@@ -120,6 +124,7 @@ registerBlockType('gecx/price-history-link', {
       'gemini-enterprise-for-cx'),
   category: 'widgets',
   icon: 'chart-line',
+  attributes: {},
   supports: {html: false, multiple: false},
   edit: function() {
     return <Placeholder label={__('Price history', 'gemini-enterprise-for-cx')} />;

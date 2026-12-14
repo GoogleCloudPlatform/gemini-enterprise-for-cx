@@ -32,7 +32,8 @@ function getVariationFormProductId(form) {
   if (fromData) {
     return fromData;
   }
-  return form.querySelector('input[name="product_id"]')?.value || '';
+  const input = form.querySelector('input[name="product_id"]');
+  return input instanceof HTMLInputElement ? input.value || '' : '';
 }
 
 /**
@@ -40,7 +41,7 @@ function getVariationFormProductId(form) {
  * variation form's product ID.
  *
  * @param {?Element} form Variation form element.
- * @param {*} rawVariationId Selected variation ID or empty.
+ * @param {unknown} rawVariationId Selected variation ID or empty.
  */
 function syncPriceHistoryVariant(form, rawVariationId) {
   const parsed = Number(rawVariationId);
@@ -86,24 +87,25 @@ export function initPriceHistoryVariationSync() {
   }
 
   let justBound = false;
-  if (
-    !jqueryVariationListenersBound &&
-    window.jQuery &&
-    typeof window.jQuery(document).on === 'function'
-  ) {
+  const $doc = window.jQuery?.(document);
+  if (!jqueryVariationListenersBound && typeof $doc?.on === 'function') {
     jqueryVariationListenersBound = true;
     justBound = true;
 
     // Bound to document rather than <body>, which pjax-style navigation can replace.
-    window.jQuery(document).on('found_variation.gecx', 'form.variations_form', function (event, variation) {
+    $doc.on('found_variation.gecx', 'form.variations_form', function (_event, variation) {
       if (!isMainVariationForm(this)) {
         return;
       }
-      syncPriceHistoryVariant(this, variation?.variation_id || '');
+      const variationId =
+        variation && typeof variation === 'object' && 'variation_id' in variation
+          ? variation.variation_id
+          : '';
+      syncPriceHistoryVariant(this, variationId || '');
     });
 
     // hide_variation is triggered on .single_variation and bubbles to the form.
-    window.jQuery(document).on('reset_data.gecx hide_variation.gecx', 'form.variations_form', function () {
+    $doc.on('reset_data.gecx hide_variation.gecx', 'form.variations_form', function () {
       if (!isMainVariationForm(this)) {
         return;
       }
@@ -124,7 +126,7 @@ export function initPriceHistoryVariationSync() {
         continue;
       }
       const input = form.querySelector('input[name="variation_id"]');
-      if (input && Number(input.value) > 0) {
+      if (input instanceof HTMLInputElement && Number(input.value) > 0) {
         syncPriceHistoryVariant(form, input.value);
         break;
       }

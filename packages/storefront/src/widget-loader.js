@@ -24,6 +24,7 @@ const DEFERRED_TRIGGER_SELECTOR = [
   '.gecx-mobile-header-button',
 ].join(', ');
 
+/** @type {Promise<void> | null} */
 let widgetScriptPromise = null;
 
 /**
@@ -47,26 +48,28 @@ export function loadWidget() {
     return widgetScriptPromise;
   }
 
-  widgetScriptPromise = new Promise((resolve, reject) => {
-    const existing =
-      document.getElementById('gecx-widget-script-js') ||
-      document.querySelector(`script[src="${scriptUrl}"]`);
-    if (existing) {
-      resolve();
-      return;
-    }
-    const script = document.createElement('script');
-    script.id = 'gecx-widget-script-js';
-    script.src = scriptUrl;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = (err) => {
-      widgetScriptPromise = null;
-      reportError('widget script load', err);
-      reject(err);
-    };
-    document.head.appendChild(script);
-  });
+  widgetScriptPromise = /** @type {Promise<void>} */ (
+    new Promise((resolve, reject) => {
+      const existing =
+        document.getElementById('gecx-widget-script-js') ||
+        document.querySelector(`script[src="${scriptUrl}"]`);
+      if (existing) {
+        resolve();
+        return;
+      }
+      const script = document.createElement('script');
+      script.id = 'gecx-widget-script-js';
+      script.src = scriptUrl;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = (err) => {
+        widgetScriptPromise = null;
+        reportError('widget script load', err);
+        reject(err);
+      };
+      document.head.appendChild(script);
+    })
+  );
 
   return widgetScriptPromise;
 }
@@ -96,7 +99,7 @@ export function initDeferredWidgetListeners() {
   // wp_localize_script() casts top-level scalars to strings, so PHP false
   // arrives as "". Accept both, and "0", so deferred loading actually defers.
   const deferred =
-    Boolean(config) &&
+    config !== null &&
     (config.shouldLoadWidget === false ||
       config.shouldLoadWidget === '' ||
       config.shouldLoadWidget === '0');
@@ -104,12 +107,14 @@ export function initDeferredWidgetListeners() {
     return;
   }
 
+  /** @param {Event} e */
   const onDeferredInteraction = (e) => {
-    const target = e.target?.closest?.(DEFERRED_TRIGGER_SELECTOR) ?? null;
+    const eventTarget = e.target instanceof Element ? e.target : null;
+    const target = eventTarget?.closest?.(DEFERRED_TRIGGER_SELECTOR) ?? null;
     if (!target) {
       return;
     }
-    if (e.type === 'keydown') {
+    if (e.type === 'keydown' && e instanceof KeyboardEvent) {
       const isEnter = e.key === 'Enter';
       const isSpace = e.key === ' ' || e.key === 'Spacebar';
       if (!isEnter && !isSpace) {
@@ -126,7 +131,7 @@ export function initDeferredWidgetListeners() {
         const btn = target.matches('gecx-agent-button')
           ? target
           : target.querySelector('gecx-agent-button');
-        if (typeof btn?.click === 'function') {
+        if (btn instanceof HTMLElement && typeof btn.click === 'function') {
           setTimeout(() => {
             btn.click();
           }, 50);

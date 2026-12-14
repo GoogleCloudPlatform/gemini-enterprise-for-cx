@@ -165,7 +165,7 @@ function isAwaitingReveal(button) {
  *
  * @param {string} tagName Container tag name.
  * @param {string} className Container class list.
- * @return {?Element}
+ * @return {?HTMLElement}
  */
 function createLauncherContainer(tagName, className) {
   const cfg = getStorefrontConfig();
@@ -249,6 +249,7 @@ export function initNavPlacement() {
  */
 function findMobileHeaderAnchor() {
   for (const selector of MOBILE_TOGGLE_SELECTORS) {
+    /** @type {Element | null} */
     let found = null;
     queryEach(selector, (el) => {
       if (!found && !el.closest(FOOTER_SELECTOR) && isElementVisible(el) && isOnScreen(el)) {
@@ -262,6 +263,7 @@ function findMobileHeaderAnchor() {
 
   if (window.innerWidth < 768) {
     for (const selector of MOBILE_CART_SELECTORS) {
+      /** @type {Element | null} */
       let found = null;
       queryEach(selector, (el) => {
         if (!found && isElementVisible(el)) {
@@ -340,7 +342,7 @@ export function ensureVisibleLauncher() {
   });
 
   if (visible || hiddenByWidget) {
-    if (fallback) {
+    if (fallback instanceof HTMLElement) {
       fallback.style.display = 'none';
     }
     return;
@@ -358,7 +360,9 @@ export function ensureVisibleLauncher() {
     }
     document.body.appendChild(fallback);
   }
-  fallback.style.removeProperty('display');
+  if (fallback instanceof HTMLElement) {
+    fallback.style.removeProperty('display');
+  }
 }
 
 /**
@@ -381,7 +385,7 @@ export function initMobileHeaderPlacement() {
     if (!mobileButton) {
       mobileButton = createLauncherContainer('div', 'gecx-mobile-header-button');
     }
-    if (mobileButton) {
+    if (mobileButton instanceof HTMLElement) {
       mobileButton.style.removeProperty('display');
       let rowContainer = findMobileHeaderRowContainer(anchor);
       if (!rowContainer) {
@@ -417,14 +421,18 @@ export function initMobileHeaderPlacement() {
       }
     }
     for (const item of navItems) {
-      item.style.setProperty('display', 'none', 'important');
+      if (item instanceof HTMLElement) {
+        item.style.setProperty('display', 'none', 'important');
+      }
     }
   } else {
-    if (mobileButton) {
+    if (mobileButton instanceof HTMLElement) {
       mobileButton.style.display = 'none';
     }
     for (const item of navItems) {
-      item.style.removeProperty('display');
+      if (item instanceof HTMLElement) {
+        item.style.removeProperty('display');
+      }
     }
   }
 
@@ -438,6 +446,7 @@ export function initMobileHeaderPlacement() {
  */
 function findProductScope() {
   for (const selector of PRODUCT_SCOPE_SELECTORS) {
+    /** @type {Element | null} */
     let found = null;
     queryEach(selector, (el) => {
       if (!found && !el.closest(PDP_EXCLUDED_CONTAINERS)) {
@@ -449,6 +458,33 @@ function findProductScope() {
     }
   }
   return document;
+}
+
+/**
+ * Finds the first PDP target element matching PDP_TARGET_SELECTORS outside
+ * excluded containers.
+ *
+ * @param {Document|Element} scope Query root.
+ * @return {?Element}
+ */
+function findPdpTarget(scope) {
+  for (const selector of PDP_TARGET_SELECTORS) {
+    /** @type {Element | null} */
+    let found = null;
+    queryEach(
+      selector,
+      (el) => {
+        if (!found && !el.closest(PDP_EXCLUDED_CONTAINERS)) {
+          found = el;
+        }
+      },
+      scope
+    );
+    if (found) {
+      return found;
+    }
+  }
+  return null;
 }
 
 /**
@@ -464,22 +500,7 @@ export function initPdpPlacement() {
     return;
   }
 
-  const scope = findProductScope();
-  let pdpTarget = null;
-  for (const selector of PDP_TARGET_SELECTORS) {
-    queryEach(
-      selector,
-      (el) => {
-        if (!pdpTarget && !el.closest(PDP_EXCLUDED_CONTAINERS)) {
-          pdpTarget = el;
-        }
-      },
-      scope
-    );
-    if (pdpTarget) {
-      break;
-    }
-  }
+  const pdpTarget = findPdpTarget(findProductScope());
   if (!pdpTarget) {
     return;
   }

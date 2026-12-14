@@ -12,6 +12,7 @@
     "dev": "wp-build --watch",
     "lint:js": "oxlint packages/ && eslint packages/",
     "lint": "npm run lint:js",
+    "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test --project=placement",
     "test:e2e:wp-env": "WP_BASE_URL=${WP_BASE_URL:-http://localhost:8888} playwright test --project=e2e",
     "test:e2e:themes": "WP_BASE_URL=${WP_BASE_URL:-http://localhost:8888} playwright test --project=themes",
@@ -37,6 +38,7 @@
     "@wordpress/i18n": "^6.30.0",
     "eslint": "^9.39.5",
     "eslint-plugin-oxlint": "^1.87.0",
-    "oxlint": "^1.87.0"
+    "oxlint": "^1.87.0",
+    "typescript": "^6.0.3"
   }
 }

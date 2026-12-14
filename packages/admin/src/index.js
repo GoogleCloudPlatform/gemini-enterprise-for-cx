@@ -34,8 +34,10 @@ const REST_PUBLIC_KEY_ENDPOINT = '/wp-json/gecx/v1/public-key';
 const REST_NAMESPACE_PATTERN = '/wp-json/gecx/v1/*';
 const REST_BASE_PATH = '/wp-json/';
 
-let buttonConfigDebounceTimer = null;
-let savedIndicatorTimer = null;
+/** @type {number | undefined} */
+let buttonConfigDebounceTimer;
+/** @type {number | undefined} */
+let savedIndicatorTimer;
 
 /**
  * Shows or hides an element by ID while preserving its CSS display value.
@@ -58,7 +60,7 @@ function setElementVisible(id, visible) {
 function updateAgentStatusUI(isEnabled) {
   for (const id of ['gecx_pdp_prompts_enabled', 'gecx_price_history_link_enabled']) {
     const input = document.getElementById(id);
-    if (input) {
+    if (input instanceof HTMLInputElement) {
       input.disabled = !isEnabled;
     }
   }
@@ -151,19 +153,34 @@ async function saveToggleSetting(checkbox, settingKey, errorMessage, logMessage)
 }
 
 /**
+ * Reads the string value of an input or select element by ID.
+ *
+ * @param {string} id Element ID.
+ * @param {string} fallback Default value when missing or empty.
+ * @return {string}
+ */
+function getFieldValue(id, fallback) {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+    return el.value || fallback;
+  }
+  return fallback;
+}
+
+/**
  * Saves the Launcher Placement & Appearance settings via the WP Settings REST API.
  */
 async function saveButtonConfig() {
+  const placementInput = document.querySelector('input[name="gecx_button_placement"]:checked');
   const placement =
-    document.querySelector('input[name="gecx_button_placement"]:checked')?.value || 'nav_menu';
-  const floatingPos =
-    document.getElementById('gecx_button_floating_position')?.value || 'bottom_center';
-  const displayStyle =
-    document.getElementById('gecx_button_display_style')?.value || 'responsive';
-  const label = document.getElementById('gecx_button_label')?.value || '';
-  const shortLabel = document.getElementById('gecx_button_short_label')?.value || '';
-  const enableShimmer = document.getElementById('gecx_button_enable_shimmer')?.checked ? 1 : 0;
-  const navMenuTarget = document.getElementById('gecx_nav_menu_target')?.value || '';
+    placementInput instanceof HTMLInputElement ? placementInput.value || 'nav_menu' : 'nav_menu';
+  const floatingPos = getFieldValue('gecx_button_floating_position', 'bottom_center');
+  const displayStyle = getFieldValue('gecx_button_display_style', 'responsive');
+  const label = getFieldValue('gecx_button_label', '');
+  const shortLabel = getFieldValue('gecx_button_short_label', '');
+  const shimmerInput = document.getElementById('gecx_button_enable_shimmer');
+  const enableShimmer = shimmerInput instanceof HTMLInputElement && shimmerInput.checked ? 1 : 0;
+  const navMenuTarget = getFieldValue('gecx_nav_menu_target', '');
 
   try {
     await apiFetch({
@@ -232,10 +249,12 @@ async function handleUnlinkAgent(button) {
   button.textContent = __('Disconnecting…', 'gemini-enterprise-for-cx');
 
   try {
-    const res = await apiFetch({
-      path: '/gecx/v1/unlink-agent',
-      method: 'POST',
-    });
+    const res = /** @type {{ success?: boolean, message?: string } | null} */ (
+      await apiFetch({
+        path: '/gecx/v1/unlink-agent',
+        method: 'POST',
+      })
+    );
 
     if (res?.success) {
       window.location.href = `${window.location.pathname}?page=gemini-enterprise-for-cx`;
@@ -249,10 +268,11 @@ async function handleUnlinkAgent(button) {
     button.disabled = false;
     button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
   } catch (err) {
-    showNotice(
-      'error',
-      err?.message || __('Error disconnecting agent.', 'gemini-enterprise-for-cx')
-    );
+    const message =
+      err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+        ? err.message
+        : '';
+    showNotice('error', message || __('Error disconnecting agent.', 'gemini-enterprise-for-cx'));
     button.disabled = false;
     button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
   }
@@ -310,12 +330,12 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.id === 'gecx_agent_enabled') {
+  if (target.id === 'gecx_agent_enabled' && target instanceof HTMLInputElement) {
     handleAgentEnabledChange(target);
     return;
   }
 
-  if (target.id === 'gecx_pdp_prompts_enabled') {
+  if (target.id === 'gecx_pdp_prompts_enabled' && target instanceof HTMLInputElement) {
     saveToggleSetting(
       target,
       'gecx_pdp_prompts_enabled',
@@ -325,7 +345,7 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.id === 'gecx_price_history_link_enabled') {
+  if (target.id === 'gecx_price_history_link_enabled' && target instanceof HTMLInputElement) {
     saveToggleSetting(
       target,
       'gecx_price_history_link_enabled',
@@ -335,7 +355,7 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.matches('input[name="gecx_button_placement"]')) {
+  if (target instanceof HTMLInputElement && target.matches('input[name="gecx_button_placement"]')) {
     setElementVisible('gecx_floating_position_row', target.value === 'floating');
     setElementVisible('gecx_nav_menu_target_row', target.value === 'nav_menu');
     setElementVisible('gecx-manual-placement-tip', target.value === 'manual');
@@ -375,14 +395,14 @@ document.addEventListener('click', (event) => {
   }
 
   const unlinkBtn = target.closest('#gecx-unlink-agent-btn');
-  if (unlinkBtn) {
+  if (unlinkBtn instanceof HTMLButtonElement) {
     event.preventDefault();
     handleUnlinkAgent(unlinkBtn);
     return;
   }
 
   const reviewBtn = target.closest('#gecx-review-prompt [data-gecx-review-action]');
-  if (reviewBtn) {
+  if (reviewBtn instanceof HTMLElement) {
     handleReviewPromptAction(reviewBtn);
     return;
   }
