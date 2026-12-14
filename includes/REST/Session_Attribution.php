@@ -238,8 +238,9 @@ class Session_Attribution {
             }
         }
 
-        if ( isset( WC()->session ) ) {
-            WC()->session->set( 'gecx_session_id', $session_id );
+        $session = WC()->session;
+        if ( null !== $session ) {
+            $session->set( 'gecx_session_id', $session_id );
         }
 
         // Persist the session ID in a first-party HttpOnly cookie so both
@@ -256,8 +257,8 @@ class Session_Attribution {
         $current_user_key = is_user_logged_in()
             ? (string) get_current_user_id()
             : '';
-        $wc_customer_key  = isset( WC()->session )
-            ? (string) WC()->session->get_customer_id()
+        $wc_customer_key  = null !== $session
+            ? (string) $session->get_customer_id()
             : '';
 
         $session_key    = '';
@@ -379,7 +380,7 @@ class Session_Attribution {
         $expiry = time() + (int) apply_filters( 'wc_session_expiration', 2 * DAY_IN_SECONDS );
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Direct query required to sync WooCommerce session data across requests.
-        $sync_result = $wpdb->query( $wpdb->prepare(
+        $sync_result = $wpdb->query( (string) $wpdb->prepare(
             'INSERT INTO %i (session_key, session_value, session_expiry)
              VALUES (%s, %s, %d)
              ON DUPLICATE KEY UPDATE session_value = %s, session_expiry = %d',
@@ -461,8 +462,9 @@ class Session_Attribution {
     public static function get_gecx_session_id_safely( bool $include_cookie = true, bool $persist_to_wc_session = true ) {
         $session_id = '';
         if ( function_exists( 'WC' ) ) {
-            if ( isset( WC()->session ) ) {
-                $session_id = (string) ( WC()->session->get( 'gecx_session_id' ) ?? '' );
+            $session = WC()->session;
+            if ( null !== $session ) {
+                $session_id = (string) ( $session->get( 'gecx_session_id' ) ?? '' );
             }
             if ( ! empty( $session_id ) ) {
                 return $session_id;
@@ -472,8 +474,8 @@ class Session_Attribution {
             // on read-only attribution checks.
             global $wpdb;
             $candidate_keys = [];
-            if ( isset( WC()->session ) ) {
-                $wc_key = (string) WC()->session->get_customer_id();
+            if ( null !== $session ) {
+                $wc_key = (string) $session->get_customer_id();
                 if ( '' !== $wc_key ) {
                     $candidate_keys[] = $wc_key;
                 }
@@ -510,8 +512,11 @@ class Session_Attribution {
             $cookie_session_id = sanitize_text_field( wp_unslash( $_COOKIE[ self::SESSION_COOKIE_NAME ] ) );
             if ( self::is_valid_session_id( $cookie_session_id ) ) {
                 $session_id = $cookie_session_id;
-                if ( $persist_to_wc_session && function_exists( 'WC' ) && isset( WC()->session ) ) {
-                    WC()->session->set( 'gecx_session_id', $session_id );
+                if ( $persist_to_wc_session && function_exists( 'WC' ) ) {
+                    $wc_session = WC()->session;
+                    if ( null !== $wc_session ) {
+                        $wc_session->set( 'gecx_session_id', $session_id );
+                    }
                 }
             }
         }

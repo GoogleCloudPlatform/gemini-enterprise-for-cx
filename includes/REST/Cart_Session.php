@@ -327,10 +327,13 @@ class Cart_Session {
      * the loaded cart is the browser's own.
      */
     private static function maybe_set_browser_cart_cookies(): void {
-        if ( ! function_exists( 'WC' ) || ! isset( WC()->cart ) || ! function_exists( 'wc_setcookie' ) ) {
+        if ( ! function_exists( 'WC' ) || ! function_exists( 'wc_setcookie' ) ) {
             return;
         }
-        $cart     = WC()->cart;
+        $cart = WC()->cart;
+        if ( null === $cart ) {
+            return;
+        }
         $is_empty = $cart->is_empty();
 
         if ( ! $is_empty ) {
@@ -471,9 +474,10 @@ class Cart_Session {
             return $response;
         }
 
-        if ( isset( WC()->cart ) ) {
-            $cart_for_session = (array) WC()->cart->get_cart_for_session();
-            $has_cart_items   = ! empty( $cart_for_session ) || ! WC()->cart->is_empty();
+        $cart = WC()->cart;
+        if ( null !== $cart ) {
+            $cart_for_session = (array) $cart->get_cart_for_session();
+            $has_cart_items   = ! empty( $cart_for_session ) || ! $cart->is_empty();
 
             $has_cookie = self::has_woocommerce_session_cookie();
 
@@ -492,7 +496,7 @@ class Cart_Session {
             // GET can overwrite a concurrent add-to-cart / cart-session merge or
             // resurrect a merged guest session row.
             if ( $is_mutation ) {
-                WC()->cart->persistent_cart_update();
+                $cart->persistent_cart_update();
             }
 
             // A Cart-Token selects the session of whoever holds it, and WooCommerce
@@ -507,16 +511,16 @@ class Cart_Session {
             $has_verified_origin = ! $has_cart_token || true === Auth_Context::verify_request_origin( $request );
             $bound_session_id    = Session_Attribution::get_gecx_session_id_safely( $has_verified_origin, $is_mutation );
 
-            $uses_sql_session_handler = ! isset( WC()->session )
+            $session                  = WC()->session;
+            $uses_sql_session_handler = null === $session
                 || ! class_exists( 'WC_Session_Handler' )
-                || WC()->session instanceof \WC_Session_Handler
-                || ( class_exists( '\Automattic\WooCommerce\StoreApi\SessionHandler' ) && WC()->session instanceof \Automattic\WooCommerce\StoreApi\SessionHandler );
+                || $session instanceof \WC_Session_Handler
+                || ( class_exists( '\Automattic\WooCommerce\StoreApi\SessionHandler' ) && $session instanceof \Automattic\WooCommerce\StoreApi\SessionHandler );
 
             // Persist through WC()->session API on cart mutations so custom session handlers (Redis/Memcached) stay in sync.
             // Never dirty WC()->session or call save_data() on read-only GET requests (whether SQL or external
             // Redis/Memcached handlers), because save_data() writes the entire request-start cart snapshot back
             // to the session store and would overwrite concurrent cart updates.
-            $session = WC()->session;
             if ( $is_mutation && null !== $session ) {
                 $session->set( 'cart', $cart_for_session );
                 if ( ! empty( $bound_session_id ) ) {
@@ -537,8 +541,8 @@ class Cart_Session {
                 }
             }
 
-            if ( empty( $session_key ) && isset( WC()->session ) ) {
-                $session_key = (string) WC()->session->get_customer_id();
+            if ( empty( $session_key ) && null !== $session ) {
+                $session_key = (string) $session->get_customer_id();
             }
 
             if ( empty( $session_key ) ) {

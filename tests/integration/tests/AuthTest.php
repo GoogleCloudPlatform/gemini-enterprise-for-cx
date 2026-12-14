@@ -917,6 +917,7 @@ class AuthTest extends RestTestCase {
         $this->assertEquals( 'RS256', $header['alg'] );
 
         $payload = $this->decode_jwt_payload( $jwt );
+        $this->assertNotNull( $payload );
         $this->assertEquals( $user_id, $payload['user_id'] );
 
         // The corrupt key is gone, not left in place to fail again next time.
@@ -1080,6 +1081,7 @@ class AuthTest extends RestTestCase {
         $cust_jwt = Auth::generate_customer_jwt();
         $this->assertNotNull( $cust_jwt );
         $cust_payload = $this->decode_jwt_payload( $cust_jwt );
+        $this->assertNotNull( $cust_payload );
         $this->assertFalse( $cust_payload['is_admin'] );
 
         // Customer user should be rejected from obtaining an admin JWT
@@ -1091,6 +1093,7 @@ class AuthTest extends RestTestCase {
         $admin_jwt = Auth::generate_admin_jwt( 1, 300, 'admin@example.com' );
         $this->assertNotNull( $admin_jwt );
         $admin_payload = $this->decode_jwt_payload( $admin_jwt );
+        $this->assertNotNull( $admin_payload );
         $this->assertTrue( $admin_payload['is_admin'] );
     }
 
@@ -1165,7 +1168,8 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_decrypt_private_key_gcm_auth_failure_on_tampered_ciphertext(): void {
-        $keypair   = Auth::get_or_generate_keypair();
+        $keypair = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $keypair );
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
@@ -1178,7 +1182,8 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_decrypt_private_key_gcm_auth_failure_on_tampered_tag(): void {
-        $keypair   = Auth::get_or_generate_keypair();
+        $keypair = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $keypair );
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
@@ -1191,7 +1196,8 @@ class AuthTest extends RestTestCase {
     }
 
     public function test_decrypt_private_key_gcm_auth_failure_on_tampered_iv(): void {
-        $keypair   = Auth::get_or_generate_keypair();
+        $keypair = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $keypair );
         $encrypted = Auth::encrypt_private_key( $keypair['private_key'] );
         $this->assertNotNull( $encrypted );
 
@@ -1213,7 +1219,8 @@ class AuthTest extends RestTestCase {
     public function test_salt_rotation_replaces_the_unreadable_keypair(): void {
         delete_option( 'gecx_keypair' );
 
-        $keypair         = Auth::get_or_generate_keypair();
+        $keypair = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $keypair );
         $original_pub    = $keypair['public_key'];
         $original_record = get_option( 'gecx_keypair' );
 
@@ -1270,6 +1277,7 @@ class AuthTest extends RestTestCase {
         update_option( 'gecx_private_key', $encrypted );
 
         $read = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $read );
 
         // The existing key is adopted, not thrown away: regenerating here would
         // invalidate every signature the agent has already been handed.
@@ -1288,6 +1296,7 @@ class AuthTest extends RestTestCase {
 
     public function test_migrated_keypair_still_signs_and_verifies(): void {
         $original = Auth::get_or_generate_keypair();
+        $this->assertNotNull( $original );
         $encrypted = Auth::encrypt_private_key( $original['private_key'] );
         delete_option( 'gecx_keypair' );
         update_option( 'gecx_public_key', $original['public_key'] );

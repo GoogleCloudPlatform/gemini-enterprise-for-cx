@@ -596,8 +596,9 @@ class RestApiTest extends RestTestCase {
         $this->assertEquals( 200, $res->get_status() );
         $this->assertEquals( [ 'success' => true ], $res->get_data() );
 
-        if ( function_exists( 'WC' ) && null !== WC()->session ) {
-            $this->assertEquals( $session_id, WC()->session->get( 'gecx_session_id' ) );
+        $session = function_exists( 'WC' ) ? WC()->session : null;
+        if ( null !== $session ) {
+            $this->assertEquals( $session_id, $session->get( 'gecx_session_id' ) );
         }
 
         // Also test plain alphanumeric session token
@@ -642,7 +643,7 @@ class RestApiTest extends RestTestCase {
     public function test_save_session_handler_keeps_a_bound_session_in_the_linked_project( string $session_id, string $logged ): void {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-456' );
         $bound = 'projects/123/locations/global/commerceSessions/sess-own';
-        WC()->session->set( 'gecx_session_id', $bound );
+        $this->session_mock()->set( 'gecx_session_id', $bound );
 
         $request = new WP_REST_Request( 'POST', '/gecx/v1/session' );
         $request->set_param( 'session_id', $session_id );
@@ -651,7 +652,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
-        $this->assertSame( $bound, WC()->session->get( 'gecx_session_id' ) );
+        $this->assertSame( $bound, $this->session_mock()->get( 'gecx_session_id' ) );
         $this->assertNotSame( $session_id, $_COOKIE['gecx_session_id'] ?? null );
         $this->assertCount( 1, $this->logs );
         $this->assertSame( 'warning', $this->logs[0]['level'] );
@@ -676,7 +677,7 @@ class RestApiTest extends RestTestCase {
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
         $this->assertSame( $bound, $_COOKIE['gecx_session_id'] );
-        $this->assertSame( $bound, WC()->session->get( 'gecx_session_id' ) );
+        $this->assertSame( $bound, $this->session_mock()->get( 'gecx_session_id' ) );
     }
 
     /**
@@ -685,7 +686,7 @@ class RestApiTest extends RestTestCase {
      */
     public function test_save_session_handler_replaces_a_bound_session_outside_the_linked_project(): void {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-456' );
-        WC()->session->set( 'gecx_session_id', 'sess-bare-old' );
+        $this->session_mock()->set( 'gecx_session_id', 'sess-bare-old' );
         $session_id = 'projects/987654321/locations/global/commerceSessions/sess-foreign';
 
         $request = new WP_REST_Request( 'POST', '/gecx/v1/session' );
@@ -695,14 +696,14 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
-        $this->assertSame( $session_id, WC()->session->get( 'gecx_session_id' ) );
+        $this->assertSame( $session_id, $this->session_mock()->get( 'gecx_session_id' ) );
         $this->assertSame( $session_id, $_COOKIE['gecx_session_id'] ?? null );
         $this->assertStringContainsString( 'storing it for the backend to decide', $this->logs[0]['message'] );
     }
 
     public function test_save_session_handler_replaces_a_bound_session_with_one_in_the_linked_project(): void {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-456' );
-        WC()->session->set( 'gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-old' );
+        $this->session_mock()->set( 'gecx_session_id', 'projects/123/locations/global/commerceSessions/sess-old' );
         $session_id = 'projects/123/locations/global/commerceSessions/sess-new';
 
         $request = new WP_REST_Request( 'POST', '/gecx/v1/session' );
@@ -712,7 +713,7 @@ class RestApiTest extends RestTestCase {
 
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
-        $this->assertSame( $session_id, WC()->session->get( 'gecx_session_id' ) );
+        $this->assertSame( $session_id, $this->session_mock()->get( 'gecx_session_id' ) );
         $this->assertSame( [], $this->logs );
     }
 
@@ -1098,6 +1099,7 @@ class RestApiTest extends RestTestCase {
 		$this->assertTrue( $data['success'] );
 		$this->assertFalse( empty( $data['customer_jwt'] ) );
 		$pub_key = Auth::get_public_key();
+		$this->assertNotNull( $pub_key );
 		$this->assertTrue( $this->verify_rs256_jwt( $data['customer_jwt'], $pub_key ) );
 	}
 
@@ -1117,8 +1119,10 @@ class RestApiTest extends RestTestCase {
 		$this->assertTrue( $data['success'] );
 		$this->assertFalse( empty( $data['customer_jwt'] ) );
 		$pub_key = Auth::get_public_key();
+		$this->assertNotNull( $pub_key );
 		$this->assertTrue( $this->verify_rs256_jwt( $data['customer_jwt'], $pub_key ) );
 		$payload = $this->decode_jwt_payload( $data['customer_jwt'] );
+		$this->assertNotNull( $payload );
 		$this->assertEquals( 0, $payload['user_id'] );
 	}
 
@@ -1614,6 +1618,7 @@ class RestApiTest extends RestTestCase {
 
         // Verify the JWT was minted for user 77 (not guest user_id=0).
         $payload = $this->decode_jwt_payload( $data['customer_jwt'] );
+        $this->assertNotNull( $payload );
         $this->assertSame( 77, $payload['user_id'] );
         $this->assertSame( 'buyer@shop.test', $payload['user_email'] );
 
@@ -2092,7 +2097,7 @@ class RestApiTest extends RestTestCase {
         $res = $rest_api->session_attribution->save_session_handler( $request );
         $this->assertInstanceOf( WP_REST_Response::class, $res );
         $this->assertSame( 200, $res->get_status() );
-        $this->assertSame( 'projects/123/locations/global/commerceSessions/sess-1', WC()->session->get( 'gecx_session_id' ) );
+        $this->assertSame( 'projects/123/locations/global/commerceSessions/sess-1', $this->session_mock()->get( 'gecx_session_id' ) );
         $this->assertSame( 0, $this->session_mock()->cookie_set_calls );
         $this->assertSame( 0, $this->session_mock()->save_data_calls );
 
@@ -2422,7 +2427,7 @@ class RestApiTest extends RestTestCase {
 		$row = $this->get_wc_session( 't_sibling_cart_777' );
 		$this->assertIsArray( $row );
 		$this->assertArrayNotHasKey( 'gecx_session_id', $row );
-		$this->assertNotSame( 'projects/123/locations/global/commerceSessions/shopper-sess', WC()->session->get( 'gecx_session_id' ) );
+		$this->assertNotSame( 'projects/123/locations/global/commerceSessions/shopper-sess', $this->session_mock()->get( 'gecx_session_id' ) );
 	}
 
 	/**
@@ -2478,7 +2483,7 @@ class RestApiTest extends RestTestCase {
 		$cookie_name             = 'wp_woocommerce_session_' . COOKIEHASH;
 		$_COOKIE[ $cookie_name ] = 't_shopper_cookie_111||9999999999||9999999999||hash';
 		$this->session_mock()->set_customer_id( 't_shopper_cookie_111' );
-		WC()->session->set( 'gecx_session_id', 'projects/123/locations/global/commerceSessions/shopper-sess' );
+		$this->session_mock()->set( 'gecx_session_id', 'projects/123/locations/global/commerceSessions/shopper-sess' );
 		WC()->cart                   = new WC_Cart_Mock();
 		WC()->cart->cart_for_session = [ 'shopper_item' => [ 'product_id' => 77, 'quantity' => 3 ] ];
 
@@ -2950,6 +2955,7 @@ class RestApiTest extends RestTestCase {
         $response = $rest_api->auth_context->auth_context_handler( $same_site_req );
         $data     = $response->get_data();
         $payload  = $this->decode_jwt_payload( $data['customer_jwt'] );
+        $this->assertNotNull( $payload );
         $this->assertSame( 0, $payload['user_id'] );
         $this->assertSame( '', $payload['user_email'] );
 
@@ -2985,6 +2991,7 @@ class RestApiTest extends RestTestCase {
         $this->assertSame( 200, $guest_response->get_status() );
         $guest_data    = $guest_response->get_data();
         $guest_payload = $this->decode_jwt_payload( $guest_data['customer_jwt'] );
+        $this->assertNotNull( $guest_payload );
         $this->assertSame( 0, $guest_payload['user_id'] );
         $this->assertSame( '', $guest_payload['user_email'] );
 
@@ -2998,6 +3005,7 @@ class RestApiTest extends RestTestCase {
         $member_response = $rest_api->auth_context->auth_context_handler( $path_req );
         $member_data     = $member_response->get_data();
         $member_payload  = $this->decode_jwt_payload( $member_data['customer_jwt'] );
+        $this->assertNotNull( $member_payload );
         $this->assertSame( $user_id, $member_payload['user_id'] );
         $this->assertSame( 'rootmember@example.com', $member_payload['user_email'] );
     }
