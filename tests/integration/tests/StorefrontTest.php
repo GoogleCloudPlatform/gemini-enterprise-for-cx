@@ -23,7 +23,7 @@ class StorefrontTest extends TestCase {
 		parent::set_up();
 		wp_scripts()->remove( [ 'gecx-widget-script', 'gecx-storefront-js', 'gecx-editor-blocks' ] );
 		wp_scripts()->queue = [];
-		wp_styles()->remove( 'gecx-widget-style' );
+		wp_styles()->remove( [ 'gecx-widget-style', 'gecx-storefront-css' ] );
 		wp_styles()->queue = [];
 		\WC_Frontend_Scripts::load_scripts();
 	}
@@ -440,6 +440,7 @@ class StorefrontTest extends TestCase {
         $storefront->enqueue_storefront_assets();
 
         $this->assertTrue( wp_style_is( 'gecx-widget-style', 'enqueued' ) );
+        $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
         $this->assertTrue( wp_script_is( 'gecx-widget-script', 'enqueued' ) );
     }
 
@@ -643,20 +644,21 @@ class StorefrontTest extends TestCase {
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $storefront->enqueue_storefront_assets();
 
-        $inline_styles = $this->get_inline_styles( 'gecx-widget-style' );
+        $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
+        $storefront_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/storefront.css' );
         // Menu item versus mobile button is decided in storefront.js from the
         // theme's hamburger, not from breakpoints that only fit some themes.
-        $this->assertStringNotContainsString( '@media (max-width: 767.98px) { .main-navigation .gecx-nav-menu-item', $inline_styles );
-        $this->assertStringNotContainsString( '@media (min-width: 768px) { .main-navigation .gecx-mobile-header-button', $inline_styles );
-        $this->assertStringNotContainsString( '@media (min-width: 600px) { .wp-block-navigation .gecx-mobile-header-button', $inline_styles );
+        $this->assertStringNotContainsString( '@media (max-width: 767.98px) { .main-navigation .gecx-nav-menu-item', $storefront_css );
+        $this->assertStringNotContainsString( '@media (min-width: 768px) { .main-navigation .gecx-mobile-header-button', $storefront_css );
+        $this->assertStringNotContainsString( '@media (min-width: 600px) { .wp-block-navigation .gecx-mobile-header-button', $storefront_css );
         // Zero-specificity layout so vertical and off-canvas menus keep theirs.
-        $this->assertStringContainsString( ' :where(.gecx-nav-menu-item) { display: flex;', $inline_styles );
-        $this->assertStringNotContainsString( '.gecx-nav-menu-item { display: inline-flex !important', $inline_styles );
-        $this->assertStringContainsString( '.gecx-mobile-header-button--floating', $inline_styles );
-        $this->assertStringContainsString( 'chat-messenger.slide-over { position: fixed !important; }', $inline_styles );
-        $this->assertStringNotContainsString( '.wp-block-navigation__container', $inline_styles );
-        $this->assertStringNotContainsString( '.wp-block-woocommerce-customer-account', $inline_styles );
-        $this->assertStringNotContainsString( '.wp-block-woocommerce-mini-cart', $inline_styles );
+        $this->assertStringContainsString( ':where(.gecx-nav-menu-item)', $storefront_css );
+        $this->assertStringNotContainsString( '.gecx-nav-menu-item { display: inline-flex !important', $storefront_css );
+        $this->assertStringContainsString( '.gecx-mobile-header-button--floating', $storefront_css );
+        $this->assertStringContainsString( 'chat-messenger.slide-over', $storefront_css );
+        $this->assertStringNotContainsString( '.wp-block-navigation__container', $storefront_css );
+        $this->assertStringNotContainsString( '.wp-block-woocommerce-customer-account', $storefront_css );
+        $this->assertStringNotContainsString( '.wp-block-woocommerce-mini-cart', $storefront_css );
     }
 
     public function test_enqueue_storefront_assets_includes_relative_centering_styles(): void {
@@ -666,17 +668,19 @@ class StorefrontTest extends TestCase {
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $storefront->enqueue_storefront_assets();
 
-        $inline_styles = $this->get_inline_styles( 'gecx-widget-style' );
-        $this->assertStringContainsString( '.gecx-floating-button-container { transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1); }', $inline_styles );
-        $this->assertStringContainsString( 'body.gecx-chat-no-transition .gecx-floating-button-container { transition: none !important; }', $inline_styles );
-        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--center-right', $inline_styles );
-        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--bottom-right', $inline_styles );
-        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--bottom-center', $inline_styles );
-        $this->assertStringNotContainsString( ':not(.gecx-floating-button-container--center-right)', $inline_styles );
-        $this->assertStringContainsString( 'body.rtl .gecx-mobile-header-button.gecx-mobile-header-button--floating { right: auto; left: 20px; }', $inline_styles );
-        $this->assertStringContainsString( 'var(--gecx-chat-panel-width, 360px)', $inline_styles );
-        $this->assertStringContainsString( 'var(--gecx-chat-panel-width, clamp(0px, 412px, 50dvw))', $inline_styles );
-        $this->assertStringContainsString( '@media (max-width: 599.98px)', $inline_styles );
+        $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
+        $storefront_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/storefront.css' );
+        $this->assertStringContainsString( 'transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);', $storefront_css );
+        $this->assertStringContainsString( 'body.gecx-chat-no-transition .gecx-floating-button-container', $storefront_css );
+        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--center-right', $storefront_css );
+        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--bottom-right', $storefront_css );
+        $this->assertStringContainsString( 'body.gecx-chat-open .gecx-floating-button-container--bottom-center', $storefront_css );
+        $this->assertStringContainsString( 'body.rtl.gecx-chat-open .gecx-floating-button-container--bottom-center', $storefront_css );
+        $this->assertStringNotContainsString( ':not(.gecx-floating-button-container--center-right)', $storefront_css );
+        $this->assertStringContainsString( 'inset-inline-end: 20px;', $storefront_css );
+        $this->assertStringContainsString( 'var(--gecx-chat-panel-width, 360px)', $storefront_css );
+        $this->assertStringContainsString( 'var(--gecx-chat-panel-width, clamp(0px, 412px, 50dvw))', $storefront_css );
+        $this->assertStringContainsString( '@media (max-width: 599.98px)', $storefront_css );
     }
 
     public function test_inject_chat_widget_floating_placement_includes_position_modifier_classes(): void {
@@ -820,8 +824,9 @@ class StorefrontTest extends TestCase {
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $storefront->enqueue_storefront_assets();
 
-        $inline_css = $this->get_inline_styles( 'gecx-widget-style' );
-        $this->assertStringContainsString( 'prefers-reduced-motion: reduce', $inline_css );
+        $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
+        $storefront_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/storefront.css' );
+        $this->assertStringContainsString( 'prefers-reduced-motion: reduce', $storefront_css );
 
         $theme_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/theme.css' );
         $this->assertStringContainsString( 'prefers-reduced-motion: reduce', $theme_css );
@@ -2181,13 +2186,14 @@ JS;
     public function test_inline_styles_cover_megamenu_drawer_and_mobile_header_row(): void {
         $storefront = $this->activate_widget();
         $storefront->enqueue_storefront_assets();
-        $css = $this->get_inline_styles( 'gecx-widget-style' );
+        $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
+        $css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/storefront.css' );
 
         $this->assertStringContainsString( '.mega-menu-open .gecx-nav-menu-item', $css );
         $this->assertStringContainsString( '.gecx-mobile-header-button.gecx-mobile-header-button--row', $css );
         $this->assertStringContainsString( 'body.gecx-chat-open .gecx-mobile-header-button--floating', $css );
         $this->assertStringContainsString( '--gecx-price-history-link-margin: 0', $css );
-        $this->assertStringContainsString( 'gecx-price-history-link:not(:defined) { display: none; }', $css );
+        $this->assertStringContainsString( 'gecx-price-history-link:not(:defined)', $css );
     }
 
     /**

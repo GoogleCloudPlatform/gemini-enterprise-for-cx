@@ -1,0 +1,17 @@
+{
+	"extends": "@wordpress/stylelint-config",
+	"rules": {
+		"selector-class-pattern": [
+			"^[a-z][a-z0-9-]*(?:__[a-z0-9-]+)?(?:--[a-z0-9-]+)?$",
+			{
+				"message": "Expected class selector to be lowercase kebab-case or BEM"
+			}
+		]
+	},
+	"ignoreFiles": [
+		"assets/css/theme.css",
+		"build/**",
+		"node_modules/**",
+		"vendor/**"
+	]
+}
