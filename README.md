@@ -68,6 +68,14 @@ On product pages the plugin renders `<gecx-price-history-link product-id="…" c
 * `gecx_price_history_link_attributes`: the element's attributes (`$attrs`, `$product_id`), for example to change `label`.
 * `gecx_price_history_link_hook` and `gecx_price_history_link_priority`: the classic template action and priority the link is placed on, resolved on `wp`, so a theme's `functions.php` can set them. Either one replaces the `single-product/price.php` placement.
 
+## Support
+
+For setup help, bug reports, or questions:
+
+* Post in the [WordPress.org support forum](https://wordpress.org/support/plugin/gemini-enterprise-for-cx/).
+* Email [gecx-support@google.com](mailto:gecx-support@google.com) with your store URL and a description of the issue.
+* Report plugin bugs on [GitHub Issues](https://github.com/GoogleCloudPlatform/gemini-enterprise-for-cx/issues).
+
 ## License
 
 This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
