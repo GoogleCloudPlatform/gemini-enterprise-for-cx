@@ -112,44 +112,16 @@ class Settings_Page {
         // already enforces.
         $admin_js_ver = defined( 'GECX_VERSION' ) ? GECX_VERSION : null;
 
-        wp_register_style( 'gecx-admin-css', false, [], $admin_js_ver );
-        wp_enqueue_style( 'gecx-admin-css' );
-        wp_add_inline_style(
+        wp_enqueue_style(
             'gecx-admin-css',
-            '.gecx-admin-wrap { max-width: 800px; margin: 25px auto; } .gecx-admin-wrap .card { max-width: 100% !important; width: 100% !important; box-sizing: border-box; }'
-            . ' .gecx-info-tip { position: relative; display: inline-block; vertical-align: middle; margin-left: 4px; color: #2271b1; cursor: help; }'
-            . ' .gecx-info-tip .dashicons { font-size: 18px; width: 18px; height: 18px; }'
-            . ' .gecx-info-tip:focus { outline: 2px solid #2271b1; outline-offset: 1px; border-radius: 50%; }'
-            . ' .gecx-info-tip__text { visibility: hidden; opacity: 0; position: absolute; z-index: 100; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: 280px; padding: 8px 10px; background: #1d2327; color: #fff; border-radius: 4px; font-size: 12px; font-weight: normal; line-height: 1.5; text-align: left; transition: opacity 0.15s; }'
-            . ' .gecx-info-tip__text::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: #1d2327; }'
-            . ' .gecx-info-tip__text code { background: rgba(255, 255, 255, 0.15); color: #fff; }'
-            . ' .gecx-info-tip:hover .gecx-info-tip__text, .gecx-info-tip:focus .gecx-info-tip__text { visibility: visible; opacity: 1; }'
-            . ' .gecx-firewall-banner { margin: 20px 0 0; padding: 12px 16px; background: #fcf9e8; border: 1px solid #c3c4c7; border-left: 4px solid #dba617; border-radius: 2px; box-sizing: border-box; }'
-            . ' .gecx-firewall-banner summary { list-style: none; cursor: pointer; font-size: 13px; line-height: 1.5; color: #1d2327; }'
-            . ' .gecx-firewall-banner summary::-webkit-details-marker { display: none; }'
-            . ' .gecx-firewall-banner__toggle { color: #2271b1; text-decoration: underline; margin-left: 4px; font-weight: 500; }'
-            . ' .gecx-firewall-banner[open] .gecx-firewall-banner__toggle--show, .gecx-firewall-banner:not([open]) .gecx-firewall-banner__toggle--hide { display: none; }'
-            . ' .gecx-firewall-banner__body { margin-top: 12px; padding-top: 12px; border-top: 1px solid #dcdcde; font-size: 13px; line-height: 1.6; color: #3c434a; }'
-            . ' .gecx-firewall-banner__body p { margin: 0 0 10px; font-size: 13px; line-height: 1.6; }'
-            . ' .gecx-firewall-banner__body p:last-child { margin-bottom: 0; }'
-            . ' .gecx-firewall-banner__rules { margin: 0 0 10px; padding: 10px 12px; background: #fff; border: 1px solid #dcdcde; border-radius: 4px; }'
-            . ' .gecx-firewall-banner__rules-label { margin-top: 6px; }'
-            . ' .gecx-firewall-banner__paths { margin: 4px 0 0 18px; list-style: disc; }'
-            . ' .gecx-firewall-banner__paths li { margin: 2px 0; }'
-            . ' .gecx-review-prompt { margin: 20px 0 0; }'
-            . ' .gecx-review-prompt__actions { display: flex; align-items: center; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }'
-            . ' .gecx-review-prompt__actions > * { flex: 0 0 auto; margin: 0; }'
-            . ' .gecx-review-prompt__actions .button-link { padding: 0 4px; }'
-            . ' .gecx-review-prompt__help { color: #50575e; font-size: 12px; }'
-            . ' .gecx-saved-indicator { font-size: 13px; font-weight: normal; color: #46b450; margin-left: 10px; opacity: 0; visibility: hidden; }'
-            . ' .gecx-saved-indicator.is-visible { opacity: 1; visibility: visible; }'
-            . ' @media (prefers-reduced-motion: no-preference) {'
-            . ' .gecx-saved-indicator { transition: opacity 0.4s ease-out, visibility 0s linear 0.4s; }'
-            . ' .gecx-saved-indicator.is-visible { transition: opacity 0.2s ease-out, visibility 0s linear 0s; }'
-            . ' }'
-            . ' .gecx-support-footer { margin-top: 16px; color: #50575e; font-size: 13px; }'
-            . ' .gecx-rest-self-check-warning { margin: 20px 0 0; }'
-            . ' .gecx-rest-self-check-warning[hidden] { display: none; }'
+            plugins_url( 'assets/css/admin.css', $this->plugin_file ),
+            [],
+            $admin_js_ver
+        );
+        wp_style_add_data(
+            'gecx-admin-css',
+            'path',
+            dirname( $this->plugin_file ) . '/assets/css/admin.css'
         );
 
         $admin_asset_file = dirname( $this->plugin_file ) . '/build/scripts/admin/index.min.asset.php';
@@ -734,7 +706,7 @@ class Settings_Page {
                                                value="nav_menu"
                                                <?php checked( $button_placement, 'nav_menu' ); ?> />
                                         <strong><?php esc_html_e( 'Top navigation menu', 'gemini-enterprise-for-cx' ); ?></strong>
-                                        <br><span class="description" style="margin-left: 20px;"><?php esc_html_e( 'Part of your primary header navigation bar.', 'gemini-enterprise-for-cx' ); ?></span>
+                                        <br><span class="description gecx-placement-option__description"><?php esc_html_e( 'Part of your primary header navigation bar.', 'gemini-enterprise-for-cx' ); ?></span>
                                     </label>
                                     <label style="display: block; margin-bottom: 10px;">
                                         <input type="radio"
@@ -742,7 +714,7 @@ class Settings_Page {
                                                value="floating"
                                                <?php checked( $button_placement, 'floating' ); ?> />
                                         <strong><?php esc_html_e( 'Floating bubble', 'gemini-enterprise-for-cx' ); ?></strong>
-                                        <br><span class="description" style="margin-left: 20px;"><?php esc_html_e( 'Fixed position floating over pages.', 'gemini-enterprise-for-cx' ); ?></span>
+                                        <br><span class="description gecx-placement-option__description"><?php esc_html_e( 'Fixed position floating over pages.', 'gemini-enterprise-for-cx' ); ?></span>
                                     </label>
                                     <label style="display: inline-block;">
                                         <input type="radio"

@@ -582,17 +582,6 @@ abstract class TestCase extends PolyfilledTestCase {
 	}
 
 	/**
-	 * Retrieves inline styles added to a style handle.
-	 *
-	 * @param string $handle Style handle.
-	 * @return string Concatenated inline styles.
-	 */
-	protected function get_inline_styles( string $handle ): string {
-		$after = wp_styles()->get_data( $handle, 'after' );
-		return is_array( $after ) ? implode( "\n", array_filter( $after, 'is_string' ) ) : '';
-	}
-
-	/**
 	 * Generates a mock HTTP response array for tests.
 	 *
 	 * @param int                   $status_code HTTP response status code.

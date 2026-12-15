@@ -11,7 +11,8 @@
     "postbuild": "node .github/scripts/clean-build.mjs && node .github/scripts/build-blocks-manifest.mjs",
     "dev": "wp-build --watch",
     "lint:js": "oxlint packages/ && eslint packages/",
-    "lint": "npm run lint:js",
+    "lint:css": "stylelint \"assets/css/**/*.css\"",
+    "lint": "npm run lint:js && npm run lint:css",
     "typecheck": "tsc --noEmit",
     "test:js": "vitest run",
     "test:e2e": "playwright test --project=placement",
@@ -37,10 +38,12 @@
     "@wordpress/env": "12.1.0",
     "@wordpress/eslint-plugin": "^27.1.0",
     "@wordpress/i18n": "^6.30.0",
+    "@wordpress/stylelint-config": "27.0.0",
     "eslint": "^9.39.5",
     "eslint-plugin-oxlint": "^1.87.0",
     "jsdom": "^31.3.0",
     "oxlint": "^1.87.0",
+    "stylelint": "^17.16.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

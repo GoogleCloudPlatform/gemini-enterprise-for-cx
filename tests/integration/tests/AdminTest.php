@@ -1110,6 +1110,7 @@ class AdminTest extends RestTestCase {
 
     public function test_enqueue_admin_assets_registers_script_translations(): void {
         wp_scripts()->remove( 'gecx-admin-js' );
+        wp_styles()->remove( 'gecx-admin-css' );
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $admin->settings_page->add_settings_page();
         $admin->settings_page->enqueue_admin_assets( 'marketing_page_gemini-enterprise-for-cx' );
@@ -1121,6 +1122,14 @@ class AdminTest extends RestTestCase {
         $this->assertContains( 'wp-api-fetch', $script->deps );
         $this->assertContains( 'wp-i18n', $script->deps );
         $this->assertSame( '', $script->extra['data'] ?? '' );
+
+        $this->assertTrue( wp_style_is( 'gecx-admin-css', 'enqueued' ) );
+        $style = wp_styles()->registered['gecx-admin-css'];
+        $this->assertStringContainsString( 'assets/css/admin.css', (string) $style->src );
+        $this->assertSame(
+            dirname( __DIR__, 3 ) . '/assets/css/admin.css',
+            wp_styles()->get_data( 'gecx-admin-css', 'path' )
+        );
     }
 
     public function test_render_settings_page_shows_firewall_allowlist_banner_during_onboarding_only(): void {
@@ -1465,8 +1474,9 @@ class AdminTest extends RestTestCase {
         $admin->settings_page->add_settings_page();
         $admin->settings_page->enqueue_admin_assets( 'marketing_page_gemini-enterprise-for-cx' );
 
-        $inline_css = $this->get_inline_styles( 'gecx-admin-css' );
-        $this->assertStringContainsString( '.gecx-rest-self-check-warning { margin: 20px 0 0; }', $inline_css );
-        $this->assertStringContainsString( '.gecx-rest-self-check-warning[hidden] { display: none; }', $inline_css );
+        $this->assertTrue( wp_style_is( 'gecx-admin-css', 'enqueued' ) );
+        $admin_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/admin.css' );
+        $this->assertMatchesRegularExpression( '/\.gecx-rest-self-check-warning\s*\{\s*margin:\s*20px 0 0;\s*\}/', $admin_css );
+        $this->assertMatchesRegularExpression( '/\.gecx-rest-self-check-warning\[hidden\]\s*\{\s*display:\s*none;\s*\}/', $admin_css );
     }
 }

@@ -23,6 +23,7 @@ packages
 eslint.config.mjs
 .oxlintrc.json
 tsconfig.json
+.stylelintrc.json
 dist
 artifacts
 build/*.zip

@@ -81,6 +81,9 @@ jobs:
       - name: Run JS linter
         run: npm run lint:js
 
+      - name: Run CSS linter
+        run: npm run lint:css
+
       - name: Run JS typecheck
         run: npm run typecheck
 

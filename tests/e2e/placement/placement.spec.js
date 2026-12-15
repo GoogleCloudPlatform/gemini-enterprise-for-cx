@@ -29,7 +29,7 @@ const WIDGET_URL = 'https://www.gstatic.com/gecx/chat-widget/woocommerce-chat-wi
  * Opens a page built from theme markup, the plugin's CSS and storefront.js.
  */
 async function openFixture(page, options) {
-  const { width = 1280, height = 800, bodyClass = '', themeCss = '', body = '', config = {}, loadWidget = true } = options;
+  const { width = 1280, height = 800, dir = 'ltr', bodyClass = '', themeCss = '', body = '', config = {}, loadWidget = true } = options;
   await page.setViewportSize({ width, height });
   await stubWidgetBundle(page);
   const cfg = Object.assign({
@@ -42,7 +42,7 @@ async function openFixture(page, options) {
     authContextUrl: 'https://store.test/wp-json/gecx/v1/auth-context',
     sessionUrl: 'https://store.test/wp-json/gecx/v1/session',
   }, config);
-  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+  const html = `<!doctype html><html dir="${dir}"><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${assets.css}</style><style>body{margin:0;font-family:sans-serif} ${themeCss}</style></head>
 <body class="${bodyClass}">${body}
 <script>window.gecxStorefrontConfig = ${JSON.stringify(cfg)};</script>
@@ -1548,4 +1548,58 @@ test.describe('price history link styling and variation sync', () => {
     });
     await expect(link).toHaveAttribute('variant-id', '303');
   });
+});
+
+test.describe('RTL layout', () => {
+  test('mirrors the floating fallback launcher to the left edge in RTL', async ({ page }) => {
+    await openFixture(page, {
+      width: 375,
+      height: 700,
+      dir: 'ltr',
+      body: '<main style="height:1200px">Content</main>',
+    });
+    const ltrBox = await page.locator('.gecx-mobile-header-button--floating').boundingBox();
+    expect(Math.round(375 - (ltrBox.x + ltrBox.width))).toBe(20);
+
+    await openFixture(page, {
+      width: 375,
+      height: 700,
+      dir: 'rtl',
+      bodyClass: 'rtl',
+      body: '<main style="height:1200px">Content</main>',
+    });
+    const rtlBox = await page.locator('.gecx-mobile-header-button--floating').boundingBox();
+    expect(Math.round(rtlBox.x)).toBe(20);
+  });
+
+  for (const [label, width, panelWidth] of [['desktop', 1280, 412], ['tablet', 700, 360]]) {
+    test(`mirrors bottom-center chat-open transform in RTL on ${label}`, async ({ page }) => {
+      const bottomCenter = `<main style="height:1200px">Content</main>
+        <div class="gecx-floating-button-container gecx-floating-button-container--bottom-center" style="${assets.floatingStyles.bottom_center}">${BUTTON}</div>`;
+
+      await openFixture(page, {
+        width,
+        height: 800,
+        dir: 'ltr',
+        bodyClass: 'gecx-chat-open gecx-chat-no-transition',
+        config: { placement: 'floating' },
+        body: bottomCenter,
+      });
+      const ltrBox = await page.locator('.gecx-floating-button-container--bottom-center').boundingBox();
+      const ltrCenter = ltrBox.x + ltrBox.width / 2;
+      expect(Math.round(ltrCenter)).toBe(Math.round(width / 2 - panelWidth / 2));
+
+      await openFixture(page, {
+        width,
+        height: 800,
+        dir: 'rtl',
+        bodyClass: 'rtl gecx-chat-open gecx-chat-no-transition',
+        config: { placement: 'floating' },
+        body: bottomCenter,
+      });
+      const rtlBox = await page.locator('.gecx-floating-button-container--bottom-center').boundingBox();
+      const rtlCenter = rtlBox.x + rtlBox.width / 2;
+      expect(Math.round(rtlCenter)).toBe(Math.round(width / 2 + panelWidth / 2));
+    });
+  }
 });
