@@ -8,6 +8,7 @@
 	"description": "The AI shopping agent launcher button. Pair it with the \"Manual\" launcher placement.",
 	"textdomain": "gemini-enterprise-for-cx",
 	"editorScript": "gecx-editor-blocks",
+	"attributes": {},
 	"supports": {
 		"html": false,
 		"multiple": false

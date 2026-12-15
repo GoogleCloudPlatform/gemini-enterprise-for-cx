@@ -8,6 +8,7 @@
 	"description": "Opens the product's price history in the chat, shown only when the price is lower than usual. For the Single Product template.",
 	"textdomain": "gemini-enterprise-for-cx",
 	"editorScript": "gecx-editor-blocks",
+	"attributes": {},
 	"supports": {
 		"html": false,
 		"multiple": false
