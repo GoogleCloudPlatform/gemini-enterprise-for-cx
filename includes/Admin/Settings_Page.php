@@ -118,6 +118,11 @@ class Settings_Page {
             [],
             $admin_js_ver
         );
+        wp_style_add_data(
+            'gecx-admin-css',
+            'path',
+            dirname( $this->plugin_file ) . '/assets/css/admin.css'
+        );
 
         $admin_asset_file = dirname( $this->plugin_file ) . '/build/scripts/admin/index.min.asset.php';
         $admin_asset      = file_exists( $admin_asset_file ) ? require $admin_asset_file : [

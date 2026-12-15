@@ -1126,6 +1126,10 @@ class AdminTest extends RestTestCase {
         $this->assertTrue( wp_style_is( 'gecx-admin-css', 'enqueued' ) );
         $style = wp_styles()->registered['gecx-admin-css'];
         $this->assertStringContainsString( 'assets/css/admin.css', (string) $style->src );
+        $this->assertSame(
+            dirname( __DIR__, 3 ) . '/assets/css/admin.css',
+            wp_styles()->get_data( 'gecx-admin-css', 'path' )
+        );
     }
 
     public function test_render_settings_page_shows_firewall_allowlist_banner_during_onboarding_only(): void {

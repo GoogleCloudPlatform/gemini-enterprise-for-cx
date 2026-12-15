@@ -457,6 +457,11 @@ class Storefront {
             [ 'gecx-widget-style' ],
             $version
         );
+        wp_style_add_data(
+            'gecx-storefront-css',
+            'path',
+            dirname( $this->plugin_file ) . '/assets/css/storefront.css'
+        );
 
         $defer_until_interaction = (bool) get_option( 'gecx_defer_widget_until_interaction', false );
         /**

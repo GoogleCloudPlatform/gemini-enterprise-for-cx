@@ -441,6 +441,10 @@ class StorefrontTest extends TestCase {
 
         $this->assertTrue( wp_style_is( 'gecx-widget-style', 'enqueued' ) );
         $this->assertTrue( wp_style_is( 'gecx-storefront-css', 'enqueued' ) );
+        $this->assertSame(
+            dirname( __DIR__, 3 ) . '/assets/css/storefront.css',
+            wp_styles()->get_data( 'gecx-storefront-css', 'path' )
+        );
         $this->assertTrue( wp_script_is( 'gecx-widget-script', 'enqueued' ) );
     }
 
