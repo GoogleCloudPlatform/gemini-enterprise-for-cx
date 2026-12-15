@@ -21,7 +21,6 @@ describe('fetch-interceptor', () => {
   const originalWindowFetch = window.fetch;
   let mockBaseFetch: Mock<typeof window.fetch>;
   let cartTokenMod: typeof import('../cart-token.js');
-  let interceptorMod: typeof import('../fetch-interceptor.js');
 
   beforeEach(async () => {
     vi.resetModules();
@@ -34,40 +33,33 @@ describe('fetch-interceptor', () => {
     window.fetch = mockBaseFetch;
 
     cartTokenMod = await import('../cart-token.js');
-    interceptorMod = await import('../fetch-interceptor.js');
+    const interceptorMod = await import('../fetch-interceptor.js');
     interceptorMod.installFetchInterceptor();
   });
 
   afterEach(() => {
     window.fetch = originalWindowFetch;
     delete window.gecxStorefrontConfig;
-    vi.restoreAllMocks();
   });
 
-  it('sets referrerPolicy same-origin on GECX REST endpoints unless caller sets one', async () => {
+  it('sets referrerPolicy same-origin on GECX REST endpoints without overriding caller policy', async () => {
     await window.fetch('/wp-json/gecx/v1/session', { method: 'POST' });
-    expect(mockBaseFetch.mock.calls[0]?.[1]?.referrerPolicy).toBe('same-origin');
-
     await window.fetch(new URL('/wp-json/gecx/v1/auth-context', window.location.origin), {
       method: 'POST',
     });
-    expect(mockBaseFetch.mock.calls[1]?.[1]?.referrerPolicy).toBe('same-origin');
-
     await window.fetch('/wp-json/gecx/v1/refresh-token', { method: 'POST' });
-    expect(mockBaseFetch.mock.calls[2]?.[1]?.referrerPolicy).toBe('same-origin');
-
-    // Preserve explicit caller policy.
     await window.fetch('/wp-json/gecx/v1/session', {
       method: 'POST',
       referrerPolicy: 'strict-origin',
     });
-    expect(mockBaseFetch.mock.calls[3]?.[1]?.referrerPolicy).toBe('strict-origin');
-
-    // Leave unrelated and cross-origin requests untouched.
     await window.fetch('/wp-json/wp/v2/posts', { method: 'GET' });
-    expect(mockBaseFetch.mock.calls[4]?.[1]).toEqual({ method: 'GET' });
-
     await window.fetch('https://other.example/wp-json/gecx/v1/session', { method: 'POST' });
+
+    expect(mockBaseFetch.mock.calls[0]?.[1]?.referrerPolicy).toBe('same-origin');
+    expect(mockBaseFetch.mock.calls[1]?.[1]?.referrerPolicy).toBe('same-origin');
+    expect(mockBaseFetch.mock.calls[2]?.[1]?.referrerPolicy).toBe('same-origin');
+    expect(mockBaseFetch.mock.calls[3]?.[1]?.referrerPolicy).toBe('strict-origin');
+    expect(mockBaseFetch.mock.calls[4]?.[1]).toEqual({ method: 'GET' });
     expect(mockBaseFetch.mock.calls[5]?.[1]).toEqual({ method: 'POST' });
   });
 
@@ -77,17 +69,14 @@ describe('fetch-interceptor', () => {
     cartTokenMod.setLatestCartToken(latest);
 
     await window.fetch('/wp-json/gecx/v1/session', { method: 'POST' });
-    expect(new Headers(mockBaseFetch.mock.calls[0]?.[1]?.headers).get('Cart-Token')).toBe(latest);
-
-    // Caller-supplied Cart-Token must be preserved.
     await window.fetch('/wp-json/gecx/v1/session', {
       method: 'POST',
       headers: { 'cart-token': explicit },
     });
-    expect(new Headers(mockBaseFetch.mock.calls[1]?.[1]?.headers).get('Cart-Token')).toBe(explicit);
-
-    // Auth-context requests should not receive Cart-Token.
     await window.fetch('/wp-json/gecx/v1/auth-context', { method: 'POST' });
+
+    expect(new Headers(mockBaseFetch.mock.calls[0]?.[1]?.headers).get('Cart-Token')).toBe(latest);
+    expect(new Headers(mockBaseFetch.mock.calls[1]?.[1]?.headers).get('Cart-Token')).toBe(explicit);
     expect(mockBaseFetch.mock.calls[2]?.[1]?.headers).toBeUndefined();
   });
 
@@ -109,39 +98,27 @@ describe('fetch-interceptor', () => {
     expect(observed).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores Cart-Token on credentials omit, invalid tokens, cross-origin responses, and header errors', async () => {
+  it('ignores Cart-Token on credentials omit, invalid tokens, cross-origin URLs, and header errors', async () => {
     const token = makeJwt({ user_id: 'guest_omit' });
 
-    // credentials: 'omit' must not capture token.
-    mockBaseFetch.mockResolvedValueOnce(
-      new Response(null, { headers: { 'Cart-Token': token } })
-    );
-    await window.fetch('/wp-json/wc/store/v1/cart', { credentials: 'omit' });
-    expect(cartTokenMod.getLatestCartToken()).toBe('');
-
-    // Invalid token format.
-    mockBaseFetch.mockResolvedValueOnce(
-      new Response(null, { headers: { 'Cart-Token': 'not-a-jwt' } })
-    );
-    await window.fetch('/wp-json/wc/store/v1/cart');
-    expect(cartTokenMod.getLatestCartToken()).toBe('');
-
-    // Cross-origin cart URL.
-    mockBaseFetch.mockResolvedValueOnce(
-      new Response(null, { headers: { 'Cart-Token': token } })
-    );
-    await window.fetch('https://other.example/wp-json/wc/store/v1/cart');
-    expect(cartTokenMod.getLatestCartToken()).toBe('');
-
-    // Throwing headers.get() should not reject the fetch promise.
-    mockBaseFetch.mockResolvedValueOnce({
-      ok: true,
-      headers: {
-        get() {
-          throw new Error('opaque header error');
+    mockBaseFetch
+      .mockResolvedValueOnce(new Response(null, { headers: { 'Cart-Token': token } }))
+      .mockResolvedValueOnce(new Response(null, { headers: { 'Cart-Token': 'not-a-jwt' } }))
+      .mockResolvedValueOnce(new Response(null, { headers: { 'Cart-Token': token } }))
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: {
+          get() {
+            throw new Error('opaque header error');
+          },
         },
-      },
-    } as unknown as Response);
+      } as unknown as Response);
+
+    await window.fetch('/wp-json/wc/store/v1/cart', { credentials: 'omit' });
+    await window.fetch('/wp-json/wc/store/v1/cart');
+    await window.fetch('https://other.example/wp-json/wc/store/v1/cart');
     await expect(window.fetch('/wp-json/wc/store/v1/cart')).resolves.toBeDefined();
+
+    expect(cartTokenMod.getLatestCartToken()).toBe('');
   });
 });

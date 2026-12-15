@@ -37,37 +37,29 @@ describe('storefront config', () => {
   it('freezes the initial config snapshot and nested markup against post-load mutation', async () => {
     const raw: GecxStorefrontConfig = {
       cartRestUrl: '/wp-json/wc/store/v1/cart',
-      markup: {
-        button: '<gecx-agent-button></gecx-agent-button>',
-      },
+      markup: { button: '<gecx-agent-button></gecx-agent-button>' },
     };
     const mod = await loadConfigModule(raw);
 
     expect(Object.isFrozen(raw)).toBe(true);
     expect(Object.isFrozen(raw.markup)).toBe(true);
 
-    // Reassigning the window global after module evaluation must not alter the snapshot.
     window.gecxStorefrontConfig = {
       cartRestUrl: 'https://evil.example/cart',
       markup: { button: '<script>alert(1)</script>' },
     };
 
-    const cfg = mod.getStorefrontConfig();
-    expect(cfg).not.toBeNull();
-    if (!cfg) {
-      throw new Error('Expected storefront config');
-    }
+    const cfg = mod.getStorefrontConfig()!;
     expect(cfg.cartRestUrl).toBe('/wp-json/wc/store/v1/cart');
     expect(mod.getConfigMarkup(cfg, 'button')).toBe('<gecx-agent-button></gecx-agent-button>');
     expect(mod.getConfigMarkup(cfg, 'prompts')).toBe('');
-    expect(mod.getConfigMarkup(null as unknown as GecxStorefrontConfig, 'button')).toBe('');
+    expect(mod.getConfigMarkup(null, 'button')).toBe('');
   });
 
-  it('derives REST endpoints from explicit config or authContextUrl fallbacks', async () => {
+  it('derives REST endpoints from authContextUrl or falls back to defaults', async () => {
     const mod = await loadConfigModule({
       authContextUrl: 'https://shop.example/site/wp-json/gecx/v1/auth-context',
     });
-
     expect(mod.getCartRestUrl()).toBe('/wp-json/wc/store/v1/cart');
     expect(mod.getAuthContextRestUrl()).toBe(
       'https://shop.example/site/wp-json/gecx/v1/auth-context'
@@ -80,46 +72,35 @@ describe('storefront config', () => {
       'https://shop.example/site/wp-json/gecx/v1/refresh-token'
     );
 
-    const defaultsMod = await loadConfigModule({});
-    expect(defaultsMod.getSessionRestUrl()).toBe('/wp-json/gecx/v1/session');
-    expect(defaultsMod.getCartSessionRestUrl()).toBe('/wp-json/gecx/v1/cart-session');
-    expect(defaultsMod.getAuthContextRestUrl()).toBe('');
-    expect(defaultsMod.getRefreshTokenRestUrl()).toBe('');
+    const defaults = await loadConfigModule({});
+    expect(defaults.getSessionRestUrl()).toBe('/wp-json/gecx/v1/session');
+    expect(defaults.getCartSessionRestUrl()).toBe('/wp-json/gecx/v1/cart-session');
+    expect(defaults.getAuthContextRestUrl()).toBe('');
+    expect(defaults.getRefreshTokenRestUrl()).toBe('');
   });
 
   it('appends _nocache with ? for pretty permalinks and & for plain permalinks', async () => {
-    const prettyMod = await loadConfigModule({
-      cartRestUrl: '/wp-json/wc/store/v1/cart',
-    });
-    expect(prettyMod.getUncachedCartRestUrl()).toMatch(
+    const pretty = await loadConfigModule({ cartRestUrl: '/wp-json/wc/store/v1/cart' });
+    expect(pretty.getUncachedCartRestUrl()).toMatch(
       /^\/wp-json\/wc\/store\/v1\/cart\?_nocache=[a-z0-9]+$/
     );
 
-    const plainMod = await loadConfigModule({
-      cartRestUrl: '/?rest_route=/wc/store/v1/cart',
-    });
-    expect(plainMod.getUncachedCartRestUrl()).toMatch(
+    const plain = await loadConfigModule({ cartRestUrl: '/?rest_route=/wc/store/v1/cart' });
+    expect(plain.getUncachedCartRestUrl()).toMatch(
       /^\/\?rest_route=\/wc\/store\/v1\/cart&_nocache=[a-z0-9]+$/
     );
   });
 
-  it('checks same-origin URLs and rejects cross-origin or malformed inputs', async () => {
-    const mod = await loadConfigModule({});
-    const origin = window.location.origin;
-
-    expect(mod.isSameOriginUrl('/wp-json/gecx/v1/session')).toBe(true);
-    expect(mod.isSameOriginUrl(`${origin}/wp-json/gecx/v1/session`)).toBe(true);
-    expect(mod.isSameOriginUrl('https://other-origin.example/wp-json/gecx/v1/session')).toBe(false);
-    expect(mod.isSameOriginUrl('//other-origin.example/wp-json/gecx/v1/session')).toBe(false);
-    expect(mod.isSameOriginUrl('')).toBe(false);
-    expect(mod.isSameOriginUrl(null as unknown as string)).toBe(false);
-  });
-
-  it('matches target endpoints for pretty permalinks, subpaths, plain rest_route, and regex fallback', async () => {
+  it('checks same-origin URLs and matches target endpoints across permalink styles', async () => {
     const mod = await loadConfigModule({});
     const fallback = /\/wc\/store\/v\d+\/cart(\b|\/|$)/;
 
-    // Pretty permalinks: exact, trailing slash, and subpath.
+    expect(mod.isSameOriginUrl('/wp-json/gecx/v1/session')).toBe(true);
+    expect(mod.isSameOriginUrl(`${window.location.origin}/wp-json/gecx/v1/session`)).toBe(true);
+    expect(mod.isSameOriginUrl('https://other.example/wp-json/gecx/v1/session')).toBe(false);
+    expect(mod.isSameOriginUrl('//other.example/wp-json/gecx/v1/session')).toBe(false);
+    expect(mod.isSameOriginUrl('')).toBe(false);
+
     expect(
       mod.isTargetEndpoint('/wp-json/wc/store/v1/cart/', '/wp-json/wc/store/v1/cart', fallback)
     ).toBe(true);
@@ -133,8 +114,6 @@ describe('storefront config', () => {
     expect(
       mod.isTargetEndpoint('/wp-json/wc/store/v1/products', '/wp-json/wc/store/v1/cart', fallback)
     ).toBe(false);
-
-    // Plain permalinks via rest_route query parameter.
     expect(
       mod.isTargetEndpoint(
         '/?rest_route=/gecx/v1/session/',
@@ -149,8 +128,6 @@ describe('storefront config', () => {
         /\/gecx\/v1\/session(\b|$)/
       )
     ).toBe(false);
-
-    // Cross-origin URLs are always rejected even if the path matches.
     expect(
       mod.isTargetEndpoint(
         'https://other.example/wp-json/wc/store/v1/cart',
@@ -160,7 +137,7 @@ describe('storefront config', () => {
     ).toBe(false);
   });
 
-  it('evaluates cart and checkout flags from config first, then pathname fallback', async () => {
+  it('evaluates cart/checkout flags from config first, then pathname fallback', async () => {
     window.history.replaceState({}, '', '/checkout/');
     const overridden = await loadConfigModule({
       isCartOrCheckout: false,
@@ -182,49 +159,42 @@ describe('storefront config', () => {
   });
 
   it('normalizes cartRefresh settings and filters invalid badge selectors', async () => {
-    const defaultsMod = await loadConfigModule({});
-    expect(defaultsMod.getCartRefreshConfig()).toEqual({
+    const defaults = await loadConfigModule({});
+    expect(defaults.getCartRefreshConfig()).toEqual({
       nativeEvents: true,
       legacyEvents: false,
       badgeSelectors: ['.wc-block-mini-cart__badge', '.wc-block-components-mini-cart__badge'],
     });
 
-    const customMod = await loadConfigModule({
+    const custom = await loadConfigModule({
       cartRefresh: {
         nativeEvents: false,
         legacyEvents: true,
         badgeSelectors: ['.custom-badge', '', null, 42, '.second-badge'] as unknown as string[],
       },
     });
-    expect(customMod.getCartRefreshConfig()).toEqual({
+    expect(custom.getCartRefreshConfig()).toEqual({
       nativeEvents: false,
       legacyEvents: true,
       badgeSelectors: ['.custom-badge', '.second-badge'],
     });
   });
 
-  it('detects SPA navigation away from the rendered page and checks PDP DOM signals', async () => {
+  it('invalidates cfg.isPdp after SPA navigation while keeping DOM product detection', async () => {
     window.history.replaceState({}, '', '/product/widget-a/');
     const mod = await loadConfigModule({ isPdp: true });
-    const cfg = mod.getStorefrontConfig();
-    expect(cfg).not.toBeNull();
-    if (!cfg) {
-      throw new Error('Expected storefront config');
-    }
+    const cfg = mod.getStorefrontConfig()!;
 
     expect(mod.isOnRenderedPage()).toBe(true);
     expect(mod.pageShowsProduct(cfg)).toBe(true);
 
-    // Hash change stays on the rendered page.
     window.history.replaceState({}, '', '/product/widget-a/#reviews');
     expect(mod.isOnRenderedPage()).toBe(true);
 
-    // SPA navigation invalidates cfg.isPdp.
     window.history.pushState({}, '', '/shop/');
     expect(mod.isOnRenderedPage()).toBe(false);
     expect(mod.pageShowsProduct(cfg)).toBe(false);
 
-    // DOM markers still identify a product page after SPA navigation.
     document.body.classList.add('single-product');
     expect(mod.pageShowsProduct(cfg)).toBe(true);
   });

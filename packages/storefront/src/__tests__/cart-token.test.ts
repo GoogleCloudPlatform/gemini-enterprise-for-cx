@@ -9,7 +9,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getCartTokenClaims,
   getCartTokenSession,
@@ -34,39 +34,32 @@ describe('cart-token', () => {
     window.localStorage.clear();
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('validates 3-part base64url JWT format and enforces length cap', () => {
-    const valid = makeJwt({ user_id: 'guest_123' });
-    expect(isValidCartTokenFormat(valid)).toBe(true);
-    expect(isValidCartTokenFormat('a.b')).toBe(false);
-    expect(isValidCartTokenFormat('a.b.c.d')).toBe(false);
-    expect(isValidCartTokenFormat('a.b.c+d')).toBe(false);
-    expect(isValidCartTokenFormat('a.b.c=')).toBe(false);
-    expect(isValidCartTokenFormat('')).toBe(false);
-    expect(isValidCartTokenFormat(null as unknown as string)).toBe(false);
-    expect(isValidCartTokenFormat(`a.${'x'.repeat(4096)}.c`)).toBe(false);
+  it('validates 3-part base64url JWT format and enforces the length cap', () => {
+    expect(isValidCartTokenFormat(makeJwt({ user_id: 'guest_123' }))).toBe(true);
+    for (const invalid of [
+      'a.b',
+      'a.b.c.d',
+      'a.b.c+d',
+      'a.b.c=',
+      '',
+      null,
+      `a.${'x'.repeat(4096)}.c`,
+    ]) {
+      expect(isValidCartTokenFormat(invalid)).toBe(false);
+    }
   });
 
   it('decodes base64url JWT claims and returns null for malformed payloads', () => {
-    // Include characters that produce '-' and '_' in base64url.
-    const token = makeJwt({ user_id: 't_abc>>>???', exp: 2000000000 });
-    expect(getCartTokenClaims(token)).toEqual({
-      user_id: 't_abc>>>???',
-      exp: 2000000000,
-    });
+    const token = makeJwt({ user_id: 't_abc>>>???', exp: 2_000_000_000 });
+    expect(getCartTokenClaims(token)).toEqual({ user_id: 't_abc>>>???', exp: 2_000_000_000 });
 
-    expect(getCartTokenClaims('not-a-jwt')).toBeNull();
-    // Valid base64url that decodes to non-JSON.
-    expect(getCartTokenClaims('aaa.bm90LWpzb24.ccc')).toBeNull();
-    // Valid JSON primitive rather than object.
     const primitivePayload = btoa('"just-a-string"').replace(/=+$/, '');
+    expect(getCartTokenClaims('not-a-jwt')).toBeNull();
+    expect(getCartTokenClaims('aaa.bm90LWpzb24.ccc')).toBeNull();
     expect(getCartTokenClaims(`aaa.${primitivePayload}.ccc`)).toBeNull();
   });
 
-  it('derives session keys from user_id claim or falls back to raw token', () => {
+  it('derives session keys from user_id or falls back to the raw token', () => {
     expect(getCartTokenSession(makeJwt({ user_id: 't_9f8e' }))).toBe('session:t_9f8e');
     expect(getCartTokenSession(makeJwt({ user_id: 42 }))).toBe('session:42');
 
@@ -113,11 +106,9 @@ describe('cart-token', () => {
     );
     expect(getResumedAgentCartToken()).toBe(activeToken);
 
-    // Mismatched chat session ID.
     window.localStorage.setItem('gecx_session_id', 'chat-2');
     expect(getResumedAgentCartToken()).toBe('');
 
-    // Expired token.
     window.localStorage.setItem('gecx_session_id', 'chat-1');
     window.localStorage.setItem(
       'gecx_session_cart',
@@ -125,7 +116,6 @@ describe('cart-token', () => {
     );
     expect(getResumedAgentCartToken()).toBe('');
 
-    // Malformed JSON in localStorage.
     window.localStorage.setItem('gecx_session_cart', '{bad-json');
     expect(getResumedAgentCartToken()).toBe('');
   });
