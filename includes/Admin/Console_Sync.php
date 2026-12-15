@@ -323,10 +323,12 @@ class Console_Sync {
             if ( null === $notice ) {
                 continue;
             }
-            printf(
-                '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>',
-                esc_attr( $notice['type'] ),
-                esc_html( $notice['message'] )
+            Admin::render_admin_notice(
+                esc_html( $notice['message'] ),
+                [
+                    'type'        => $notice['type'],
+                    'dismissible' => true,
+                ]
             );
         }
     }

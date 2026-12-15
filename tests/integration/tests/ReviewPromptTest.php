@@ -547,7 +547,7 @@ class ReviewPromptTest extends RestTestCase {
         $this->assertStringContainsString( 'Is Gemini Enterprise for CX helping your store? A review on WordPress.org helps other merchants find it.', $html );
         $this->assertStringContainsString( 'Leave a review', $html );
         $this->assertStringContainsString( 'Maybe later', $html );
-        $this->assertStringContainsString( 'Don&#039;t ask again', $html );
+        $this->assertStringContainsString( "Don't ask again", html_entity_decode( $html, ENT_QUOTES, 'UTF-8' ) );
         $this->assertStringContainsString( 'data-gecx-review-action="done"', $html );
         $this->assertStringContainsString( 'data-gecx-review-action="snooze"', $html );
         $this->assertStringContainsString( 'data-gecx-review-action="dismiss"', $html );
@@ -555,7 +555,7 @@ class ReviewPromptTest extends RestTestCase {
 
         // The review link opens in a new tab safely and does not pre-select a rating.
         $this->assertMatchesRegularExpression(
-            '#<a href="https://wordpress\.org/support/plugin/gemini-enterprise-for-cx/reviews/\#new-post"\s+class="button button-primary"\s+target="_blank"\s+rel="noopener noreferrer"#',
+            '#<a\b(?=[^>]*\bhref="https://wordpress\.org/support/plugin/gemini-enterprise-for-cx/reviews/\#new-post")(?=[^>]*\bclass="button button-primary")(?=[^>]*\btarget="_blank")(?=[^>]*\brel="noopener noreferrer")[^>]*>#',
             $html
         );
         $this->assertStringNotContainsString( 'rate=', $html );
@@ -563,7 +563,10 @@ class ReviewPromptTest extends RestTestCase {
 
         // "Don't ask again" is a text link. Carrying the .button class as well
         // draws it as a bordered box on WordPress 7.0.
-        $this->assertMatchesRegularExpression( '#<button type="button" class="button-link" data-gecx-review-action="dismiss">#', $html );
+        $this->assertMatchesRegularExpression(
+            '#<button\b(?=[^>]*\btype="button")(?=[^>]*\bclass="button-link")(?=[^>]*\bdata-gecx-review-action="dismiss")[^>]*>#',
+            $html
+        );
         $this->assertStringContainsString( 'https://wordpress.org/support/plugin/gemini-enterprise-for-cx/"', $html );
     }
 

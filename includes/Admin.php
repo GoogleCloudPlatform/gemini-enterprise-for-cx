@@ -227,6 +227,58 @@ class Admin {
     }
 
     /**
+     * Outputs an admin notice using wp_admin_notice() on WP 6.4+ with a
+     * minimal markup fallback for WP 6.3.
+     *
+     * @param string $message Notice HTML or escaped plain text.
+     * @param array{
+     *     type?: string,
+     *     dismissible?: bool,
+     *     id?: string,
+     *     additional_classes?: string[],
+     *     attributes?: string[],
+     *     paragraph_wrap?: bool,
+     * } $args Optional arguments matching wp_admin_notice().
+     */
+    public static function render_admin_notice( string $message, array $args = [] ): void {
+        if ( function_exists( 'wp_admin_notice' ) ) {
+            wp_admin_notice( $message, $args );
+            return;
+        }
+
+        $classes = [ 'notice' ];
+        if ( isset( $args['type'] ) && '' !== $args['type'] ) {
+            $classes[] = 'notice-' . $args['type'];
+        }
+        if ( ! empty( $args['dismissible'] ) ) {
+            $classes[] = 'is-dismissible';
+        }
+        if ( ! empty( $args['additional_classes'] ) ) {
+            foreach ( $args['additional_classes'] as $class_name ) {
+                $classes[] = $class_name;
+            }
+        }
+
+        echo '<div class="' . esc_attr( implode( ' ', $classes ) ) . '"';
+        if ( isset( $args['id'] ) && '' !== $args['id'] ) {
+            echo ' id="' . esc_attr( $args['id'] ) . '"';
+        }
+        if ( ! empty( $args['attributes'] ) ) {
+            foreach ( $args['attributes'] as $name => $value ) {
+                if ( is_int( $name ) ) {
+                    echo ' ' . esc_attr( $value );
+                } else {
+                    echo ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+                }
+            }
+        }
+        echo '>';
+        $wrap = $args['paragraph_wrap'] ?? true;
+        echo $wrap ? '<p>' . wp_kses_post( $message ) . '</p>' : wp_kses_post( $message );
+        echo '</div>';
+    }
+
+    /**
      * Whether the store's authorization is complete and still usable.
      *
      * SyncState can report that Google can no longer use this store's
