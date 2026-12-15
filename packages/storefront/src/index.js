@@ -148,10 +148,13 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.removedNodes || []) {
-        if (node.nodeType !== 1 || isOwnElement(/** @type {Element} */ (node))) {
+        if (node.nodeType !== 1) {
           continue;
         }
         const removedEl = /** @type {Element} */ (node);
+        if (isOwnElement(removedEl)) {
+          continue;
+        }
         const watched = isWatchedFixedElement(removedEl);
         if (watched) {
           unwatchFixedElement(removedEl);
@@ -162,12 +165,11 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.addedNodes || []) {
+        if (node.nodeType !== 1) {
+          continue;
+        }
         const addedEl = /** @type {Element} */ (node);
-        if (
-          node.nodeType === 1 &&
-          !isOwnElement(addedEl) &&
-          !addedEl.closest?.(OWN_CONTAINER_SELECTOR)
-        ) {
+        if (!isOwnElement(addedEl) && !addedEl.closest?.(OWN_CONTAINER_SELECTOR)) {
           scheduleReinit();
           return;
         }

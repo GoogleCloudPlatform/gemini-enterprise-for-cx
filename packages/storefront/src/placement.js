@@ -327,7 +327,7 @@ export function ensureVisibleLauncher() {
     return;
   }
 
-  let fallback = document.querySelector('.gecx-launcher-fallback');
+  let fallback = /** @type {?HTMLElement} */ (document.querySelector('.gecx-launcher-fallback'));
   let visible = false;
   let hiddenByWidget = false;
   queryEach('gecx-agent-button', (button) => {
@@ -343,7 +343,7 @@ export function ensureVisibleLauncher() {
 
   if (visible || hiddenByWidget) {
     if (fallback) {
-      /** @type {HTMLElement} */ (fallback).style.display = 'none';
+      fallback.style.display = 'none';
     }
     return;
   }
@@ -360,7 +360,7 @@ export function ensureVisibleLauncher() {
     }
     document.body.appendChild(fallback);
   }
-  /** @type {HTMLElement} */ (fallback).style.removeProperty('display');
+  fallback.style.removeProperty('display');
 }
 
 /**
@@ -374,8 +374,10 @@ export function initMobileHeaderPlacement() {
   }
 
   const anchor = findMobileHeaderAnchor();
-  let mobileButton = document.querySelector(
-    '.gecx-mobile-header-button:not(.gecx-mobile-header-button--floating)'
+  let mobileButton = /** @type {?HTMLElement} */ (
+    document.querySelector(
+      '.gecx-mobile-header-button:not(.gecx-mobile-header-button--floating)'
+    )
   );
   const navItems = document.querySelectorAll('.gecx-nav-menu-item');
 
@@ -384,22 +386,21 @@ export function initMobileHeaderPlacement() {
       mobileButton = createLauncherContainer('div', 'gecx-mobile-header-button');
     }
     if (mobileButton) {
-      const mobileButtonEl = /** @type {HTMLElement} */ (mobileButton);
-      mobileButtonEl.style.removeProperty('display');
+      mobileButton.style.removeProperty('display');
       let rowContainer = findMobileHeaderRowContainer(anchor);
       if (!rowContainer) {
-        mobileButtonEl.classList.remove('gecx-mobile-header-button--row');
-        if (mobileButtonEl.nextSibling !== anchor) {
-          anchor.parentNode.insertBefore(mobileButtonEl, anchor);
+        mobileButton.classList.remove('gecx-mobile-header-button--row');
+        if (mobileButton.nextSibling !== anchor) {
+          anchor.parentNode.insertBefore(mobileButton, anchor);
         }
         // Move to a centered row if the rendered button still overflows a narrow column.
         const col = anchor.closest?.(MOBILE_HEADER_COLUMN_SELECTORS) ?? null;
         if (
           typeof col?.getBoundingClientRect === 'function' &&
-          typeof mobileButtonEl.getBoundingClientRect === 'function'
+          typeof mobileButton.getBoundingClientRect === 'function'
         ) {
           const colRect = col.getBoundingClientRect();
-          const btnRect = mobileButtonEl.getBoundingClientRect();
+          const btnRect = mobileButton.getBoundingClientRect();
           const anchorRect = anchor.getBoundingClientRect();
           if (
             colRect.width > 0 &&
@@ -413,9 +414,9 @@ export function initMobileHeaderPlacement() {
         }
       }
       if (rowContainer) {
-        mobileButtonEl.classList.add('gecx-mobile-header-button--row');
-        if (mobileButtonEl.parentNode !== rowContainer) {
-          rowContainer.appendChild(mobileButtonEl);
+        mobileButton.classList.add('gecx-mobile-header-button--row');
+        if (mobileButton.parentNode !== rowContainer) {
+          rowContainer.appendChild(mobileButton);
         }
       }
     }
@@ -424,7 +425,7 @@ export function initMobileHeaderPlacement() {
     }
   } else {
     if (mobileButton) {
-      /** @type {HTMLElement} */ (mobileButton).style.display = 'none';
+      mobileButton.style.display = 'none';
     }
     for (const item of navItems) {
       /** @type {HTMLElement} */ (item).style.removeProperty('display');

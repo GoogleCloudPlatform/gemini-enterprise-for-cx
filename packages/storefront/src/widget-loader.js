@@ -48,28 +48,26 @@ export function loadWidget() {
     return widgetScriptPromise;
   }
 
-  widgetScriptPromise = /** @type {Promise<void>} */ (
-    new Promise((resolve, reject) => {
-      const existing =
-        document.getElementById('gecx-widget-script-js') ||
-        document.querySelector(`script[src="${scriptUrl}"]`);
-      if (existing) {
-        resolve();
-        return;
-      }
-      const script = document.createElement('script');
-      script.id = 'gecx-widget-script-js';
-      script.src = scriptUrl;
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = (err) => {
-        widgetScriptPromise = null;
-        reportError('widget script load', err);
-        reject(err);
-      };
-      document.head.appendChild(script);
-    })
-  );
+  widgetScriptPromise = new Promise((resolve, reject) => {
+    const existing =
+      document.getElementById('gecx-widget-script-js') ||
+      document.querySelector(`script[src="${scriptUrl}"]`);
+    if (existing) {
+      resolve();
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = 'gecx-widget-script-js';
+    script.src = scriptUrl;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = (err) => {
+      widgetScriptPromise = null;
+      reportError('widget script load', err);
+      reject(err);
+    };
+    document.head.appendChild(script);
+  });
 
   return widgetScriptPromise;
 }
