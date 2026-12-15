@@ -323,7 +323,8 @@ class Storefront {
         if ( ! function_exists( 'register_block_type' ) ) {
             return;
         }
-        $blocks_asset_file = dirname( $this->plugin_file ) . '/build/scripts/editor-blocks/index.min.asset.php';
+        $plugin_dir        = dirname( $this->plugin_file );
+        $blocks_asset_file = $plugin_dir . '/build/scripts/editor-blocks/index.min.asset.php';
         $blocks_asset      = file_exists( $blocks_asset_file ) ? require $blocks_asset_file : [
             'dependencies' => [ 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-block-editor', 'wp-components' ],
             'version'      => defined( 'GECX_VERSION' ) ? GECX_VERSION : null,
@@ -341,13 +342,11 @@ class Storefront {
             'gecx-editor-blocks',
             'gemini-enterprise-for-cx'
         );
-        $blocks_dir      = dirname( $this->plugin_file ) . '/includes/blocks';
-        $blocks_manifest = dirname( $this->plugin_file ) . '/build/blocks-manifest.php';
+        $blocks_dir      = $plugin_dir . '/includes/blocks';
+        $blocks_manifest = $plugin_dir . '/build/blocks-manifest.php';
         // Progressive enhancement for WordPress 6.7+: register the generated
         // PHP metadata manifest so register_block_type() avoids reading and
-        // decoding each block.json file on every request. Revisit once
-        // @wordpress/build supports generating blocks-manifest.php natively
-        // (https://github.com/WordPress/gutenberg/issues/74542).
+        // decoding each block.json file on every request.
         if ( function_exists( 'wp_register_block_metadata_collection' ) && file_exists( $blocks_manifest ) ) {
             wp_register_block_metadata_collection( $blocks_dir, $blocks_manifest );
         }

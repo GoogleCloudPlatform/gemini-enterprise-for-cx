@@ -13,10 +13,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
-const rootDir = path.resolve( __dirname, '../..' );
+const rootDir = path.resolve( import.meta.dirname, '../..' );
 const blocksDir = path.join( rootDir, 'includes/blocks' );
 const outputFile = path.join( rootDir, 'build/blocks-manifest.php' );
 
@@ -28,71 +26,67 @@ const outputFile = path.join( rootDir, 'build/blocks-manifest.php' );
  * @return {string}
  */
 function toPhpValue( value, depth = 0 ) {
-	if ( value === null ) {
-		return 'null';
-	}
-	if ( typeof value === 'boolean' ) {
-		return value ? 'true' : 'false';
-	}
-	if ( typeof value === 'number' ) {
-		return String( value );
-	}
 	if ( typeof value === 'string' ) {
 		return `'${ value.replace( /\\/g, '\\\\' ).replace( /'/g, "\\'" ) }'`;
+	}
+	if ( value === null || typeof value !== 'object' ) {
+		return String( value );
+	}
+
+	const entries = Array.isArray( value )
+		? value.map( ( item ) => toPhpValue( item, depth + 1 ) )
+		: Object.entries( value ).map(
+				( [ key, val ] ) =>
+					`${ toPhpValue( key, depth + 1 ) } => ${ toPhpValue(
+						val,
+						depth + 1
+					) }`
+		  );
+
+	if ( entries.length === 0 ) {
+		return 'array()';
 	}
 
 	const indent = '\t'.repeat( depth );
 	const childIndent = '\t'.repeat( depth + 1 );
-
-	if ( Array.isArray( value ) ) {
-		if ( value.length === 0 ) {
-			return 'array()';
-		}
-		const items = value.map(
-			( item ) => `${ childIndent }${ toPhpValue( item, depth + 1 ) }`
-		);
-		return `array(\n${ items.join( ',\n' ) }\n${ indent })`;
-	}
-
-	const entries = Object.entries( value );
-	if ( entries.length === 0 ) {
-		return 'array()';
-	}
-	const lines = entries.map(
-		( [ key, val ] ) =>
-			`${ childIndent }${ toPhpValue( key, depth + 1 ) } => ${ toPhpValue(
-				val,
-				depth + 1
-			) }`
-	);
+	const lines = entries.map( ( line ) => `${ childIndent }${ line }` );
 	return `array(\n${ lines.join( ',\n' ) }\n${ indent })`;
 }
 
-if ( fs.existsSync( blocksDir ) ) {
-	const manifest = {};
-	const slugs = fs
-		.readdirSync( blocksDir, { withFileTypes: true } )
-		.filter( ( entry ) => entry.isDirectory() )
-		.map( ( entry ) => entry.name )
-		.sort();
+const manifest = {};
+const slugs = fs
+	.readdirSync( blocksDir, { withFileTypes: true } )
+	.filter( ( entry ) => entry.isDirectory() )
+	.map( ( entry ) => entry.name )
+	.sort();
 
-	for ( const slug of slugs ) {
-		const blockJsonPath = path.join( blocksDir, slug, 'block.json' );
-		if ( fs.existsSync( blockJsonPath ) ) {
-			manifest[ slug ] = JSON.parse(
-				fs.readFileSync( blockJsonPath, 'utf8' )
-			);
-		}
+for ( const slug of slugs ) {
+	const blockJsonPath = path.join( blocksDir, slug, 'block.json' );
+	if ( ! fs.existsSync( blockJsonPath ) ) {
+		continue;
 	}
-
-	fs.mkdirSync( path.dirname( outputFile ), { recursive: true } );
-	const php =
-		'<?php\n' +
-		'// This file is generated. Do not modify it manually.\n' +
-		"if ( ! defined( 'ABSPATH' ) ) {\n" +
-		'\texit;\n' +
-		'}\n\n' +
-		`return ${ toPhpValue( manifest ) };\n`;
-
-	fs.writeFileSync( outputFile, php, 'utf8' );
+	try {
+		manifest[ slug ] = JSON.parse(
+			fs.readFileSync( blockJsonPath, 'utf8' )
+		);
+	} catch ( error ) {
+		throw new Error( `Failed to parse ${ blockJsonPath }`, {
+			cause: error,
+		} );
+	}
 }
+
+if ( Object.keys( manifest ).length === 0 ) {
+	throw new Error( `No block.json files found in ${ blocksDir }` );
+}
+
+fs.mkdirSync( path.dirname( outputFile ), { recursive: true } );
+const php =
+	'<?php\n' +
+	'// This file is generated. Do not modify it manually.\n' +
+	"if ( ! defined( 'ABSPATH' ) ) {\n" +
+	'\texit;\n' +
+	'}\n\n' +
+	`return ${ toPhpValue( manifest ) };\n`;
+
+fs.writeFileSync( outputFile, php, 'utf8' );
