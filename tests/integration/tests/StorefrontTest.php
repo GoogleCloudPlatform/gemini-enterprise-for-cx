@@ -169,9 +169,9 @@ class StorefrontTest extends TestCase {
 
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $block = [
-			'blockName' => 'core/navigation',
-			'attrs' => [ 'ariaLabel' => 'Header' ],
-		];
+            'blockName' => 'core/navigation',
+            'attrs' => [ 'ariaLabel' => 'Header' ],
+        ];
         $content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Link</li></ul></nav>';
         $result = $storefront->inject_block_navigation_agent_button( $content, $block );
 
@@ -186,12 +186,12 @@ class StorefrontTest extends TestCase {
 
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $block = [
-			'blockName' => 'core/navigation',
-			'attrs' => [
-				'ariaLabel' => 'Footer Navigation',
-				'className' => 'footer-nav',
-			],
-		];
+            'blockName' => 'core/navigation',
+            'attrs' => [
+                'ariaLabel' => 'Footer Navigation',
+                'className' => 'footer-nav',
+            ],
+        ];
         $content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Footer Link</li></ul></nav>';
         $result = $storefront->inject_block_navigation_agent_button( $content, $block );
 
@@ -224,9 +224,9 @@ class StorefrontTest extends TestCase {
 
         $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
         $block = [
-			'blockName' => 'core/navigation',
-			'attrs' => [ 'ariaLabel' => 'Header' ],
-		];
+            'blockName' => 'core/navigation',
+            'attrs' => [ 'ariaLabel' => 'Header' ],
+        ];
         $content_first = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Header Link</li></ul></nav>';
         $result_first = $storefront->inject_block_navigation_agent_button( $content_first, $block );
         $this->assertStringContainsString( 'gecx-agent-button', $result_first );
@@ -1092,8 +1092,7 @@ JS;
     public function test_cart_fragments_enqueue_is_filterable(): void {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        add_filter( 'gecx_enqueue_cart_fragments', static function (): bool { return false;
-		} );
+        add_filter( 'gecx_enqueue_cart_fragments', '__return_false' );
 
         ( new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' ) )->enqueue_cart_fragments();
 
@@ -1126,10 +1125,8 @@ JS;
     }
 
     public function test_cart_refresh_settings_are_filterable_and_badge_selectors_are_cleaned(): void {
-        add_filter( 'gecx_cart_refresh_native_events', static function (): bool { return false;
-		} );
-        add_filter( 'gecx_cart_refresh_legacy_events', static function (): bool { return true;
-		} );
+        add_filter( 'gecx_cart_refresh_native_events', '__return_false' );
+        add_filter( 'gecx_cart_refresh_legacy_events', '__return_true' );
         add_filter(
             'gecx_cart_badge_selectors',
             static function (): array {
@@ -1429,11 +1426,11 @@ JS;
                 'jquery'        => true,
                 'badges'        => [ '.wc-block-mini-cart__badge' ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 2 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 2 ],
+                    ],
+                ],
             ]
         );
 
@@ -1456,11 +1453,11 @@ JS;
                 'store'         => [ 'itemsCount' => 3 ],
                 'badges'        => [ '.wc-block-mini-cart__badge' ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
 
@@ -1478,11 +1475,11 @@ JS;
             [
                 'jquery'        => true,
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertNotContains( 'added_to_cart', $default['jquery'] );
@@ -1492,11 +1489,11 @@ JS;
                 'jquery'        => true,
                 'config'        => [ 'cartRefresh' => [ 'legacyEvents' => true ] ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertContains( 'added_to_cart', $opted_in['jquery'] );
@@ -1510,13 +1507,13 @@ JS;
             [
                 'cartResponses' => [
                     [
-						'status' => 403,
-						'body' => [],
-					],
+                        'status' => 403,
+                        'body' => [],
+                    ],
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 4 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 4 ],
+                    ],
                 ],
             ]
         );
@@ -1542,11 +1539,11 @@ JS;
                 'detail'        => [ 'cartId' => $token ],
                 'binding'       => 'agent',
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
 
@@ -1577,13 +1574,13 @@ JS;
                 'bindings'            => [ 'merged', 'existing' ],
                 'cartResponses'       => [
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 3 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 3 ],
+                    ],
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 3 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 3 ],
+                    ],
                 ],
             ]
         );
@@ -1607,17 +1604,17 @@ JS;
         foreach (
             [
                 [
-					'bindings' => [ 'merged', 'deferred' ],
-					'statuses' => [ 200, 200 ],
-				],
+                    'bindings' => [ 'merged', 'deferred' ],
+                    'statuses' => [ 200, 200 ],
+                ],
                 [
-					'bindings' => [ 'merged', 'unsupported' ],
-					'statuses' => [ 200, 200 ],
-				],
+                    'bindings' => [ 'merged', 'unsupported' ],
+                    'statuses' => [ 200, 200 ],
+                ],
                 [
-					'bindings' => [ 'merged', 'merged' ],
-					'statuses' => [ 200, 500 ],
-				],
+                    'bindings' => [ 'merged', 'merged' ],
+                    'statuses' => [ 200, 500 ],
+                ],
             ] as $case
         ) {
             $fallback_log = $this->run_cart_update_scenario(
@@ -1631,13 +1628,13 @@ JS;
                     'bindingStatuses'     => $case['statuses'],
                     'cartResponses'       => [
                         [
-							'status' => 200,
-							'body' => [ 'items_count' => 3 ],
-						],
+                            'status' => 200,
+                            'body' => [ 'items_count' => 3 ],
+                        ],
                         [
-							'status' => 200,
-							'body' => [ 'items_count' => 3 ],
-						],
+                            'status' => 200,
+                            'body' => [ 'items_count' => 3 ],
+                        ],
                     ],
                 ]
             );
@@ -1671,13 +1668,13 @@ JS;
                 'bindings'            => [ 'merged', 'merged' ],
                 'cartResponses'       => [
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 2 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 2 ],
+                    ],
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 3 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 3 ],
+                    ],
                 ],
             ]
         );
@@ -1706,13 +1703,13 @@ JS;
                 'boundToken'          => $token_b,
                 'cartResponses'       => [
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
                     [
-						'status' => 200,
-						'body' => [ 'items_count' => 2 ],
-					],
+                        'status' => 200,
+                        'body' => [ 'items_count' => 2 ],
+                    ],
                 ],
             ]
         );
@@ -1737,11 +1734,11 @@ JS;
                 'boundToken'    => 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoidF8xIiwibiI6Mn0.sig',
                 'localStorage'  => [ 'gecx_session_id' => 'chat-session-1' ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
 
@@ -1761,16 +1758,16 @@ JS;
         $checkout = $this->run_cart_update_scenario(
             [
                 'config'        => [
-					'isCart' => false,
-					'isCheckout' => true,
-					'isCartOrCheckout' => true,
-				],
+                    'isCart' => false,
+                    'isCheckout' => true,
+                    'isCartOrCheckout' => true,
+                ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertSame( 0, $checkout['reloads'] );
@@ -1778,16 +1775,16 @@ JS;
         $cart = $this->run_cart_update_scenario(
             [
                 'config'        => [
-					'isCart' => true,
-					'isCheckout' => false,
-					'isCartOrCheckout' => true,
-				],
+                    'isCart' => true,
+                    'isCheckout' => false,
+                    'isCartOrCheckout' => true,
+                ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertSame( 1, $cart['reloads'] );
@@ -1798,16 +1795,16 @@ JS;
             [
                 'jquery'        => true,
                 'config'        => [
-					'isCart' => false,
-					'isCheckout' => true,
-					'isCartOrCheckout' => true,
-				],
+                    'isCart' => false,
+                    'isCheckout' => true,
+                    'isCartOrCheckout' => true,
+                ],
                 'cartResponses' => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertNotContains( 'update_checkout', $block_checkout['jquery'] );
@@ -1817,16 +1814,16 @@ JS;
                 'jquery'           => true,
                 'presentSelectors' => [ 'form.checkout' ],
                 'config'           => [
-					'isCart' => false,
-					'isCheckout' => true,
-					'isCartOrCheckout' => true,
-				],
+                    'isCart' => false,
+                    'isCheckout' => true,
+                    'isCartOrCheckout' => true,
+                ],
                 'cartResponses'    => [
-					[
-						'status' => 200,
-						'body' => [ 'items_count' => 1 ],
-					],
-				],
+                    [
+                        'status' => 200,
+                        'body' => [ 'items_count' => 1 ],
+                    ],
+                ],
             ]
         );
         $this->assertContains( 'update_checkout', $classic_checkout['jquery'] );
@@ -1874,13 +1871,13 @@ JS;
 
         // Elementor's Nav Menu widget passes the menu slug and no location.
         $this->assertStringContainsString( 'gecx-agent-button', $storefront->inject_nav_menu_agent_button( '', (object) [
-			'theme_location' => '',
-			'menu' => 'shop-header',
-		] ) );
+            'theme_location' => '',
+            'menu' => 'shop-header',
+        ] ) );
         $this->assertSame( '', $storefront->inject_nav_menu_agent_button( '', (object) [
-			'theme_location' => '',
-			'menu' => 'other',
-		] ) );
+            'theme_location' => '',
+            'menu' => 'other',
+        ] ) );
     }
 
     public function test_nav_menu_target_menu_matches_the_menu_assigned_to_a_location(): void {
@@ -2051,11 +2048,11 @@ JS;
 
         $this->assertSame(
             [
-				'id' => 'gecx-storefront-js-js-extra',
-				'data-cfasync' => 'false',
-				'data-no-optimize' => '1',
-				'data-no-defer' => '1',
-			],
+                'id' => 'gecx-storefront-js-js-extra',
+                'data-cfasync' => 'false',
+                'data-no-optimize' => '1',
+                'data-no-defer' => '1',
+            ],
             $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'gecx-storefront-js-js-extra' ] )
         );
         $this->assertSame( [ 'id' => 'other' ], $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'other' ] ) );
@@ -2069,8 +2066,7 @@ JS;
 
     public function test_js_delay_opt_out_can_be_turned_off(): void {
         $storefront = $this->activate_widget();
-        add_filter( 'gecx_exclude_from_js_delay', static function (): bool { return false;
-		} );
+        add_filter( 'gecx_exclude_from_js_delay', '__return_false' );
         // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Test fixture HTML for script_loader_tag filter.
         $tag = '<script src="x.js"></script>';
 
@@ -2462,12 +2458,12 @@ JS;
         };
         add_filter( 'render_block', $capture );
         $excerpt = [
-			'blockName' => 'core/post-excerpt',
-			'attrs' => [],
-			'innerBlocks' => [],
-			'innerHTML' => '',
-			'innerContent' => [],
-		];
+            'blockName' => 'core/post-excerpt',
+            'attrs' => [],
+            'innerBlocks' => [],
+            'innerHTML' => '',
+            'innerContent' => [],
+        ];
         apply_filters( 'render_block', '<p>Excerpt</p>', $excerpt, new \WP_Block( $excerpt ) );
         remove_filter( 'render_block', $capture );
 
@@ -2607,12 +2603,12 @@ JS;
         $related_id = $related->save();
 
         $parsed = [
-			'blockName' => 'woocommerce/product-price',
-			'attrs' => [ 'isDescendentOfSingleProductTemplate' => true ],
-			'innerBlocks' => [],
-			'innerHTML' => '',
-			'innerContent' => [],
-		];
+            'blockName' => 'woocommerce/product-price',
+            'attrs' => [ 'isDescendentOfSingleProductTemplate' => true ],
+            'innerBlocks' => [],
+            'innerHTML' => '',
+            'innerContent' => [],
+        ];
 
         $related_html = ( new \WP_Block( $parsed, [ 'postId' => $related_id ] ) )->render();
         $this->assertStringNotContainsString( '<gecx-price-history-link', $related_html );

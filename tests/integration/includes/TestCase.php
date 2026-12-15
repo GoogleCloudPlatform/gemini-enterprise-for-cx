@@ -451,15 +451,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
 	 */
 	protected function mock_http_response( int $status_code, $body = '', array $headers = [] ): array {
-		$response = [
-			'response' => [
-				'code'    => $status_code,
-				'message' => 'OK',
-			],
-			'headers'  => $headers,
-			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : $body,
-			'cookies'  => [],
-		];
+		$response               = $this->gecx_test_http_response( $status_code, $body, $headers );
 		$this->http_responses[] = $response;
 		return $response;
 	}

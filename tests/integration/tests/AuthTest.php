@@ -1219,15 +1219,15 @@ class AuthTest extends RestTestCase {
         $this->assertNull( Auth::decrypt_private_key( [] ) );
         $this->assertNull( Auth::decrypt_private_key( [ 'iv' => 'abc' ] ) );
         $this->assertNull( Auth::decrypt_private_key( [
-			'iv' => '',
-			'ciphertext' => 'abc',
-			'tag' => 'def',
-		] ) );
+            'iv' => '',
+            'ciphertext' => 'abc',
+            'tag' => 'def',
+        ] ) );
         $this->assertNull( Auth::decrypt_private_key( [
-			'iv' => 123,
-			'ciphertext' => 'abc',
-			'tag' => 'def',
-		] ) );
+            'iv' => 123,
+            'ciphertext' => 'abc',
+            'tag' => 'def',
+        ] ) );
     }
 
     public function test_salt_rotation_replaces_the_unreadable_keypair(): void {
@@ -1276,11 +1276,11 @@ class AuthTest extends RestTestCase {
         delete_option( 'gecx_public_key' );
         delete_option( 'gecx_private_key' );
         update_option( 'gecx_private_key', [
-			'version' => 1,
-			'iv' => 'abc',
-			'ciphertext' => 'def',
-			'tag' => 'ghi',
-		] );
+            'version' => 1,
+            'iv' => 'abc',
+            'ciphertext' => 'def',
+            'tag' => 'ghi',
+        ] );
         $keypair = Auth::get_or_generate_keypair();
         $this->assertNotNull( $keypair );
         $this->assertFalse( empty( $keypair['public_key'] ) );
@@ -1345,11 +1345,11 @@ class AuthTest extends RestTestCase {
                 'version'     => 1,
                 'public_key'  => '-----BEGIN PUBLIC KEY-----\nCURRENT\n-----END PUBLIC KEY-----',
                 'private_key' => [
-					'version' => 1,
-					'iv' => 'abc',
-					'ciphertext' => 'def',
-					'tag' => 'ghi',
-				],
+                    'version' => 1,
+                    'iv' => 'abc',
+                    'ciphertext' => 'def',
+                    'tag' => 'ghi',
+                ],
             ]
         );
         update_option( 'gecx_public_key', $superseded['public_key'] );

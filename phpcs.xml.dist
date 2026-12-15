@@ -47,6 +47,7 @@
     </rule>
 
     <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <!-- Tests define third-party cache stubs, wp-tests-config constants, and fixture globals. -->
         <exclude-pattern>*/tests/*</exclude-pattern>
         <properties>
             <property name="prefixes" type="array">

@@ -101,11 +101,11 @@ class WebhookLifecycleTest extends RestTestCase {
                     'subtotal'     => '100.00',
                     'taxes'        => [ 'total' => '15.50' ],
                     'meta_data'    => [
-						[
-							'key' => 'size',
-							'value' => 'L',
-						],
-					],
+                        [
+                            'key' => 'size',
+                            'value' => 'L',
+                        ],
+                    ],
                 ],
             ],
             'coupon_lines'         => [ [ 'code' => 'VIP20' ] ],
@@ -385,32 +385,32 @@ class WebhookLifecycleTest extends RestTestCase {
         $table = $wpdb->prefix . 'woocommerce_api_keys';
         $wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table ) );
         $wpdb->insert( $table, [
-			'key_id' => 7,
-			'user_id' => 1,
-			'description' => 'Gemini Enterprise For CX - API (2026-09-01 10:00:00)',
-			'permissions' => 'read_write',
-			'consumer_key' => 'ck_1',
-			'consumer_secret' => 'cs_1',
-			'truncated_key' => '1',
-		] );
+            'key_id' => 7,
+            'user_id' => 1,
+            'description' => 'Gemini Enterprise For CX - API (2026-09-01 10:00:00)',
+            'permissions' => 'read_write',
+            'consumer_key' => 'ck_1',
+            'consumer_secret' => 'cs_1',
+            'truncated_key' => '1',
+        ] );
         $wpdb->insert( $table, [
-			'key_id' => 8,
-			'user_id' => 1,
-			'description' => 'Some other app - API (2026-09-01 10:00:00)',
-			'permissions' => 'read_write',
-			'consumer_key' => 'ck_2',
-			'consumer_secret' => 'cs_2',
-			'truncated_key' => '2',
-		] );
+            'key_id' => 8,
+            'user_id' => 1,
+            'description' => 'Some other app - API (2026-09-01 10:00:00)',
+            'permissions' => 'read_write',
+            'consumer_key' => 'ck_2',
+            'consumer_secret' => 'cs_2',
+            'truncated_key' => '2',
+        ] );
         $wpdb->insert( $table, [
-			'key_id' => 9,
-			'user_id' => 1,
-			'description' => 'gemini enterprise for cx - API (reporting)',
-			'permissions' => 'read',
-			'consumer_key' => 'ck_3',
-			'consumer_secret' => 'cs_3',
-			'truncated_key' => '3',
-		] );
+            'key_id' => 9,
+            'user_id' => 1,
+            'description' => 'gemini enterprise for cx - API (reporting)',
+            'permissions' => 'read',
+            'consumer_key' => 'ck_3',
+            'consumer_secret' => 'cs_3',
+            'truncated_key' => '3',
+        ] );
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -574,10 +574,10 @@ class WebhookLifecycleTest extends RestTestCase {
                 'version'     => 1,
                 'public_key'  => '-----BEGIN PUBLIC KEY-----\nMIIB...\n-----END PUBLIC KEY-----',
                 'private_key' => [
-					'iv' => 'bad',
-					'tag' => 'bad',
-					'ciphertext' => 'unreadable',
-				],
+                    'iv' => 'bad',
+                    'tag' => 'bad',
+                    'ciphertext' => 'unreadable',
+                ],
             ]
         );
 

@@ -482,9 +482,9 @@ class SyncStateTest extends RestTestCase {
             $this->gecx_test_http_response(
                 200,
                 $this->body( [
-					'syncStatus' => 'SOMETHING_NEW',
-					'shopDomain' => 'example.com',
-				] )
+                    'syncStatus' => 'SOMETHING_NEW',
+                    'shopDomain' => 'example.com',
+                ] )
             )
         );
 

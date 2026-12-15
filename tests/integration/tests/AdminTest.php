@@ -991,8 +991,12 @@ class AdminTest extends RestTestCase {
     public function test_is_standard_rest_api_enabled_requires_pretty_permalinks_and_wp_json(): void {
         $this->assertTrue( Admin::is_standard_rest_api_enabled() );
 
-        add_filter( 'rest_url_prefix', function() { return 'api';
-		} );
+        add_filter(
+            'rest_url_prefix',
+            static function (): string {
+                return 'api';
+            }
+        );
         $this->assertFalse( Admin::is_standard_rest_api_enabled() );
         remove_all_filters( 'rest_url_prefix' );
 
@@ -1039,8 +1043,12 @@ class AdminTest extends RestTestCase {
     }
 
     public function test_render_settings_page_disables_authorize_and_connect_when_rest_api_non_standard(): void {
-        add_filter( 'rest_url_prefix', function() { return 'custom-api';
-		} );
+        add_filter(
+            'rest_url_prefix',
+            static function (): string {
+                return 'custom-api';
+            }
+        );
 
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
 

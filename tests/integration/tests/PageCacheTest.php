@@ -153,7 +153,7 @@ class PageCacheTest extends TestCase {
 		$listener = static function () use ( &$purged ): void {
 			++$purged;
 		};
-			add_action( Page_Cache::PURGE_ACTION, $listener );
+		add_action( Page_Cache::PURGE_ACTION, $listener );
 
 		try {
 			\Google\Gemini_Enterprise_For_CX\Admin::deactivate_plugin( false );
