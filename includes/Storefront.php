@@ -341,7 +341,16 @@ class Storefront {
             'gecx-editor-blocks',
             'gemini-enterprise-for-cx'
         );
-        $blocks_dir = dirname( $this->plugin_file ) . '/includes/blocks';
+        $blocks_dir      = dirname( $this->plugin_file ) . '/includes/blocks';
+        $blocks_manifest = dirname( $this->plugin_file ) . '/build/blocks-manifest.php';
+        // Progressive enhancement for WordPress 6.7+: register the generated
+        // PHP metadata manifest so register_block_type() avoids reading and
+        // decoding each block.json file on every request. Revisit once
+        // @wordpress/build supports generating blocks-manifest.php natively
+        // (https://github.com/WordPress/gutenberg/issues/74542).
+        if ( function_exists( 'wp_register_block_metadata_collection' ) && file_exists( $blocks_manifest ) ) {
+            wp_register_block_metadata_collection( $blocks_dir, $blocks_manifest );
+        }
         register_block_type(
             $blocks_dir . '/agent-button/block.json',
             [

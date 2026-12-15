@@ -1984,6 +1984,19 @@ JS;
         $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
         $this->assertSame( [ $storefront, 'render_agent_button_shortcode' ], $block->render_callback );
         $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-editor-blocks']->textdomain );
+
+        $plugin_dir = dirname( __DIR__, 3 );
+        if ( class_exists( \WP_Block_Metadata_Registry::class ) && file_exists( $plugin_dir . '/build/blocks-manifest.php' ) ) {
+            $this->assertTrue(
+                \WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/agent-button/block.json' )
+            );
+            $this->assertTrue(
+                \WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/suggested-prompts/block.json' )
+            );
+            $this->assertTrue(
+                \WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/price-history-link/block.json' )
+            );
+        }
         $this->assertSame( '', wp_scripts()->registered['gecx-editor-blocks']->translations_path );
     }
 
