@@ -435,7 +435,7 @@ function showRestSelfCheckWarning(warningEl, message, expandFirewallBanner) {
   warningEl.hidden = false;
   if (expandFirewallBanner) {
     const firewallBanner = document.getElementById('gecx-firewall-banner');
-    if (firewallBanner) {
+    if (firewallBanner instanceof HTMLDetailsElement) {
       firewallBanner.open = true;
     }
   }
@@ -485,6 +485,7 @@ async function runRestSelfCheck() {
   window.addEventListener('pagehide', onPageLeave, { once: true });
   window.addEventListener('beforeunload', onPageLeave, { once: true });
 
+  /** @type {{ path: string, method: string, parse: false, signal?: AbortSignal }} */
   const fetchOptions = {
     path: '/gecx/v1/public-key',
     method: 'GET',
@@ -495,8 +496,10 @@ async function runRestSelfCheck() {
   }
 
   try {
-    const response = await apiFetch(fetchOptions);
-    const data = await response.json().catch(() => null);
+    const response = /** @type {Response} */ (await apiFetch(fetchOptions));
+    const data = /** @type {{ public_key?: unknown } | null} */ (
+      await response.json().catch(() => null)
+    );
     if (isUnloading) {
       return;
     }
@@ -504,10 +507,17 @@ async function runRestSelfCheck() {
       showRestSelfCheckWarning(restWarningEl, getRestSelfCheckUnreachableMessage(), true);
     }
   } catch (err) {
-    if (isUnloading || (err && (err.name === 'AbortError' || err.code === 'offline_error'))) {
+    const error =
+      err && typeof err === 'object'
+        ? /** @type {{ name?: unknown, code?: unknown, status?: unknown }} */ (err)
+        : null;
+    if (
+      isUnloading ||
+      (error && (error.name === 'AbortError' || error.code === 'offline_error'))
+    ) {
       return;
     }
-    const status = err && typeof err.status === 'number' ? err.status : 0;
+    const status = error && typeof error.status === 'number' ? error.status : 0;
     if (status === 404) {
       showRestSelfCheckWarning(
         restWarningEl,
