@@ -16,7 +16,7 @@ This plugin connects to the Gemini Enterprise for CX Software as a Service (SaaS
 
 ## Requirements
 
-* WordPress 6.2+
+* WordPress 6.3+
 * WooCommerce 7.1+
 * PHP 7.4+
 

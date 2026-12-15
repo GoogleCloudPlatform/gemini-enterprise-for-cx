@@ -18,7 +18,7 @@
     <arg value="sp"/>
 
     <!-- Matches the "Requires at least" and "Requires PHP" plugin headers. -->
-    <config name="minimum_wp_version" value="6.2"/>
+    <config name="minimum_wp_version" value="6.3"/>
     <config name="testVersion" value="7.4-"/>
 
     <!--

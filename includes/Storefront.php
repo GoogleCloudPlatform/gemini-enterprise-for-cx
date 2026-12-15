@@ -323,7 +323,8 @@ class Storefront {
         if ( ! function_exists( 'register_block_type' ) ) {
             return;
         }
-        $blocks_asset_file = dirname( $this->plugin_file ) . '/build/scripts/editor-blocks/index.min.asset.php';
+        $plugin_dir        = dirname( $this->plugin_file );
+        $blocks_asset_file = $plugin_dir . '/build/scripts/editor-blocks/index.min.asset.php';
         $blocks_asset      = file_exists( $blocks_asset_file ) ? require $blocks_asset_file : [
             'dependencies' => [ 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-block-editor', 'wp-components' ],
             'version'      => defined( 'GECX_VERSION' ) ? GECX_VERSION : null,
@@ -341,56 +342,30 @@ class Storefront {
             'gecx-editor-blocks',
             'gemini-enterprise-for-cx'
         );
+        $blocks_dir      = $plugin_dir . '/includes/blocks';
+        $blocks_manifest = $plugin_dir . '/build/blocks-manifest.php';
+        // Progressive enhancement for WordPress 6.7+: register the generated
+        // PHP metadata manifest so register_block_type() avoids reading and
+        // decoding each block.json file on every request.
+        if ( function_exists( 'wp_register_block_metadata_collection' ) && file_exists( $blocks_manifest ) ) {
+            wp_register_block_metadata_collection( $blocks_dir, $blocks_manifest );
+        }
         register_block_type(
-            'gecx/agent-button',
+            $blocks_dir . '/agent-button/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Launcher', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'The AI shopping agent launcher button. Pair it with the "Manual" launcher placement.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
                 'render_callback' => [ $this, 'render_agent_button_shortcode' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
         register_block_type(
-            'gecx/suggested-prompts',
+            $blocks_dir . '/suggested-prompts/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Suggested Prompts', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'AI-generated questions about a product. In the Single Product template it uses the product being viewed; elsewhere, set a Product ID.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
-                'attributes'      => [
-                    'productId' => [
-                        'type'    => 'number',
-                        'default' => 0,
-                    ],
-                ],
-                'uses_context'    => [ 'postId' ],
                 'render_callback' => [ $this, 'render_suggested_prompts_block' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
         register_block_type(
-            'gecx/price-history-link',
+            $blocks_dir . '/price-history-link/block.json',
             [
-                'api_version'     => 2,
-                'title'           => __( 'Gemini Enterprise for CX Price History Link', 'gemini-enterprise-for-cx' ),
-                'description'     => __( 'Opens the product\'s price history in the chat, shown only when the price is lower than usual. For the Single Product template.', 'gemini-enterprise-for-cx' ),
-                'category'        => 'widgets',
-                'editor_script'   => 'gecx-editor-blocks',
                 'render_callback' => [ $this, 'render_price_history_link_shortcode' ],
-                'supports'        => [
-                    'html'     => false,
-                    'multiple' => false,
-                ],
             ]
         );
     }
@@ -512,7 +487,16 @@ class Storefront {
         $should_load_widget = apply_filters( 'gecx_should_load_widget', ! $defer_until_interaction );
 
         if ( $should_load_widget ) {
-            wp_enqueue_script( 'gecx-widget-script', $urls['script'], [], $version, true );
+            wp_enqueue_script(
+                'gecx-widget-script',
+                $urls['script'],
+                [],
+                $version,
+                [
+                    'strategy'  => 'defer',
+                    'in_footer' => true,
+                ]
+            );
         }
 
         $storefront_asset_file = dirname( $this->plugin_file ) . '/build/scripts/storefront/index.min.asset.php';
@@ -528,7 +512,10 @@ class Storefront {
             $storefront_url,
             $storefront_asset['dependencies'],
             $storefront_asset['version'],
-            true
+            [
+                'strategy'  => 'defer',
+                'in_footer' => true,
+            ]
         );
 
         wp_set_script_translations(

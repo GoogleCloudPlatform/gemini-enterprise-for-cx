@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Google\Gemini_Enterprise_For_CX\Tests\Integration;
 
 use Google\Gemini_Enterprise_For_CX\Storefront;
+use WP_Block_Metadata_Registry;
 use WP_Block_Type;
 use WP_Block_Type_Registry;
 
@@ -595,6 +596,10 @@ class StorefrontTest extends TestCase {
 
         $this->assertTrue( wp_script_is( 'gecx-widget-script', 'enqueued' ) );
         $this->assertTrue( wp_script_is( 'gecx-storefront-js', 'enqueued' ) );
+        $this->assertSame( 'defer', wp_scripts()->get_data( 'gecx-widget-script', 'strategy' ) );
+        $this->assertSame( 1, wp_scripts()->get_data( 'gecx-widget-script', 'group' ) );
+        $this->assertSame( 'defer', wp_scripts()->get_data( 'gecx-storefront-js', 'strategy' ) );
+        $this->assertSame( 1, wp_scripts()->get_data( 'gecx-storefront-js', 'group' ) );
         $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-storefront-js']->textdomain );
         $this->assertSame( '', wp_scripts()->registered['gecx-storefront-js']->translations_path );
     }
@@ -1976,10 +1981,24 @@ JS;
 
         $block = WP_Block_Type_Registry::get_instance()->get_registered( 'gecx/agent-button' );
         $this->assertInstanceOf( WP_Block_Type::class, $block );
+        $this->assertSame( 3, $block->api_version );
         $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
         $this->assertSame( [ $storefront, 'render_agent_button_shortcode' ], $block->render_callback );
         $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-editor-blocks']->textdomain );
         $this->assertSame( '', wp_scripts()->registered['gecx-editor-blocks']->translations_path );
+
+        $plugin_dir = dirname( __DIR__, 3 );
+        if ( class_exists( WP_Block_Metadata_Registry::class ) && file_exists( $plugin_dir . '/build/blocks-manifest.php' ) ) {
+            $this->assertTrue(
+                WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/agent-button/block.json' )
+            );
+            $this->assertTrue(
+                WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/suggested-prompts/block.json' )
+            );
+            $this->assertTrue(
+                WP_Block_Metadata_Registry::has_metadata( $plugin_dir . '/includes/blocks/price-history-link/block.json' )
+            );
+        }
     }
 
     public function test_suggested_prompts_block_is_server_rendered(): void {
@@ -1993,6 +2012,7 @@ JS;
 
         $block = WP_Block_Type_Registry::get_instance()->get_registered( 'gecx/suggested-prompts' );
         $this->assertInstanceOf( WP_Block_Type::class, $block );
+        $this->assertSame( 3, $block->api_version );
         $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
         $this->assertSame( [ 'postId' ], $block->get_uses_context() );
         $this->assertSame( [ $storefront, 'render_suggested_prompts_block' ], $block->render_callback );
@@ -2686,6 +2706,8 @@ JS;
         $storefront->register_blocks();
         $block = WP_Block_Type_Registry::get_instance()->get_registered( 'gecx/price-history-link' );
         $this->assertInstanceOf( WP_Block_Type::class, $block );
+        $this->assertSame( 3, $block->api_version );
+        $this->assertSame( [ 'gecx-editor-blocks' ], $block->editor_script_handles );
         $this->assertSame( [ $storefront, 'render_price_history_link_shortcode' ], $block->render_callback );
         $this->assertTrue( shortcode_exists( 'gecx_price_history_link' ) );
 

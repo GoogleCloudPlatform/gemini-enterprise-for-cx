@@ -1,7 +1,7 @@
 === Gemini Enterprise for CX - AI Shopping Assistant & Chatbot for WooCommerce ===
 Contributors: google
 Tags: woocommerce, ai chatbot, chatbot, shopping assistant, gemini
-Requires at least: 6.2
+Requires at least: 6.3
 WC requires at least: 7.1
 WC tested up to: 11.3
 Tested up to: 7.2
@@ -79,7 +79,7 @@ This plugin connects to 3rd-party services provided by Google to function, and l
 
 = Minimum Requirements =
 
-* WordPress 6.2 or greater
+* WordPress 6.3 or greater
 * WooCommerce 7.1 or greater
 * PHP version 7.4 or greater
 

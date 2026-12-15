@@ -21,6 +21,9 @@ import '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, TextControl } from '@wordpress/components';
+import agentButtonMetadata from '../../../includes/blocks/agent-button/block.json';
+import suggestedPromptsMetadata from '../../../includes/blocks/suggested-prompts/block.json';
+import priceHistoryLinkMetadata from '../../../includes/blocks/price-history-link/block.json';
 
 /**
  * A dashed placeholder standing in for storefront-only markup.
@@ -47,16 +50,7 @@ function Placeholder({ label }) {
   );
 }
 
-registerBlockType('gecx/agent-button', {
-  apiVersion: 2,
-  title: __('Gemini Enterprise for CX Launcher', 'gemini-enterprise-for-cx'),
-  description: __(
-      'The AI shopping agent launcher button. Pair it with the "Manual" launcher placement.',
-      'gemini-enterprise-for-cx'),
-  category: 'widgets',
-  icon: 'format-chat',
-  attributes: {},
-  supports: {html: false, multiple: false},
+registerBlockType(agentButtonMetadata, {
   edit: function() {
     return <Placeholder label={__('AI shopping agent', 'gemini-enterprise-for-cx')} />;
   },
@@ -65,17 +59,7 @@ registerBlockType('gecx/agent-button', {
   }
 });
 
-registerBlockType('gecx/suggested-prompts', {
-  apiVersion: 2,
-  title: __('Gemini Enterprise for CX Suggested Prompts', 'gemini-enterprise-for-cx'),
-  description: __(
-      'AI-generated questions about a product. In the Single Product template it uses the product being viewed; elsewhere, set a Product ID.',
-      'gemini-enterprise-for-cx'),
-  category: 'widgets',
-  icon: 'format-chat',
-  attributes: {productId: {type: 'number', default: 0}},
-  usesContext: ['postId'],
-  supports: {html: false, multiple: false},
+registerBlockType(suggestedPromptsMetadata, {
   /**
    * @param {{ attributes: { productId?: number }, setAttributes: (attrs: { productId: number }) => void }} props
    */
@@ -116,16 +100,7 @@ registerBlockType('gecx/suggested-prompts', {
   }
 });
 
-registerBlockType('gecx/price-history-link', {
-  apiVersion: 2,
-  title: __('Gemini Enterprise for CX Price History Link', 'gemini-enterprise-for-cx'),
-  description: __(
-      'Opens the product\'s price history in the chat, shown only when the price is lower than usual. For the Single Product template.',
-      'gemini-enterprise-for-cx'),
-  category: 'widgets',
-  icon: 'chart-line',
-  attributes: {},
-  supports: {html: false, multiple: false},
+registerBlockType(priceHistoryLinkMetadata, {
   edit: function() {
     return <Placeholder label={__('Price history', 'gemini-enterprise-for-cx')} />;
   },

@@ -1,0 +1,16 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "gecx/agent-button",
+	"title": "Gemini Enterprise for CX Launcher",
+	"category": "widgets",
+	"icon": "format-chat",
+	"description": "The AI shopping agent launcher button. Pair it with the \"Manual\" launcher placement.",
+	"textdomain": "gemini-enterprise-for-cx",
+	"editorScript": "gecx-editor-blocks",
+	"attributes": {},
+	"supports": {
+		"html": false,
+		"multiple": false
+	}
+}

@@ -25,12 +25,12 @@ jobs:
       matrix:
         # Spelled out rather than crossed, because most of the cross product
         # is not a supported pair: WooCommerce 11 declares "Requires at
-        # least: WordPress 7.0", so booting it on 6.2 tests nothing except
+        # least: WordPress 7.0", so booting it on 6.3 tests nothing except
         # WooCommerce's own version guard. The pairs below are the floor the
         # plugin claims in its headers, and the current release of each.
         include:
-          # The oldest pair the plugin supports: WP 6.2 / WC 7.1.
-          - wp-version: '6.2'
+          # The oldest pair the plugin supports: WP 6.3 / WC 7.1.
+          - wp-version: '6.3'
             wc-version: '7.1.0'
           - wp-version: '7.2'
             wc-version: '9.9.0'
