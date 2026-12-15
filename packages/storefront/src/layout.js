@@ -52,13 +52,17 @@ const CHAT_CLOSE_SETTLE_MS = 450;
 const watchedFixedElements = new WeakSet();
 const handledCenteringEvents = new WeakSet();
 
-let floatingOffsetTimer = null;
+/** @type {number | undefined} */
+let floatingOffsetTimer;
 let floatingOffsetPendingSince = 0;
+/** @type {ResizeObserver | null} */
 let fixedResizeObserver = null;
-let centeringFollowUp = null;
+/** @type {number | undefined} */
+let centeringFollowUp;
 let chatWasOpenForLauncher = isChatOpen();
 let chatCloseSettledAt = 0;
-let launcherCloseSettleTimer = null;
+/** @type {number | undefined} */
+let launcherCloseSettleTimer;
 
 /**
  * Whether ResizeObserver is available for watching fixed elements.
@@ -101,7 +105,7 @@ export function scheduleFloatingOffset() {
   clearTimeout(floatingOffsetTimer);
   const untilMaxWait = floatingOffsetPendingSince + FLOATING_OFFSET_MAX_WAIT_MS - now;
   floatingOffsetTimer = setTimeout(() => {
-    floatingOffsetTimer = null;
+    floatingOffsetTimer = undefined;
     floatingOffsetPendingSince = 0;
     updateFloatingOffset();
   }, Math.max(0, Math.min(FLOATING_OFFSET_DEBOUNCE_MS, untilMaxWait)));
@@ -175,6 +179,7 @@ export function updateFloatingOffset() {
   );
 
   let offset = 0;
+  /** @param {Element} el */
   const consider = (el) => {
     if (isOwnElement(el) || typeof el.getBoundingClientRect !== 'function') {
       return;
@@ -231,30 +236,33 @@ export function updateFloatingOffset() {
  * Fixed full-width headers and bars that ignore body padding when the chat
  * panel slides in.
  *
- * @return {Element[]}
+ * @return {HTMLElement[]}
  */
 function findFixedFullWidthElements() {
+  /** @type {HTMLElement[]} */
   const found = [];
   if (typeof window.getComputedStyle !== 'function') {
     return found;
   }
   const viewportWidth = window.innerWidth || 0;
+  /** @param {Element} el */
   const consider = (el) => {
+    const htmlEl = /** @type {HTMLElement} */ (el);
     // Keep #wpadminbar full width because the chat panel starts below it.
     if (
-      found.includes(el) ||
-      isOwnElement(el) ||
-      typeof el.getBoundingClientRect !== 'function' ||
-      el.id === 'wpadminbar' ||
-      el.closest?.('#wpadminbar')
+      found.includes(htmlEl) ||
+      isOwnElement(htmlEl) ||
+      typeof htmlEl.getBoundingClientRect !== 'function' ||
+      htmlEl.id === 'wpadminbar' ||
+      htmlEl.closest?.('#wpadminbar')
     ) {
       return;
     }
-    if (window.getComputedStyle(el).position !== 'fixed') {
+    if (window.getComputedStyle(htmlEl).position !== 'fixed') {
       return;
     }
-    if (el.getBoundingClientRect().width >= viewportWidth * 0.9) {
-      found.push(el);
+    if (htmlEl.getBoundingClientRect().width >= viewportWidth * 0.9) {
+      found.push(htmlEl);
     }
   };
 
@@ -276,11 +284,12 @@ function findFixedFullWidthElements() {
  */
 function shiftFixedElementsForChat(pushWidth) {
   queryEach('.gecx-shifted-for-chat', (el) => {
-    el.style.right = el.getAttribute('data-gecx-right') || '';
-    el.style.maxWidth = el.getAttribute('data-gecx-max-width') || '';
-    el.removeAttribute('data-gecx-right');
-    el.removeAttribute('data-gecx-max-width');
-    el.classList.remove('gecx-shifted-for-chat');
+    const htmlEl = /** @type {HTMLElement} */ (el);
+    htmlEl.style.right = htmlEl.getAttribute('data-gecx-right') || '';
+    htmlEl.style.maxWidth = htmlEl.getAttribute('data-gecx-max-width') || '';
+    htmlEl.removeAttribute('data-gecx-right');
+    htmlEl.removeAttribute('data-gecx-max-width');
+    htmlEl.classList.remove('gecx-shifted-for-chat');
   });
   if (pushWidth <= 0) {
     return;
@@ -350,12 +359,12 @@ export function updateFloatingWidgetCentering(isFollowUp, onEnsureVisibleLaunche
   if (isFollowUp !== true) {
     clearTimeout(centeringFollowUp);
     centeringFollowUp = setTimeout(() => {
-      centeringFollowUp = null;
+      centeringFollowUp = undefined;
       updateFloatingWidgetCentering(true, onEnsureVisibleLauncher);
     }, CHAT_CLOSE_SETTLE_MS);
   }
 
-  const detail = eventArg?.detail;
+  const detail = /** @type {?CustomEvent<{hidden?: boolean}>} */ (eventArg)?.detail;
   const isClosingEvent = Boolean(typeof detail?.hidden === 'boolean' && detail.hidden);
   const chatOpen =
     !isClosingEvent &&
@@ -375,9 +384,9 @@ export function updateFloatingWidgetCentering(isFollowUp, onEnsureVisibleLaunche
         if (!chatCloseSettledAt) {
           chatCloseSettledAt = Date.now() + CHAT_CLOSE_SETTLE_MS;
         }
-        if (launcherCloseSettleTimer === null) {
+        if (launcherCloseSettleTimer === undefined) {
           launcherCloseSettleTimer = setTimeout(() => {
-            launcherCloseSettleTimer = null;
+            launcherCloseSettleTimer = undefined;
             chatCloseSettledAt = 0;
             if (!isChatOpen()) {
               onEnsureVisibleLauncher?.();
@@ -386,7 +395,7 @@ export function updateFloatingWidgetCentering(isFollowUp, onEnsureVisibleLaunche
         }
       } else {
         clearTimeout(launcherCloseSettleTimer);
-        launcherCloseSettleTimer = null;
+        launcherCloseSettleTimer = undefined;
         chatCloseSettledAt = 0;
       }
       onEnsureVisibleLauncher?.();
@@ -397,7 +406,7 @@ export function updateFloatingWidgetCentering(isFollowUp, onEnsureVisibleLaunche
   if (isChatOpen()) {
     chatWasOpenForLauncher = true;
     clearTimeout(launcherCloseSettleTimer);
-    launcherCloseSettleTimer = null;
+    launcherCloseSettleTimer = undefined;
     chatCloseSettledAt = 0;
   }
 

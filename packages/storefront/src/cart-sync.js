@@ -52,7 +52,9 @@ const handledCartEvents = new WeakSet();
 let cartSessionBindingUnsupported = false;
 let cartSessionBindPending = false;
 let chatWasOpen = false;
+/** @type {Promise<string> | null} */
 let restNoncePromise = null;
+/** @type {number | null} */
 let lastItemsCount = null;
 
 /**
@@ -267,7 +269,7 @@ onCartTokenObserved(() => {
  *     body class mutations.
  */
 export function handleChatVisibilityForCart(e) {
-  const detail = e?.detail;
+  const detail = /** @type {?CustomEvent<{hidden?: boolean}>} */ (e)?.detail;
   const isOpen = typeof detail?.hidden === 'boolean' ? !detail.hidden : isChatOpen();
   const opened = isOpen && !chatWasOpen;
   chatWasOpen = isOpen;
@@ -281,7 +283,7 @@ export function handleChatVisibilityForCart(e) {
 /**
  * Returns the `wc/store/cart` data store when WooCommerce Blocks registered it.
  *
- * @return {?{select: Object, dispatch: Object}}
+ * @return {?{select: GecxCartStoreSelect, dispatch: GecxCartStoreDispatch}}
  */
 function getCartDataStore() {
   const data = window.wp?.data;
@@ -303,14 +305,15 @@ function getCartDataStore() {
 /**
  * Number of items in a Store API cart response or data store cart.
  *
- * @param {*} cart Cart payload.
+ * @param {unknown} cart Cart payload.
  * @return {?number}
  */
 function getCartItemsCount(cart) {
   if (!cart || typeof cart !== 'object') {
     return null;
   }
-  const raw = cart.items_count !== undefined ? cart.items_count : cart.itemsCount;
+  const cartObj = /** @type {Record<string, unknown>} */ (cart);
+  const raw = cartObj.items_count !== undefined ? cartObj.items_count : cartObj.itemsCount;
   if (raw === undefined || raw === null || raw === '') {
     return null;
   }
@@ -321,7 +324,7 @@ function getCartItemsCount(cart) {
 /**
  * Items count before the update being handled, or null when unknown.
  *
- * @param {?{select: Object, dispatch: Object}} store WooCommerce Blocks cart store.
+ * @param {?{select: GecxCartStoreSelect, dispatch: GecxCartStoreDispatch}} store WooCommerce Blocks cart store.
  * @return {?number}
  */
 function getPreviousItemsCount(store) {
@@ -366,15 +369,20 @@ function classifyCartChange(previous, current) {
  * nonce on 401/403.
  *
  * @param {string} cartToken Cart-Token supplied by the widget, or ''.
- * @return {Promise<Object>}
+ * @return {Promise<Record<string, unknown>>}
  */
 function fetchCart(cartToken) {
+  /**
+   * @param {boolean} isRetry
+   * @return {Promise<Record<string, unknown>>}
+   */
   const attempt = (isRetry) =>
     resolveRestNonce()
       .then((nonce) => {
         if (nonce && window.wp?.apiFetch?.nonceMiddleware) {
           window.wp.apiFetch.nonceMiddleware.nonce = nonce;
         }
+        /** @type {Record<string, string>} */
         const headers = { Accept: 'application/json' };
         if (cartToken) {
           headers['Cart-Token'] = cartToken;
@@ -430,6 +438,7 @@ function updateCartBadges(count) {
   if (count === null) {
     return;
   }
+  /** @type {Element[]} */
   const badges = [];
   let sawInteractivityBadge = false;
 
@@ -465,13 +474,14 @@ function updateCartBadges(count) {
   }
 
   for (const badge of badges) {
-    badge.textContent = String(count);
+    const badgeEl = /** @type {HTMLElement} */ (badge);
+    badgeEl.textContent = String(count);
     if (count > 0) {
-      badge.removeAttribute('hidden');
-      badge.style.display = '';
+      badgeEl.removeAttribute('hidden');
+      badgeEl.style.display = '';
     } else {
-      badge.setAttribute('hidden', '');
-      badge.style.display = 'none';
+      badgeEl.setAttribute('hidden', '');
+      badgeEl.style.display = 'none';
     }
   }
 }
@@ -505,8 +515,8 @@ function refreshCartOrCheckoutSurface(hasBlockStore) {
   if (!isCartOrCheckout()) {
     return;
   }
-  if (window.jQuery && window.jQuery(document.body).trigger) {
-    const body = window.jQuery(document.body);
+  const body = window.jQuery?.(document.body);
+  if (typeof body?.trigger === 'function') {
     if (isCheckout() && document.querySelector('form.checkout')) {
       body.trigger('update_checkout');
     }
@@ -540,14 +550,13 @@ function announceCartChange(
   allowOpen
 ) {
   const settings = getCartRefreshConfig();
-  const sendLegacy = Boolean(
-    settings.legacyEvents && window.jQuery && window.jQuery(document.body).trigger
-  );
+  const body = window.jQuery?.(document.body);
+  const sendLegacy = Boolean(settings.legacyEvents && typeof body?.trigger === 'function');
   const announceAdded = allowOpen && change === 'added';
 
-  if (sendLegacy) {
+  if (sendLegacy && body?.trigger) {
     // Opt-in bridge for classic themes/side-carts bound to jQuery's event bus.
-    window.jQuery(document.body).trigger(announceAdded ? 'added_to_cart' : 'removed_from_cart');
+    body.trigger(announceAdded ? 'added_to_cart' : 'removed_from_cart');
   } else if (settings.nativeEvents) {
     dispatchBodyEvent(
       announceAdded ? 'wc-blocks_added_to_cart' : 'wc-blocks_removed_from_cart',
@@ -568,7 +577,7 @@ function announceCartChange(
  * and dispatches update events.
  *
  * @param {string} cartToken Cart-Token to read with, or ''.
- * @param {?Object} directCart Cart payload from the widget, or null.
+ * @param {?Record<string, unknown>} directCart Cart payload from the widget, or null.
  * @param {?number} eventCount Item count from the widget, or null.
  * @param {Promise<string|undefined>} ready Settles with binding result.
  * @param {boolean} allowOpen Whether added items may open a drawer or side cart.
@@ -588,11 +597,15 @@ function refreshCartSurfaces(cartToken, directCart, eventCount, ready, allowOpen
     }
   }
 
+  /** @param {Record<string, unknown> | null} cart */
   const finish = (cart) => {
     let storeUpdated = false;
     let blocksSynced = false;
+    /** @param {Event} ev */
     const onBlocksSync = (ev) => {
-      if (ev?.detail?.type === 'from_@wordpress/data') {
+      if (
+        /** @type {CustomEvent<{type?: string}>} */ (ev)?.detail?.type === 'from_@wordpress/data'
+      ) {
         blocksSynced = true;
       }
     };
@@ -600,8 +613,8 @@ function refreshCartSurfaces(cartToken, directCart, eventCount, ready, allowOpen
 
     if (store && cart) {
       try {
-        window.wp.data
-          .dispatch('core/data')
+        window.wp?.data
+          ?.dispatch?.('core/data')
           ?.invalidateResolution?.('wc/store/cart', 'getCartData', []);
         store.dispatch.receiveCart(cart);
         storeUpdated = true;
@@ -624,8 +637,9 @@ function refreshCartSurfaces(cartToken, directCart, eventCount, ready, allowOpen
     }
     // Classic headers and mini-carts render from wc-cart-fragments, which only
     // listens via jQuery's event bus.
-    if (window.jQuery && window.jQuery(document.body).trigger) {
-      window.jQuery(document.body).trigger('wc_fragment_refresh');
+    const body = window.jQuery?.(document.body);
+    if (typeof body?.trigger === 'function') {
+      body.trigger('wc_fragment_refresh');
     }
     refreshCartOrCheckoutSurface(storeUpdated);
     announceCartChange(
@@ -662,13 +676,17 @@ export function handleCartUpdate(e) {
   }
   handledCartEvents.add(e);
 
-  const detail = e.detail || {};
+  const detail =
+    /** @type {CustomEvent<Record<string, unknown>>} */ (e).detail || {};
   const rawCartId = detail.cartId || detail.cart_id || '';
   const cartId = isValidCartTokenFormat(rawCartId) ? rawCartId : '';
   if (cartId) {
     setLatestCartToken(cartId);
   }
-  const directCart = detail.cart && typeof detail.cart === 'object' ? detail.cart : null;
+  const directCart =
+    detail.cart && typeof detail.cart === 'object'
+      ? /** @type {Record<string, unknown>} */ (detail.cart)
+      : null;
   const parsedCount =
     detail.totalQuantity !== undefined && detail.totalQuantity !== null
       ? Number(detail.totalQuantity)

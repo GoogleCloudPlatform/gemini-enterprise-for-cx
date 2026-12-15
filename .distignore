@@ -21,6 +21,7 @@ package-lock.json
 packages
 eslint.config.mjs
 .oxlintrc.json
+tsconfig.json
 dist
 artifacts
 build/*.zip

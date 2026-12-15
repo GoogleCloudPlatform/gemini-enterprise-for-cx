@@ -14,7 +14,7 @@
  */
 
 import apiFetch from '@wordpress/api-fetch';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 const BUTTON_CONFIG_INPUT_SELECTOR = '#gecx_button_label, #gecx_button_short_label';
 const BUTTON_CONFIG_CHANGE_SELECTOR = [
@@ -30,9 +30,14 @@ const BUTTON_CONFIG_CHANGE_SELECTOR = [
 const STATUS_COLOR_ACTIVE = '#46b450';
 const STATUS_COLOR_INACTIVE = '#787c82';
 const SAVED_INDICATOR_VISIBLE_MS = 1700;
+const REST_PUBLIC_KEY_ENDPOINT = '/wp-json/gecx/v1/public-key';
+const REST_NAMESPACE_PATTERN = '/wp-json/gecx/v1/*';
+const REST_BASE_PATH = '/wp-json/';
 
-let buttonConfigDebounceTimer = null;
-let savedIndicatorTimer = null;
+/** @type {number | undefined} */
+let buttonConfigDebounceTimer;
+/** @type {number | undefined} */
+let savedIndicatorTimer;
 
 /**
  * Shows or hides an element by ID while preserving its CSS display value.
@@ -55,7 +60,7 @@ function setElementVisible(id, visible) {
 function updateAgentStatusUI(isEnabled) {
   for (const id of ['gecx_pdp_prompts_enabled', 'gecx_price_history_link_enabled']) {
     const input = document.getElementById(id);
-    if (input) {
+    if (input instanceof HTMLInputElement) {
       input.disabled = !isEnabled;
     }
   }
@@ -148,19 +153,34 @@ async function saveToggleSetting(checkbox, settingKey, errorMessage, logMessage)
 }
 
 /**
+ * Reads the string value of an input or select element by ID.
+ *
+ * @param {string} id Element ID.
+ * @param {string} fallback Default value when missing or empty.
+ * @return {string}
+ */
+function getFieldValue(id, fallback) {
+  const el = document.getElementById(id);
+  if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+    return el.value || fallback;
+  }
+  return fallback;
+}
+
+/**
  * Saves the Launcher Placement & Appearance settings via the WP Settings REST API.
  */
 async function saveButtonConfig() {
+  const placementInput = document.querySelector('input[name="gecx_button_placement"]:checked');
   const placement =
-    document.querySelector('input[name="gecx_button_placement"]:checked')?.value || 'nav_menu';
-  const floatingPos =
-    document.getElementById('gecx_button_floating_position')?.value || 'bottom_center';
-  const displayStyle =
-    document.getElementById('gecx_button_display_style')?.value || 'responsive';
-  const label = document.getElementById('gecx_button_label')?.value || '';
-  const shortLabel = document.getElementById('gecx_button_short_label')?.value || '';
-  const enableShimmer = document.getElementById('gecx_button_enable_shimmer')?.checked ? 1 : 0;
-  const navMenuTarget = document.getElementById('gecx_nav_menu_target')?.value || '';
+    placementInput instanceof HTMLInputElement ? placementInput.value || 'nav_menu' : 'nav_menu';
+  const floatingPos = getFieldValue('gecx_button_floating_position', 'bottom_center');
+  const displayStyle = getFieldValue('gecx_button_display_style', 'responsive');
+  const label = getFieldValue('gecx_button_label', '');
+  const shortLabel = getFieldValue('gecx_button_short_label', '');
+  const shimmerInput = document.getElementById('gecx_button_enable_shimmer');
+  const enableShimmer = shimmerInput instanceof HTMLInputElement && shimmerInput.checked ? 1 : 0;
+  const navMenuTarget = getFieldValue('gecx_nav_menu_target', '');
 
   try {
     await apiFetch({
@@ -229,10 +249,12 @@ async function handleUnlinkAgent(button) {
   button.textContent = __('Disconnecting…', 'gemini-enterprise-for-cx');
 
   try {
-    const res = await apiFetch({
-      path: '/gecx/v1/unlink-agent',
-      method: 'POST',
-    });
+    const res = /** @type {{ success?: boolean, message?: string } | null} */ (
+      await apiFetch({
+        path: '/gecx/v1/unlink-agent',
+        method: 'POST',
+      })
+    );
 
     if (res?.success) {
       window.location.href = `${window.location.pathname}?page=gemini-enterprise-for-cx`;
@@ -246,10 +268,11 @@ async function handleUnlinkAgent(button) {
     button.disabled = false;
     button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
   } catch (err) {
-    showNotice(
-      'error',
-      err?.message || __('Error disconnecting agent.', 'gemini-enterprise-for-cx')
-    );
+    const message =
+      err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+        ? err.message
+        : '';
+    showNotice('error', message || __('Error disconnecting agent.', 'gemini-enterprise-for-cx'));
     button.disabled = false;
     button.textContent = __('Disconnect Agent', 'gemini-enterprise-for-cx');
   }
@@ -307,12 +330,12 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.id === 'gecx_agent_enabled') {
+  if (target.id === 'gecx_agent_enabled' && target instanceof HTMLInputElement) {
     handleAgentEnabledChange(target);
     return;
   }
 
-  if (target.id === 'gecx_pdp_prompts_enabled') {
+  if (target.id === 'gecx_pdp_prompts_enabled' && target instanceof HTMLInputElement) {
     saveToggleSetting(
       target,
       'gecx_pdp_prompts_enabled',
@@ -322,7 +345,7 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.id === 'gecx_price_history_link_enabled') {
+  if (target.id === 'gecx_price_history_link_enabled' && target instanceof HTMLInputElement) {
     saveToggleSetting(
       target,
       'gecx_price_history_link_enabled',
@@ -332,7 +355,7 @@ document.addEventListener('change', (event) => {
     return;
   }
 
-  if (target.matches('input[name="gecx_button_placement"]')) {
+  if (target instanceof HTMLInputElement && target.matches('input[name="gecx_button_placement"]')) {
     setElementVisible('gecx_floating_position_row', target.value === 'floating');
     setElementVisible('gecx_nav_menu_target_row', target.value === 'nav_menu');
     setElementVisible('gecx-manual-placement-tip', target.value === 'manual');
@@ -372,14 +395,14 @@ document.addEventListener('click', (event) => {
   }
 
   const unlinkBtn = target.closest('#gecx-unlink-agent-btn');
-  if (unlinkBtn) {
+  if (unlinkBtn instanceof HTMLButtonElement) {
     event.preventDefault();
     handleUnlinkAgent(unlinkBtn);
     return;
   }
 
   const reviewBtn = target.closest('#gecx-review-prompt [data-gecx-review-action]');
-  if (reviewBtn) {
+  if (reviewBtn instanceof HTMLElement) {
     handleReviewPromptAction(reviewBtn);
     return;
   }
@@ -396,3 +419,144 @@ document.addEventListener('click', (event) => {
     });
   }
 });
+
+/**
+ * Reveals the inline Step 1 REST API self-check warning banner.
+ *
+ * @param {HTMLElement} warningEl Warning notice container element.
+ * @param {string} message Plain-text message to display.
+ * @param {boolean} expandFirewallBanner Whether to expand the firewall allowlist banner.
+ */
+function showRestSelfCheckWarning(warningEl, message, expandFirewallBanner) {
+  const msgEl = warningEl.querySelector('.gecx-rest-self-check-warning__message');
+  if (msgEl) {
+    msgEl.textContent = message;
+  }
+  warningEl.hidden = false;
+  if (expandFirewallBanner) {
+    const firewallBanner = document.getElementById('gecx-firewall-banner');
+    if (firewallBanner instanceof HTMLDetailsElement) {
+      firewallBanner.open = true;
+    }
+  }
+}
+
+/**
+ * Returns the fallback warning message when the Step 1 REST self-check cannot
+ * reach the plugin public-key endpoint or receives a non-JSON response.
+ *
+ * @return {string}
+ */
+function getRestSelfCheckUnreachableMessage() {
+  return sprintf(
+    /* translators: 1: REST API endpoint path, 2: REST API wildcard path. */
+    __(
+      "Could not reach your store's REST API (%1$s). Check the firewall allowlist steps below, verify HTTPS and page-cache bypass for %2$s, and confirm no security plugin disables the WordPress REST API before clicking Authorize Store.",
+      'gemini-enterprise-for-cx'
+    ),
+    REST_PUBLIC_KEY_ENDPOINT,
+    REST_NAMESPACE_PATTERN
+  );
+}
+
+/**
+ * Verifies /wp-json/gecx/v1/public-key is reachable from the admin browser on
+ * Step 1 before the merchant clicks Authorize Store.
+ */
+async function runRestSelfCheck() {
+  const restWarningEl = document.getElementById('gecx-rest-self-check-warning');
+  if (!restWarningEl) {
+    return;
+  }
+
+  let isUnloading = false;
+  const selfCheckController =
+    typeof window.AbortController === 'function' ? new window.AbortController() : null;
+  const onPageLeave = () => {
+    isUnloading = true;
+    if (selfCheckController) {
+      selfCheckController.abort();
+    }
+  };
+  const cleanupLeaveListeners = () => {
+    window.removeEventListener('pagehide', onPageLeave);
+    window.removeEventListener('beforeunload', onPageLeave);
+  };
+  window.addEventListener('pagehide', onPageLeave, { once: true });
+  window.addEventListener('beforeunload', onPageLeave, { once: true });
+
+  /** @type {{ path: string, method: string, parse: false, signal?: AbortSignal }} */
+  const fetchOptions = {
+    path: '/gecx/v1/public-key',
+    method: 'GET',
+    parse: false,
+  };
+  if (selfCheckController) {
+    fetchOptions.signal = selfCheckController.signal;
+  }
+
+  try {
+    const response = /** @type {Response} */ (await apiFetch(fetchOptions));
+    const data = /** @type {{ public_key?: unknown } | null} */ (
+      await response.json().catch(() => null)
+    );
+    if (isUnloading) {
+      return;
+    }
+    if (!data || typeof data.public_key !== 'string' || !data.public_key) {
+      showRestSelfCheckWarning(restWarningEl, getRestSelfCheckUnreachableMessage(), true);
+    }
+  } catch (err) {
+    const error =
+      err && typeof err === 'object'
+        ? /** @type {{ name?: unknown, code?: unknown, status?: unknown }} */ (err)
+        : null;
+    if (
+      isUnloading ||
+      (error && (error.name === 'AbortError' || error.code === 'offline_error'))
+    ) {
+      return;
+    }
+    const status = error && typeof error.status === 'number' ? error.status : 0;
+    if (status === 404) {
+      showRestSelfCheckWarning(
+        restWarningEl,
+        sprintf(
+          /* translators: 1: REST API endpoint path, 2: WordPress REST API base path. */
+          __(
+            "Your store's REST API (%1$s) returned HTTP 404. Save Settings → Permalinks to flush rewrite rules and verify your web server routes %2$s to WordPress before clicking Authorize Store.",
+            'gemini-enterprise-for-cx'
+          ),
+          REST_PUBLIC_KEY_ENDPOINT,
+          REST_BASE_PATH
+        ),
+        false
+      );
+    } else if (status > 0) {
+      showRestSelfCheckWarning(
+        restWarningEl,
+        sprintf(
+          /* translators: 1: REST API endpoint path, 2: HTTP status code (e.g. 403), 3: REST API wildcard path. */
+          __(
+            "Your store's REST API (%1$s) returned HTTP %2$s. Check the firewall allowlist steps below and confirm no security plugin or server error is blocking %3$s before clicking Authorize Store.",
+            'gemini-enterprise-for-cx'
+          ),
+          REST_PUBLIC_KEY_ENDPOINT,
+          String(status),
+          REST_NAMESPACE_PATTERN
+        ),
+        true
+      );
+    } else {
+      showRestSelfCheckWarning(restWarningEl, getRestSelfCheckUnreachableMessage(), true);
+    }
+  } finally {
+    cleanupLeaveListeners();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', runRestSelfCheck, { once: true });
+} else {
+  runRestSelfCheck();
+}

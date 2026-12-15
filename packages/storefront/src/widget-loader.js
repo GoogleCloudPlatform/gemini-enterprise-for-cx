@@ -24,6 +24,7 @@ const DEFERRED_TRIGGER_SELECTOR = [
   '.gecx-mobile-header-button',
 ].join(', ');
 
+/** @type {Promise<void> | null} */
 let widgetScriptPromise = null;
 
 /**
@@ -96,7 +97,7 @@ export function initDeferredWidgetListeners() {
   // wp_localize_script() casts top-level scalars to strings, so PHP false
   // arrives as "". Accept both, and "0", so deferred loading actually defers.
   const deferred =
-    Boolean(config) &&
+    config !== null &&
     (config.shouldLoadWidget === false ||
       config.shouldLoadWidget === '' ||
       config.shouldLoadWidget === '0');
@@ -104,14 +105,17 @@ export function initDeferredWidgetListeners() {
     return;
   }
 
+  /** @param {Event} e */
   const onDeferredInteraction = (e) => {
-    const target = e.target?.closest?.(DEFERRED_TRIGGER_SELECTOR) ?? null;
+    const eventTarget = /** @type {?Element} */ (e.target);
+    const target = eventTarget?.closest?.(DEFERRED_TRIGGER_SELECTOR) ?? null;
     if (!target) {
       return;
     }
     if (e.type === 'keydown') {
-      const isEnter = e.key === 'Enter';
-      const isSpace = e.key === ' ' || e.key === 'Spacebar';
+      const keyEvent = /** @type {KeyboardEvent} */ (e);
+      const isEnter = keyEvent.key === 'Enter';
+      const isSpace = keyEvent.key === ' ' || keyEvent.key === 'Spacebar';
       if (!isEnter && !isSpace) {
         return;
       }
@@ -123,9 +127,11 @@ export function initDeferredWidgetListeners() {
     document.removeEventListener('keydown', onDeferredInteraction, true);
     loadWidget()
       .then(() => {
-        const btn = target.matches('gecx-agent-button')
-          ? target
-          : target.querySelector('gecx-agent-button');
+        const btn = /** @type {?HTMLElement} */ (
+          target.matches('gecx-agent-button')
+            ? target
+            : target.querySelector('gecx-agent-button')
+        );
         if (typeof btn?.click === 'function') {
           setTimeout(() => {
             btn.click();

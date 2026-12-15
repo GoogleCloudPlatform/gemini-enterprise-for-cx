@@ -29,7 +29,7 @@ import {
 /**
  * Extracts a URL string from a Fetch input value.
  *
- * @param {*} input Fetch input (string, URL, or Request).
+ * @param {RequestInfo | URL} input Fetch input (string, URL, or Request).
  * @return {string}
  */
 function getRequestUrl(input) {
@@ -39,7 +39,7 @@ function getRequestUrl(input) {
   if (typeof URL !== 'undefined' && input instanceof URL) {
     return input.href;
   }
-  if (input?.url) {
+  if (input && typeof input === 'object' && 'url' in input && typeof input.url === 'string') {
     return input.url;
   }
   return '';
@@ -48,7 +48,7 @@ function getRequestUrl(input) {
 /**
  * Attaches Cart-Token to fetch init headers if not already present.
  *
- * @param {Object} init Cloned fetch init object.
+ * @param {RequestInit} init Cloned fetch init object.
  * @param {string} cartToken Validated Cart-Token.
  */
 function attachCartTokenHeader(init, cartToken) {
@@ -61,7 +61,12 @@ function attachCartTokenHeader(init, cartToken) {
     return;
   }
 
-  const headers = { ...init.headers };
+  /** @type {Record<string, string>} */
+  const headers = {
+    ...(init.headers && !Array.isArray(init.headers)
+      ? /** @type {Record<string, string>} */ (init.headers)
+      : {}),
+  };
   const hasToken = Object.keys(headers).some((key) => key.toLowerCase() === 'cart-token');
   if (!hasToken) {
     headers['Cart-Token'] = cartToken;
@@ -105,7 +110,7 @@ export function installFetchInterceptor() {
     if (
       (isSessionRequest || isAuthContextRequest || isRefreshTokenRequest) &&
       !nextInit?.referrerPolicy &&
-      !(input && typeof input === 'object' && input.referrerPolicy)
+      !(input && typeof input === 'object' && 'referrerPolicy' in input && input.referrerPolicy)
     ) {
       nextInit = { ...nextInit, referrerPolicy: 'same-origin' };
     }
@@ -117,7 +122,9 @@ export function installFetchInterceptor() {
     }
 
     const requestCredentials =
-      nextInit?.credentials || (input && typeof input === 'object' && input.credentials) || '';
+      nextInit?.credentials ||
+      (input && typeof input === 'object' && 'credentials' in input && input.credentials) ||
+      '';
 
     return originalFetch.call(this, input, nextInit).then((response) => {
       try {
