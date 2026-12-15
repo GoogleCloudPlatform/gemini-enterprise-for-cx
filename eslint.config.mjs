@@ -42,4 +42,16 @@ export default [
       'object-shorthand': 'off',
     },
   },
+  {
+    files: ['packages/**/src/__tests__/**/*.test.ts'],
+    rules: {
+      'import/no-extraneous-dependencies': [
+        'error',
+        {
+          devDependencies: true,
+          packageDir: ['.'],
+        },
+      ],
+    },
+  },
 ];

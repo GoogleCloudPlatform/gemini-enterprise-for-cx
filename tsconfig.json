@@ -15,6 +15,7 @@
   "include": [
     "packages/types.d.ts",
     "packages/*/src/**/*.js",
-    "packages/*/src/**/*.jsx"
+    "packages/*/src/**/*.jsx",
+    "packages/*/src/__tests__/**/*.test.ts"
   ]
 }

@@ -62,7 +62,7 @@ jobs:
         run: composer phpstan
 
   lint-js:
-    name: JavaScript linting and build
+    name: JavaScript linting, typecheck, tests, and build
     runs-on: ubuntu-latest
 
     steps:
@@ -83,6 +83,9 @@ jobs:
 
       - name: Run JS typecheck
         run: npm run typecheck
+
+      - name: Run JS unit tests
+        run: npm run test:js
 
       - name: Build assets
         run: npm run build
