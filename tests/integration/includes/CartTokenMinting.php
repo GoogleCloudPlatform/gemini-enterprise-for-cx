@@ -43,11 +43,14 @@ trait CartTokenMinting {
 			$claims['iss'] = $iss;
 		}
 
-		$header  = (string) wp_json_encode( [ 'typ' => 'JWT', 'alg' => 'HS256' ] );
+		$header  = (string) wp_json_encode( [
+			'typ' => 'JWT',
+			'alg' => 'HS256',
+		] );
 		$payload = (string) wp_json_encode( $claims );
 
-		$to_base_64_url = static function ( string $string ) {
-			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $string ) );
+		$to_base_64_url = static function ( string $data ) {
+			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $data ) );
 		};
 
 		$header_encoded  = $to_base_64_url( $header );
@@ -75,11 +78,14 @@ trait CartTokenMinting {
 		if ( null === $salt ) {
 			$salt = wp_salt();
 		}
-		$header       = (string) wp_json_encode( [ 'typ' => 'JWT', 'alg' => 'HS256' ] );
+		$header       = (string) wp_json_encode( [
+			'typ' => 'JWT',
+			'alg' => 'HS256',
+		] );
 		$payload_json = (string) wp_json_encode( $payload );
 
-		$to_base_64_url = static function ( string $string ) {
-			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $string ) );
+		$to_base_64_url = static function ( string $data ) {
+			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $data ) );
 		};
 
 		$header_encoded  = $to_base_64_url( $header );
@@ -92,4 +98,3 @@ trait CartTokenMinting {
 		return $header_encoded . '.' . $payload_encoded . '.' . $signature_encoded;
 	}
 }
-

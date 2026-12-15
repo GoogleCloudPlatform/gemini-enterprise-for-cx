@@ -93,14 +93,14 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 */
 	public function set_customer_session_cookie( $val ): void {
 		$this->cookie_set = (bool) $val;
-		$this->cookie_set_calls++;
+		++$this->cookie_set_calls;
 	}
 
 	/**
 	 * Sets session expiration and records call.
 	 */
 	public function set_session_expiration(): void {
-		$this->session_expiration_calls++;
+		++$this->session_expiration_calls;
 		$this->_session_expiring   = time() + DAY_IN_SECONDS;
 		$this->_session_expiration = time() + 2 * DAY_IN_SECONDS;
 	}
@@ -137,7 +137,7 @@ class WC_Session_Mock extends \WC_Session_Handler {
 	 * @param mixed $old_session_key Old session key.
 	 */
 	public function save_data( $old_session_key = 0 ): void {
-		$this->save_data_calls++;
+		++$this->save_data_calls;
 	}
 
 	/**
@@ -185,4 +185,3 @@ class WC_Session_Mock extends \WC_Session_Handler {
 		return [ (string) $this->_customer_id, time() + 3600, time() + 1800, 'valid_hash' ];
 	}
 }
-

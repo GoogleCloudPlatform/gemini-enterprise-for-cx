@@ -395,6 +395,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	public function catch_redirect( $location, $status = 302 ) {
 		$this->last_redirect        = $location;
 		$this->last_redirect_status = $status;
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Test exception stores raw redirect URL and status for assertions.
 		throw new RedirectException( $location, $status );
 	}
 
@@ -450,15 +451,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
 	 */
 	protected function mock_http_response( int $status_code, $body = '', array $headers = [] ): array {
-		$response = [
-			'response' => [
-				'code'    => $status_code,
-				'message' => 'OK',
-			],
-			'headers'  => $headers,
-			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : $body,
-			'cookies'  => [],
-		];
+		$response               = $this->gecx_test_http_response( $status_code, $body, $headers );
 		$this->http_responses[] = $response;
 		return $response;
 	}
@@ -486,12 +479,12 @@ abstract class TestCase extends PolyfilledTestCase {
 	/**
 	 * URL-safe base64 decode helper.
 	 */
-	protected function base64_url_decode( string $string ): string {
-		$remainder = strlen( $string ) % 4;
+	protected function base64_url_decode( string $data ): string {
+		$remainder = strlen( $data ) % 4;
 		if ( 0 !== $remainder ) {
-			$string .= str_repeat( '=', 4 - $remainder );
+			$data .= str_repeat( '=', 4 - $remainder );
 		}
-		$decoded = base64_decode( strtr( $string, '-_', '+/' ), true );
+		$decoded = base64_decode( strtr( $data, '-_', '+/' ), true );
 		return false === $decoded ? '' : $decoded;
 	}
 
@@ -519,8 +512,8 @@ abstract class TestCase extends PolyfilledTestCase {
 			return false;
 		}
 		$expected_sig   = hash_hmac( 'sha256', $parts[0] . '.' . $parts[1], $secret, true );
-		$to_base_64_url = static function ( string $string ) {
-			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $string ) );
+		$to_base_64_url = static function ( string $data ) {
+			return str_replace( [ '+', '/', '=' ], [ '-', '_', '' ], base64_encode( $data ) );
 		};
 		return hash_equals( $to_base_64_url( $expected_sig ), $parts[2] );
 	}
@@ -548,7 +541,7 @@ abstract class TestCase extends PolyfilledTestCase {
 	public function set_up_block_theme(): void {
 		$theme_root = sys_get_temp_dir() . '/gecx-test-themes/block-theme';
 		if ( ! is_dir( $theme_root . '/templates' ) ) {
-			@mkdir( $theme_root . '/templates', 0777, true );
+			wp_mkdir_p( $theme_root . '/templates' );
 			file_put_contents( $theme_root . '/style.css', "/*\nTheme Name: Block Theme\n*/\n" );
 			touch( $theme_root . '/templates/index.html' );
 		}
@@ -598,9 +591,7 @@ abstract class TestCase extends PolyfilledTestCase {
 		$after = wp_styles()->get_data( $handle, 'after' );
 		return is_array( $after ) ? implode( "\n", array_filter( $after, 'is_string' ) ) : '';
 	}
-}
 
-if ( ! function_exists( 'gecx_test_http_response' ) ) {
 	/**
 	 * Generates a mock HTTP response array for tests.
 	 *
@@ -609,7 +600,7 @@ if ( ! function_exists( 'gecx_test_http_response' ) ) {
 	 * @param array<string, string> $headers     Response headers.
 	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
 	 */
-	function gecx_test_http_response( int $status_code, $body = '', array $headers = [] ): array {
+	protected function gecx_test_http_response( int $status_code, $body = '', array $headers = [] ): array {
 		return [
 			'response' => [
 				'code'    => $status_code,

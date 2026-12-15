@@ -23,6 +23,6 @@ class WC_Custom_Session_Mock extends \WC_Session {
 	}
 
 	public function save_data(): void {
-		$this->save_data_calls++;
+		++$this->save_data_calls;
 	}
 }

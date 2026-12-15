@@ -31,7 +31,7 @@ class AdminTest extends RestTestCase {
     protected function handle_connection_callback( Admin $admin ): void {
         try {
             $admin->connection->handle_connection_callback();
-        } catch ( RedirectException $e ) {
+        } catch ( RedirectException $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Expected redirect halts execution.
             // Expected redirect.
         }
     }
@@ -39,7 +39,7 @@ class AdminTest extends RestTestCase {
     protected function handle_connect_agent_redirect( Admin $admin ): void {
         try {
             $admin->connection->handle_connect_agent_redirect();
-        } catch ( RedirectException $e ) {
+        } catch ( RedirectException $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Expected redirect halts execution.
             // Expected redirect.
         }
     }
@@ -176,7 +176,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -199,7 +199,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 404, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 404, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -213,7 +213,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 500, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 500, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -583,7 +583,7 @@ class AdminTest extends RestTestCase {
         Auth::get_or_generate_keypair();
         wp_set_current_user( 0 );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-cli' );
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -776,10 +776,10 @@ class AdminTest extends RestTestCase {
         $key3 = (int) $wpdb->insert_id;
 
         // 1. Response for rest_unlink_agent (/woocommerce/unlink-agent)
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
         // 2. SyncState during render_settings_page. The backend still reports
         // the agent; the store must not adopt it after the merchant unlinked.
-        $this->http_responses[] = gecx_test_http_response(
+        $this->http_responses[] = $this->gecx_test_http_response(
             200,
             (string) wp_json_encode(
                 [
@@ -799,7 +799,7 @@ class AdminTest extends RestTestCase {
         $this->assertSame( 1, get_option( 'gecx_auth_complete' ) );
         $this->assertSame( 1, get_option( Admin::MERCHANT_UNLINKED_OPTION ) );
         // Unlinking is not disconnecting: the WooCommerce API keys stay.
-        $remaining = $wpdb->get_col( $wpdb->prepare( "SELECT key_id FROM {$keys_table} WHERE key_id IN (%d, %d, %d)", $key1, $key2, $key3 ) );
+        $remaining = $wpdb->get_col( $wpdb->prepare( 'SELECT key_id FROM %i WHERE key_id IN (%d, %d, %d)', $keys_table, $key1, $key2, $key3 ) );
         $this->assertCount( 3, $remaining );
 
         ob_start();
@@ -836,7 +836,7 @@ class AdminTest extends RestTestCase {
     public function test_failed_remote_unlink_changes_nothing(): void {
         update_option( 'gecx_auth_complete', 1 );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
-        $this->http_responses[] = gecx_test_http_response( 500, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 500, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -849,11 +849,11 @@ class AdminTest extends RestTestCase {
         global $wpdb;
         $table        = $wpdb->prefix . 'woocommerce_api_keys';
         $backup_table = $table . '_backup';
-        $wpdb->query( "RENAME TABLE `{$table}` TO `{$backup_table}`" );
+        $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $table, $backup_table ) );
         try {
             $this->assertSame( 0, Auth::revoke_woocommerce_api_keys() );
         } finally {
-            $wpdb->query( "RENAME TABLE `{$backup_table}` TO `{$table}`" );
+            $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $backup_table, $table ) );
         }
     }
 
@@ -992,7 +992,12 @@ class AdminTest extends RestTestCase {
     public function test_is_standard_rest_api_enabled_requires_pretty_permalinks_and_wp_json(): void {
         $this->assertTrue( Admin::is_standard_rest_api_enabled() );
 
-        add_filter( 'rest_url_prefix', function() { return 'api'; } );
+        add_filter(
+            'rest_url_prefix',
+            static function (): string {
+                return 'api';
+            }
+        );
         $this->assertFalse( Admin::is_standard_rest_api_enabled() );
         remove_all_filters( 'rest_url_prefix' );
 
@@ -1039,7 +1044,12 @@ class AdminTest extends RestTestCase {
     }
 
     public function test_render_settings_page_disables_authorize_and_connect_when_rest_api_non_standard(): void {
-        add_filter( 'rest_url_prefix', function() { return 'custom-api'; } );
+        add_filter(
+            'rest_url_prefix',
+            static function (): string {
+                return 'custom-api';
+            }
+        );
 
         $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
 

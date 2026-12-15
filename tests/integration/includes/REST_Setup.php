@@ -44,6 +44,7 @@ trait REST_Setup {
 	 * @param WP_REST_Response|WP_Error|bool $response REST API response.
 	 * @param int|null                       $status   Optional. Status code.
 	 */
+	// phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Matches WP_Test_REST_TestCase::assertErrorResponse().
 	protected function assertErrorResponse( $code, $response, ?int $status = null ): void {
 		if ( $response instanceof WP_REST_Response ) {
 			$response = $response->as_error();

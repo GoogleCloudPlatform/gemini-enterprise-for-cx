@@ -45,7 +45,7 @@ class WC_Cart_Mock extends \WC_Cart {
 	 * Records persistent cart update call.
 	 */
 	public function persistent_cart_update(): void {
-		$this->persistent_cart_updates++;
+		++$this->persistent_cart_updates;
 	}
 
 	/**
@@ -72,4 +72,3 @@ class WC_Cart_Mock extends \WC_Cart {
 		return [] !== $cart ? md5( (string) wp_json_encode( $cart ) ) : '';
 	}
 }
-

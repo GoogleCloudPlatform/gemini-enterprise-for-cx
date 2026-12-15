@@ -30,7 +30,10 @@ class UninstallTest extends TestCase {
 		update_option( 'gecx_button_placement', 'floating' );
 		update_option( 'gecx_plugin_version', '0.0.0-test' );
 		update_option( 'gecx_console_base_url', 'https://127.0.0.1' );
-		update_option( 'gecx_keypair', [ 'public' => 'pub', 'private' => 'priv' ] );
+		update_option( 'gecx_keypair', [
+			'public' => 'pub',
+			'private' => 'priv',
+		] );
 		update_option( 'gecx_api_secret', 'secret' );
 
 		// Seed transients
