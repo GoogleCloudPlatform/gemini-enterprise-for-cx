@@ -652,12 +652,11 @@ class StorefrontTest extends TestCase {
         $storefront_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/storefront.css' );
         // Menu item versus mobile button is decided in storefront.js from the
         // theme's hamburger, not from breakpoints that only fit some themes.
-        $this->assertStringNotContainsString( '@media (max-width: 767.98px) { .main-navigation .gecx-nav-menu-item', $storefront_css );
-        $this->assertStringNotContainsString( '@media (min-width: 768px) { .main-navigation .gecx-mobile-header-button', $storefront_css );
-        $this->assertStringNotContainsString( '@media (min-width: 600px) { .wp-block-navigation .gecx-mobile-header-button', $storefront_css );
+        $this->assertStringNotContainsString( '.main-navigation', $storefront_css );
+        $this->assertStringNotContainsString( '.wp-block-navigation .gecx-mobile-header-button', $storefront_css );
         // Zero-specificity layout so vertical and off-canvas menus keep theirs.
         $this->assertStringContainsString( ':where(.gecx-nav-menu-item)', $storefront_css );
-        $this->assertStringNotContainsString( '.gecx-nav-menu-item { display: inline-flex !important', $storefront_css );
+        $this->assertStringNotContainsString( 'display: inline-flex !important', $storefront_css );
         $this->assertStringContainsString( '.gecx-mobile-header-button--floating', $storefront_css );
         $this->assertStringContainsString( 'chat-messenger.slide-over', $storefront_css );
         $this->assertStringNotContainsString( '.wp-block-navigation__container', $storefront_css );

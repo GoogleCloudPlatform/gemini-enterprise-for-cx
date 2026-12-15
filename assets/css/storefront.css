@@ -23,7 +23,8 @@
 	list-style: none;
 }
 
-.gecx-nav-menu-item gecx-agent-button {
+.gecx-nav-menu-item gecx-agent-button,
+.gecx-mobile-header-button gecx-agent-button {
 	display: inline-flex;
 	align-items: center;
 	vertical-align: middle;
@@ -60,19 +61,12 @@ footer .gecx-nav-menu-item,
 	box-sizing: border-box;
 }
 
-.gecx-mobile-header-button gecx-agent-button {
-	display: inline-flex;
-	align-items: center;
-	vertical-align: middle;
-}
-
 .gecx-mobile-header-button.gecx-mobile-header-button--floating {
 	position: fixed;
 	bottom: calc(20px + var(--gecx-floating-offset, 0px) + var(--gecx-floating-extra-offset, 0px) + env(safe-area-inset-bottom, 0px));
 	inset-inline-end: 20px;
 	z-index: 99999;
 	margin: 0;
-	height: auto;
 }
 
 chat-messenger.slide-over {
@@ -132,9 +126,7 @@ body:has(chat-messenger:not(.messenger-hidden)) .gecx-mobile-header-button--floa
 @media (max-width: 599.98px) {
 
 	body.gecx-chat-open .gecx-floating-button-container,
-	body:has(chat-messenger:not(.messenger-hidden)) .gecx-floating-button-container,
-	body.gecx-chat-open .gecx-mobile-header-button--floating,
-	body:has(chat-messenger:not(.messenger-hidden)) .gecx-mobile-header-button--floating {
+	body:has(chat-messenger:not(.messenger-hidden)) .gecx-floating-button-container {
 		display: none !important;
 	}
 }
