@@ -116,7 +116,7 @@ class SyncStateTest extends RestTestCase {
     public function test_link_required_without_actual_agent_unlinks_and_notifies(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -140,7 +140,7 @@ class SyncStateTest extends RestTestCase {
     public function test_link_required_with_actual_agent_adopts_and_does_not_unlink(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -183,7 +183,7 @@ class SyncStateTest extends RestTestCase {
     public function test_link_required_refuses_an_invalid_agent_resource_name( string $agent ): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -211,7 +211,7 @@ class SyncStateTest extends RestTestCase {
     public function test_link_required_refuses_an_invalid_token_broker( string $broker ): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -232,7 +232,7 @@ class SyncStateTest extends RestTestCase {
     public function test_sync_request_is_sent_safely_and_does_not_follow_redirects(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -261,7 +261,7 @@ class SyncStateTest extends RestTestCase {
     public function test_link_required_recovers_binding_when_nothing_is_stored_locally(): void {
         update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -290,7 +290,7 @@ class SyncStateTest extends RestTestCase {
 
     public function test_fresh_activation_without_auth_complete_skips_sync_and_issues_no_request(): void {
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -315,7 +315,7 @@ class SyncStateTest extends RestTestCase {
         // the only path on which the canonical name can ever be picked up.
         update_option( 'gecx_agent_name', 'agent_a' );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -338,7 +338,7 @@ class SyncStateTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'agents/agent_a' );
         delete_option( 'gecx_token_broker_name' );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -359,7 +359,7 @@ class SyncStateTest extends RestTestCase {
     public function test_adopting_an_agent_without_a_broker_clears_the_stale_one(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -387,7 +387,7 @@ class SyncStateTest extends RestTestCase {
         $this->seed_linked_store();
         update_option( 'gecx_store_auth_invalid', 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -408,7 +408,7 @@ class SyncStateTest extends RestTestCase {
     public function test_synced_is_a_no_op(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -454,7 +454,7 @@ class SyncStateTest extends RestTestCase {
     public function test_non_200_does_not_unlink(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 500,
                 $this->body( [ 'syncStatus' => self::LINK_REQUIRED ] )
             )
@@ -468,7 +468,7 @@ class SyncStateTest extends RestTestCase {
 
     public function test_malformed_body_does_not_unlink(): void {
         $this->seed_linked_store();
-        $this->queue( gecx_test_http_response( 200, '<html><body>Gateway</body></html>' ) );
+        $this->queue( $this->gecx_test_http_response( 200, '<html><body>Gateway</body></html>' ) );
 
         $status = $this->sync( 'agents/agent_a' );
 
@@ -479,7 +479,7 @@ class SyncStateTest extends RestTestCase {
     public function test_unrecognized_status_does_not_unlink(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body( [
 					'syncStatus' => 'SOMETHING_NEW',
@@ -498,7 +498,7 @@ class SyncStateTest extends RestTestCase {
     public function test_status_is_read_without_the_xssi_prefix(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -520,7 +520,7 @@ class SyncStateTest extends RestTestCase {
     public function test_status_is_read_from_snake_case_and_numeric_values(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -541,7 +541,7 @@ class SyncStateTest extends RestTestCase {
     public function test_response_for_a_different_shop_is_ignored(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -577,7 +577,7 @@ class SyncStateTest extends RestTestCase {
         $this->seed_linked_store();
         update_option( 'gecx_webhook_id', 42 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -604,7 +604,7 @@ class SyncStateTest extends RestTestCase {
         $this->seed_linked_store();
         update_option( Admin::STORE_AUTH_INVALID_OPTION, 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -628,8 +628,8 @@ class SyncStateTest extends RestTestCase {
                 'shopDomain' => 'example.com',
             ]
         );
-        $this->queue( gecx_test_http_response( 200, $synced ) );
-        $this->queue( gecx_test_http_response( 200, $synced ) );
+        $this->queue( $this->gecx_test_http_response( 200, $synced ) );
+        $this->queue( $this->gecx_test_http_response( 200, $synced ) );
 
         $first  = $this->sync( 'agents/agent_a' );
         $second = $this->sync( 'agents/agent_a' );
@@ -647,8 +647,8 @@ class SyncStateTest extends RestTestCase {
                 'shopDomain' => 'example.com',
             ]
         );
-        $this->queue( gecx_test_http_response( 200, $synced ) );
-        $this->queue( gecx_test_http_response( 200, $synced ) );
+        $this->queue( $this->gecx_test_http_response( 200, $synced ) );
+        $this->queue( $this->gecx_test_http_response( 200, $synced ) );
 
         $this->sync( 'agents/agent_a' );
         update_option( 'gecx_sync_last_attempt', (string) ( time() - 601 ) );
@@ -661,7 +661,7 @@ class SyncStateTest extends RestTestCase {
     public function test_unlink_releases_the_throttle_window(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -705,7 +705,7 @@ class SyncStateTest extends RestTestCase {
     public function test_request_shape(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -740,7 +740,7 @@ class SyncStateTest extends RestTestCase {
         update_option( 'gecx_button_placement', 'floating' );
         update_option( 'gecx_dismiss_activation_notice', 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -764,7 +764,7 @@ class SyncStateTest extends RestTestCase {
         $this->seed_linked_store();
         update_option( 'gecx_button_label', 'Ask AI' );
         update_option( 'gecx_sync_last_attempt', (string) time() );
-        $this->queue( gecx_test_http_response( 200, '' ) );
+        $this->queue( $this->gecx_test_http_response( 200, '' ) );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -776,7 +776,7 @@ class SyncStateTest extends RestTestCase {
 
     public function test_explicit_unlink_tells_google_before_clearing_the_binding(): void {
         $this->seed_linked_store();
-        $this->queue( gecx_test_http_response( 200, '' ) );
+        $this->queue( $this->gecx_test_http_response( 200, '' ) );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
         $this->assertSame( 200, $response->get_status() );
@@ -817,7 +817,7 @@ class SyncStateTest extends RestTestCase {
         update_option( 'gecx_agent_enabled', 0 );
 
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -882,7 +882,7 @@ class SyncStateTest extends RestTestCase {
         $this->seed_upgraded_store();
         update_option( 'gecx_sync_last_attempt', (string) ( time() - 60 ) );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -957,8 +957,8 @@ class SyncStateTest extends RestTestCase {
 
     public function test_failed_upgrade_sync_leaves_the_version_pending_for_a_retry(): void {
         $this->seed_upgraded_store();
-        $this->queue( gecx_test_http_response( 503 ) );
-        $this->queue( gecx_test_http_response( 503 ) );
+        $this->queue( $this->gecx_test_http_response( 503 ) );
+        $this->queue( $this->gecx_test_http_response( 503 ) );
 
         $this->run_version_check();
 
@@ -974,7 +974,7 @@ class SyncStateTest extends RestTestCase {
     public function test_upgrade_sync_defers_notices_instead_of_discarding_them(): void {
         $this->seed_upgraded_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1034,7 +1034,7 @@ class SyncStateTest extends RestTestCase {
     public function test_settings_page_sync_still_raises_notices_inline(): void {
         $this->seed_linked_store();
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1057,7 +1057,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::PLUGIN_VERSION_OPTION, '0.3.13' );
 
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1089,7 +1089,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::MERCHANT_UNLINKED_OPTION, 1 );
         update_option( 'gecx_agent_enabled', 0 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1114,7 +1114,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
         update_option( Admin::MERCHANT_UNLINKED_OPTION, 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1137,7 +1137,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
         update_option( Admin::MERCHANT_UNLINKED_OPTION, 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1158,7 +1158,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::AUTH_COMPLETE_OPTION, 1 );
         update_option( Admin::MERCHANT_UNLINKED_OPTION, 1 );
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1175,7 +1175,7 @@ class SyncStateTest extends RestTestCase {
         // The merchant links again from the console and the best-effort
         // link-agent push did not reach the store: SyncState adopts it.
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [
@@ -1203,7 +1203,7 @@ class SyncStateTest extends RestTestCase {
         update_option( Admin::MERCHANT_DISABLED_OPTION, 1 );
 
         $this->queue(
-            gecx_test_http_response(
+            $this->gecx_test_http_response(
                 200,
                 $this->body(
                     [

@@ -175,7 +175,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -198,7 +198,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 404, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 404, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -212,7 +212,7 @@ class AdminTest extends RestTestCase {
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
         update_option( 'gecx_token_broker_name', 'broker-1' );
         update_option( 'gecx_agent_enabled', 1 );
-        $this->http_responses[] = gecx_test_http_response( 500, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 500, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 
@@ -582,7 +582,7 @@ class AdminTest extends RestTestCase {
         Auth::get_or_generate_keypair();
         wp_set_current_user( 0 );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-cli' );
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
 
         if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
             define( 'WP_UNINSTALL_PLUGIN', true );
@@ -775,10 +775,10 @@ class AdminTest extends RestTestCase {
         $key3 = (int) $wpdb->insert_id;
 
         // 1. Response for rest_unlink_agent (/woocommerce/unlink-agent)
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
         // 2. SyncState during render_settings_page. The backend still reports
         // the agent; the store must not adopt it after the merchant unlinked.
-        $this->http_responses[] = gecx_test_http_response(
+        $this->http_responses[] = $this->gecx_test_http_response(
             200,
             (string) wp_json_encode(
                 [
@@ -835,7 +835,7 @@ class AdminTest extends RestTestCase {
     public function test_failed_remote_unlink_changes_nothing(): void {
         update_option( 'gecx_auth_complete', 1 );
         update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
-        $this->http_responses[] = gecx_test_http_response( 500, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 500, '' );
 
         $response = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
 

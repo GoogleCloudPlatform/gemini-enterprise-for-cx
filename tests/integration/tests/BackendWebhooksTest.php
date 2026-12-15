@@ -240,7 +240,7 @@ class BackendWebhooksTest extends RestTestCase {
         $ids = $this->seed_store();
         new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
 
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
         $response               = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
         $this->assertSame( 200, $response->get_status() );
 
@@ -293,7 +293,7 @@ class BackendWebhooksTest extends RestTestCase {
             function () use ( &$present_at_notify, $ids ): void {
                 $present_at_notify = null !== $this->status( $ids['created'] );
             },
-            gecx_test_http_response( 200, '' )
+            $this->gecx_test_http_response( 200, '' )
         );
 
         try {

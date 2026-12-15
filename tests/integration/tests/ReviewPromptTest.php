@@ -503,7 +503,7 @@ class ReviewPromptTest extends RestTestCase {
         update_option( 'gecx_auth_complete', 1 );
         update_option( 'home', 'https://example.com' );
         update_option( 'siteurl', 'https://example.com' );
-        $this->http_responses[] = gecx_test_http_response(
+        $this->http_responses[] = $this->gecx_test_http_response(
             200,
             ")]}'\n" . wp_json_encode(
                 [

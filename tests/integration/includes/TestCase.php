@@ -599,4 +599,24 @@ abstract class TestCase extends PolyfilledTestCase {
 		$after = wp_styles()->get_data( $handle, 'after' );
 		return is_array( $after ) ? implode( "\n", array_filter( $after, 'is_string' ) ) : '';
 	}
+
+	/**
+	 * Generates a mock HTTP response array for tests.
+	 *
+	 * @param int                   $status_code HTTP response status code.
+	 * @param string|array<mixed>   $body        Response body.
+	 * @param array<string, string> $headers     Response headers.
+	 * @return array{response: array{code: int, message: string}, headers: array<string, string>, body: string, cookies: array<int, mixed>} WP HTTP response array.
+	 */
+	protected function gecx_test_http_response( int $status_code, $body = '', array $headers = [] ): array {
+		return [
+			'response' => [
+				'code'    => $status_code,
+				'message' => 'OK',
+			],
+			'headers'  => $headers,
+			'body'     => is_array( $body ) ? (string) wp_json_encode( $body ) : $body,
+			'cookies'  => [],
+		];
+	}
 }

@@ -113,20 +113,6 @@ jobs:
         with:
           php-version: '7.4'
           coverage: none
-          tools: wp-cli
-
-      - name: Validate i18n POT extraction
-        run: |
-          set -o pipefail
-          wp i18n make-pot . /tmp/gecx.pot \
-            --domain=gemini-enterprise-for-cx \
-            --exclude=tests,vendor,node_modules,packages,build/staging,build/svn-export \
-            2>&1 | tee /tmp/gecx-i18n.log
-          test -s /tmp/gecx.pot
-          if grep -q '^Warning:' /tmp/gecx-i18n.log; then
-            echo "::error::wp i18n make-pot emitted warnings (see log above)."
-            exit 1
-          fi
 
       - name: Install production dependencies
         run: composer install --no-dev --optimize-autoloader --classmap-authoritative

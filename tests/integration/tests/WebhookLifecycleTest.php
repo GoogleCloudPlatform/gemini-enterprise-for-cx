@@ -323,7 +323,7 @@ class WebhookLifecycleTest extends RestTestCase {
         update_option( 'gecx_api_secret', 'legacy_secret_to_be_deleted' );
         update_option( 'gecx_auth_complete', 1 );
 
-        $this->http_responses[] = gecx_test_http_response( 200, '' );
+        $this->http_responses[] = $this->gecx_test_http_response( 200, '' );
         $response               = rest_get_server()->dispatch( new WP_REST_Request( 'POST', '/gecx/v1/unlink-agent' ) );
         $this->assertSame( 200, $response->get_status() );
 
