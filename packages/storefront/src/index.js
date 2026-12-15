@@ -51,6 +51,9 @@ const OWN_CONTAINER_SELECTOR =
 installFetchInterceptor();
 initWidgetLoaderEvents();
 
+/**
+ * @param {Event} event
+ */
 const handleCenteringChange = (event) => {
   updateFloatingWidgetCentering(event, ensureVisibleLauncher);
 };
@@ -83,13 +86,15 @@ if (document.readyState === 'loading') {
   initStorefront();
 }
 
-let resizeTimer = null;
+/** @type {number | undefined} */
+let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(placeAll, 150);
 });
 
-let reinitTimer = null;
+/** @type {number | undefined} */
+let reinitTimer;
 function scheduleReinit() {
   clearTimeout(reinitTimer);
   reinitTimer = setTimeout(placeAll, 250);
@@ -126,11 +131,11 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
   const contentObserver = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type === 'attributes') {
-        if (mutation.target.tagName === 'GECX-AGENT-BUTTON') {
+        const target = /** @type {Element} */ (mutation.target);
+        if (target.tagName === 'GECX-AGENT-BUTTON') {
           scheduleReinit();
           return;
         }
-        const target = mutation.target;
         if (
           !isOwnElement(target) &&
           (target.parentElement === document.body ||
@@ -143,12 +148,16 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.removedNodes || []) {
-        if (node.nodeType !== 1 || isOwnElement(node)) {
+        if (node.nodeType !== 1) {
           continue;
         }
-        const watched = isWatchedFixedElement(node);
+        const removedEl = /** @type {Element} */ (node);
+        if (isOwnElement(removedEl)) {
+          continue;
+        }
+        const watched = isWatchedFixedElement(removedEl);
         if (watched) {
-          unwatchFixedElement(node);
+          unwatchFixedElement(removedEl);
         }
         if (watched || mutation.target === document.body || !canWatchSize()) {
           scheduleFloatingOffset();
@@ -156,11 +165,11 @@ if (typeof MutationObserver !== 'undefined' && document.body) {
       }
 
       for (const node of mutation.addedNodes || []) {
-        if (
-          node.nodeType === 1 &&
-          !isOwnElement(node) &&
-          !node.closest?.(OWN_CONTAINER_SELECTOR)
-        ) {
+        if (node.nodeType !== 1) {
+          continue;
+        }
+        const addedEl = /** @type {Element} */ (node);
+        if (!isOwnElement(addedEl) && !addedEl.closest?.(OWN_CONTAINER_SELECTOR)) {
           scheduleReinit();
           return;
         }

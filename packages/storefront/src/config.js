@@ -65,7 +65,7 @@ const parsedTargetCache = new Map();
 /**
  * Returns the frozen storefront configuration object.
  *
- * @return {?Object}
+ * @return {?GecxStorefrontConfig}
  */
 export function getStorefrontConfig() {
   if (initialStorefrontConfig) {
@@ -84,7 +84,7 @@ export function getStorefrontConfig() {
  * Returns a piece of widget markup from the config: 'button', 'prompts' or
  * 'productPrompts'.
  *
- * @param {?Object} cfg Storefront config.
+ * @param {?GecxStorefrontConfig} cfg Storefront config.
  * @param {string} key Markup key.
  * @return {string}
  */
@@ -311,7 +311,9 @@ export function getCartRefreshConfig() {
   const raw =
     config?.cartRefresh && typeof config.cartRefresh === 'object' ? config.cartRefresh : {};
   const badgeSelectors = Array.isArray(raw.badgeSelectors)
-    ? raw.badgeSelectors.filter((selector) => typeof selector === 'string' && selector !== '')
+    ? raw.badgeSelectors.filter(
+        (/** @type {unknown} */ selector) => typeof selector === 'string' && selector !== ''
+      )
     : DEFAULT_BADGE_SELECTORS;
   return {
     nativeEvents: raw.nativeEvents !== false,
@@ -336,7 +338,7 @@ export function isOnRenderedPage() {
  * Whether the page shows a single product, including SPA transitions and
  * products embedded with [product_page].
  *
- * @param {Object} cfg Storefront config.
+ * @param {GecxStorefrontConfig} cfg Storefront config.
  * @return {boolean}
  */
 export function pageShowsProduct(cfg) {

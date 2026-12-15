@@ -14,6 +14,7 @@
  */
 
 let latestCartToken = '';
+/** @type {(() => void) | null} */
 let cartTokenObservedCallback = null;
 
 /**
@@ -51,8 +52,8 @@ export function setLatestCartToken(token, { notify = false } = {}) {
 /**
  * Checks whether a candidate Cart-Token is a syntactically valid 3-part JWT.
  *
- * @param {*} token Candidate token.
- * @return {boolean}
+ * @param {unknown} token Candidate token.
+ * @return {token is string}
  */
 export function isValidCartTokenFormat(token) {
   return (
@@ -69,7 +70,7 @@ export function isValidCartTokenFormat(token) {
  * session a token belongs to.
  *
  * @param {string} token Cart-Token JWT.
- * @return {?Object}
+ * @return {?{user_id?: string | number, exp?: number}}
  */
 export function getCartTokenClaims(token) {
   if (!isValidCartTokenFormat(token) || typeof atob !== 'function') {
