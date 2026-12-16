@@ -203,6 +203,26 @@ class Storefront {
     }
 
     /**
+     * Plugin options read on storefront requests, primed in a single query via
+     * wp_prime_option_caches() on WordPress 6.4+.
+     */
+    private const STOREFRONT_OPTIONS = [
+        'gecx_agent_name',
+        'gecx_agent_enabled',
+        'gecx_token_broker_name',
+        'gecx_defer_widget_until_interaction',
+        'gecx_button_placement',
+        'gecx_nav_menu_target',
+        'gecx_floating_position',
+        'gecx_button_display_style',
+        'gecx_button_label',
+        'gecx_button_short_label',
+        'gecx_button_enable_shimmer',
+        'gecx_pdp_prompts_enabled',
+        'gecx_price_history_link_enabled',
+    ];
+
+    /**
      * Script handles that must run on page load for the launcher to render.
      */
     private const UNDELAYED_SCRIPT_HANDLES = [ 'gecx-storefront-js', 'gecx-widget-script' ];
@@ -248,11 +268,14 @@ class Storefront {
         if ( ! in_array( $handle, self::UNDELAYED_SCRIPT_HANDLES, true ) || ! $this->should_exclude_from_optimizers() ) {
             return $tag;
         }
-        $attributes = '';
-        foreach ( self::OPTIMIZER_OPT_OUT_ATTRIBUTES as $name => $value ) {
-            $attributes .= ' ' . $name . '="' . $value . '"';
+        $processor = new \WP_HTML_Tag_Processor( $tag );
+        if ( ! $processor->next_tag( 'SCRIPT' ) || null !== $processor->get_attribute( 'data-no-optimize' ) ) {
+            return $tag;
         }
-        return (string) preg_replace( '/<script\b(?![^>]*\bdata-no-optimize=)/i', '<script' . $attributes, $tag );
+        foreach ( self::OPTIMIZER_OPT_OUT_ATTRIBUTES as $name => $value ) {
+            $processor->set_attribute( $name, $value );
+        }
+        return $processor->get_updated_html();
     }
 
     /**
@@ -263,7 +286,7 @@ class Storefront {
      * @return mixed Inline script tag attributes.
      */
     public function exclude_inline_config_from_optimizers( $attributes ) {
-        if ( ! is_array( $attributes ) || ! isset( $attributes['id'] ) || 'gecx-storefront-js-js-extra' !== $attributes['id'] ) {
+        if ( ! is_array( $attributes ) || ! isset( $attributes['id'] ) || 'gecx-storefront-js-js-before' !== $attributes['id'] ) {
             return $attributes;
         }
         return $this->should_exclude_from_optimizers() ? array_merge( $attributes, self::OPTIMIZER_OPT_OUT_ATTRIBUTES ) : $attributes;
@@ -409,6 +432,10 @@ class Storefront {
             return;
         }
 
+        if ( function_exists( 'wp_prime_option_caches' ) ) {
+            wp_prime_option_caches( self::STOREFRONT_OPTIONS );
+        }
+
         $agent_name = $this->get_active_agent_name();
         $enabled    = $this->is_widget_enabled();
 
@@ -460,8 +487,9 @@ class Storefront {
                 [],
                 $version,
                 [
-                    'strategy'  => 'defer',
-                    'in_footer' => true,
+                    'strategy'      => 'defer',
+                    'in_footer'     => true,
+                    'fetchpriority' => 'low',
                 ]
             );
         }
@@ -480,8 +508,9 @@ class Storefront {
             $storefront_asset['dependencies'],
             $storefront_asset['version'],
             [
-                'strategy'  => 'defer',
-                'in_footer' => true,
+                'strategy'      => 'defer',
+                'in_footer'     => true,
+                'fetchpriority' => 'low',
             ]
         );
 
@@ -496,10 +525,6 @@ class Storefront {
         $placement     = is_string( $raw_placement ) ? $raw_placement : 'nav_menu';
         $config        = [
             'placement'        => $placement,
-            // Markup is nested because wp_localize_script() runs
-            // html_entity_decode() on every top-level string, which would turn
-            // esc_attr()'s &quot; back into " and let a quote in a label or
-            // prompt end the attribute. Nested values are passed through as is.
             'markup'           => [
                 'button' => $this->get_agent_button_html(),
             ],
@@ -529,8 +554,6 @@ class Storefront {
             'isCart'           => $is_cart,
             'isCheckout'       => $is_checkout,
             'isCartOrCheckout' => $is_cart || $is_checkout,
-            // Nested so the booleans keep their type: wp_localize_script()
-            // casts top-level scalars to strings, and false becomes "".
             'cartRefresh'      => self::get_cart_refresh_config(),
         ];
 
@@ -552,7 +575,14 @@ class Storefront {
             }
         }
 
-        wp_localize_script( 'gecx-storefront-js', 'gecxStorefrontConfig', $config );
+        $encoded_config = wp_json_encode( $config, JSON_HEX_TAG );
+        if ( is_string( $encoded_config ) ) {
+            wp_add_inline_script(
+                'gecx-storefront-js',
+                'var gecxStorefrontConfig = ' . $encoded_config . ';',
+                'before'
+            );
+        }
     }
 
     /**

@@ -570,13 +570,21 @@ abstract class TestCase extends PolyfilledTestCase {
 	 * @return array<string, mixed> Decoded data array or empty array.
 	 */
 	protected function get_localized_script( string $handle, string $object_name ): array {
-		$data = wp_scripts()->get_data( $handle, 'data' );
-		if ( ! is_string( $data ) || '' === $data ) {
-			return [];
+		$sources = [];
+		$before  = wp_scripts()->get_data( $handle, 'before' );
+		if ( is_array( $before ) ) {
+			$sources[] = implode( "\n", array_filter( $before, 'is_string' ) );
 		}
-		if ( 1 === preg_match( '/var\s+' . preg_quote( $object_name, '/' ) . '\s*=\s*(.+?);\s*$/s', $data, $matches ) ) {
-			$decoded = json_decode( $matches[1], true );
-			return is_array( $decoded ) ? $decoded : [];
+		$data = wp_scripts()->get_data( $handle, 'data' );
+		if ( is_string( $data ) && '' !== $data ) {
+			$sources[] = $data;
+		}
+		$pattern = '/var\s+' . preg_quote( $object_name, '/' ) . '\s*=\s*(.+?);\s*$/ms';
+		foreach ( $sources as $source ) {
+			if ( 1 === preg_match( $pattern, $source, $matches ) ) {
+				$decoded = json_decode( $matches[1], true );
+				return is_array( $decoded ) ? $decoded : [];
+			}
 		}
 		return [];
 	}

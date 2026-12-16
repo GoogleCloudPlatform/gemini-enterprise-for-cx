@@ -541,14 +541,14 @@ class StorefrontTest extends TestCase {
         // A product page, including one whose slug merely starts with "cart",
         // must not be reported: the script reloads the page when this is true,
         // which would interrupt the conversation.
-        $this->assertSame( '', $this->localized_storefront_config()['isCartOrCheckout'] );
+        $this->assertFalse( $this->localized_storefront_config()['isCartOrCheckout'] );
 
         add_filter( 'woocommerce_is_cart', '__return_true' );
-        $this->assertSame( '1', $this->localized_storefront_config()['isCartOrCheckout'] );
+        $this->assertTrue( $this->localized_storefront_config()['isCartOrCheckout'] );
         remove_filter( 'woocommerce_is_cart', '__return_true' );
 
         add_filter( 'woocommerce_is_checkout', '__return_true' );
-        $this->assertSame( '1', $this->localized_storefront_config()['isCartOrCheckout'] );
+        $this->assertTrue( $this->localized_storefront_config()['isCartOrCheckout'] );
         remove_filter( 'woocommerce_is_checkout', '__return_true' );
     }
 
@@ -603,10 +603,32 @@ class StorefrontTest extends TestCase {
         $this->assertTrue( wp_script_is( 'gecx-storefront-js', 'enqueued' ) );
         $this->assertSame( 'defer', wp_scripts()->get_data( 'gecx-widget-script', 'strategy' ) );
         $this->assertSame( 1, wp_scripts()->get_data( 'gecx-widget-script', 'group' ) );
+        $this->assertSame( 'low', wp_scripts()->get_data( 'gecx-widget-script', 'fetchpriority' ) );
         $this->assertSame( 'defer', wp_scripts()->get_data( 'gecx-storefront-js', 'strategy' ) );
         $this->assertSame( 1, wp_scripts()->get_data( 'gecx-storefront-js', 'group' ) );
+        $this->assertSame( 'low', wp_scripts()->get_data( 'gecx-storefront-js', 'fetchpriority' ) );
         $this->assertSame( 'gemini-enterprise-for-cx', wp_scripts()->registered['gecx-storefront-js']->textdomain );
         $this->assertSame( '', wp_scripts()->registered['gecx-storefront-js']->translations_path );
+    }
+
+    public function test_enqueue_storefront_assets_primes_storefront_option_caches(): void {
+        if ( ! function_exists( 'wp_prime_option_caches' ) ) {
+            self::markTestSkipped( 'wp_prime_option_caches() requires WordPress 6.4+.' );
+        }
+
+        update_option( 'gecx_agent_name', 'projects/123/locations/global/agents/agent-1' );
+        update_option( 'gecx_agent_enabled', 1 );
+        update_option( 'gecx_floating_position', 'bottom_right', false );
+        wp_cache_flush();
+
+        $this->assertFalse( wp_cache_get( 'gecx_floating_position', 'options' ) );
+
+        $storefront = new Storefront( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        $storefront->enqueue_storefront_assets();
+
+        // gecx_floating_position is only read in inject_chat_widget(), so its
+        // presence in the options cache proves wp_prime_option_caches() ran.
+        $this->assertSame( 'bottom_right', wp_cache_get( 'gecx_floating_position', 'options' ) );
     }
 
     public function test_agent_button_short_label_falls_back_to_a_translated_shop(): void {
@@ -820,7 +842,7 @@ class StorefrontTest extends TestCase {
         $this->assertTrue( wp_script_is( 'gecx-storefront-js', 'enqueued' ) );
 
         $config = $this->get_localized_script( 'gecx-storefront-js', 'gecxStorefrontConfig' );
-        $this->assertSame( '', $config['shouldLoadWidget'] );
+        $this->assertFalse( $config['shouldLoadWidget'] );
         $this->assertIsString( $config['widgetScriptUrl'] );
         $this->assertStringContainsString( 'woocommerce-chat-widget.js', $config['widgetScriptUrl'] );
     }
@@ -2069,21 +2091,30 @@ JS;
         $tag = '<script src="https://example.com/storefront.js" id="gecx-storefront-js-js"></script>';
 
         $result = $storefront->exclude_script_from_optimizers( $tag, 'gecx-storefront-js' );
-        // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Test assertion for script_loader_tag filter output.
-        $this->assertStringContainsString( '<script data-cfasync="false" data-no-optimize="1" data-no-defer="1" src=', $result );
+        $this->assertStringContainsString( 'data-cfasync="false"', $result );
+        $this->assertStringContainsString( 'data-no-optimize="1"', $result );
+        $this->assertStringContainsString( 'data-no-defer="1"', $result );
+        $this->assertStringContainsString( 'src="https://example.com/storefront.js"', $result );
         $this->assertSame( $result, $storefront->exclude_script_from_optimizers( $result, 'gecx-storefront-js' ) );
         $this->assertSame( $tag, $storefront->exclude_script_from_optimizers( $tag, 'some-other-script' ) );
 
         $this->assertSame(
             [
-                'id' => 'gecx-storefront-js-js-extra',
-                'data-cfasync' => 'false',
+                'id'               => 'gecx-storefront-js-js-before',
+                'data-cfasync'     => 'false',
                 'data-no-optimize' => '1',
-                'data-no-defer' => '1',
+                'data-no-defer'    => '1',
             ],
-            $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'gecx-storefront-js-js-extra' ] )
+            $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'gecx-storefront-js-js-before' ] )
         );
         $this->assertSame( [ 'id' => 'other' ], $storefront->exclude_inline_config_from_optimizers( [ 'id' => 'other' ] ) );
+
+        $storefront->enqueue_storefront_assets();
+        $inline_tag = wp_scripts()->get_inline_script_tag( 'gecx-storefront-js', 'before' );
+        $this->assertStringContainsString( 'id="gecx-storefront-js-js-before"', $inline_tag );
+        $this->assertStringContainsString( 'data-cfasync="false"', $inline_tag );
+        $this->assertStringContainsString( 'data-no-optimize="1"', $inline_tag );
+        $this->assertStringContainsString( 'data-no-defer="1"', $inline_tag );
 
         $exclusions = $storefront->add_wp_rocket_delay_exclusions( [ 'jquery' ] );
         $this->assertIsArray( $exclusions );
@@ -2106,7 +2137,7 @@ JS;
         $config = $this->localized_storefront_config();
         $markup = $this->localized_markup( $config );
 
-        $this->assertSame( '', $config['isPdp'] );
+        $this->assertFalse( $config['isPdp'] );
         $this->assertStringContainsString( '<gecx-suggested-prompts', $markup['prompts'] );
     }
 
@@ -2121,7 +2152,7 @@ JS;
         $config = $this->localized_storefront_config();
         $markup = $this->localized_markup( $config );
 
-        $this->assertSame( '1', $config['isPdp'] );
+        $this->assertTrue( $config['isPdp'] );
         $this->assertStringContainsString( '<gecx-suggested-prompts', $markup['prompts'] );
         $this->assertStringNotContainsString( 'static-prompts', $markup['prompts'] );
         $this->assertStringContainsString( 'Is it grain free?', $markup['productPrompts'] );
@@ -2177,11 +2208,11 @@ JS;
     public function test_pages_embedding_a_product_count_as_product_pages(): void {
         $post_1 = self::factory()->post->create( [ 'post_content' => 'Intro [product_page id="12"]' ] );
         $this->go_to( (string) get_permalink( $post_1 ) );
-        $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
+        $this->assertTrue( $this->localized_storefront_config()['isPdp'] );
 
         $post_2 = self::factory()->post->create( [ 'post_content' => '<!-- wp:woocommerce/single-product {"productId":12} /-->' ] );
         $this->go_to( (string) get_permalink( $post_2 ) );
-        $this->assertSame( '1', $this->localized_storefront_config()['isPdp'] );
+        $this->assertTrue( $this->localized_storefront_config()['isPdp'] );
     }
 
     public function test_floating_positions_clear_bottom_bars_and_the_safe_area(): void {
