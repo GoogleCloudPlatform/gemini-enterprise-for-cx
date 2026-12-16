@@ -387,46 +387,47 @@ class Review_Prompt {
         if ( ! self::is_eligible( get_current_user_id() ) ) {
             return;
         }
-        ?>
-        <div id="gecx-review-prompt" class="notice notice-info inline gecx-review-prompt">
-            <p>
-                <?php esc_html_e( 'Is Gemini Enterprise for CX helping your store? A review on WordPress.org helps other merchants find it.', 'gemini-enterprise-for-cx' ); ?>
-            </p>
-            <p class="gecx-review-prompt__actions">
-                <a href="<?php echo esc_url( self::REVIEW_URL ); ?>"
-                    class="button button-primary"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-gecx-review-action="done">
-                    <?php esc_html_e( 'Leave a review', 'gemini-enterprise-for-cx' ); ?>
-                </a>
-                <button type="button" class="button" data-gecx-review-action="snooze">
-                    <?php esc_html_e( 'Maybe later', 'gemini-enterprise-for-cx' ); ?>
-                </button>
-                <button type="button" class="button-link" data-gecx-review-action="dismiss">
-                    <?php esc_html_e( "Don't ask again", 'gemini-enterprise-for-cx' ); ?>
-                </button>
-            </p>
-            <p class="gecx-review-prompt__help">
-                <?php
-                echo wp_kses(
-                    sprintf(
-                        /* translators: %s: link to the plugin's support forum on WordPress.org. */
-                        __( 'Need help? %s', 'gemini-enterprise-for-cx' ),
-                        '<a href="' . esc_url( self::SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Contact support', 'gemini-enterprise-for-cx' ) . '</a>'
-                    ),
-                    [
-                        'a' => [
-                            'href'   => true,
-                            'target' => true,
-                            'rel'    => true,
-                        ],
-                    ]
-                );
-                ?>
-            </p>
-        </div>
-        <?php
+
+        $help_html = wp_kses(
+            sprintf(
+                /* translators: %s: link to the plugin's support forum on WordPress.org. */
+                __( 'Need help? %s', 'gemini-enterprise-for-cx' ),
+                '<a href="' . esc_url( self::SUPPORT_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Contact support', 'gemini-enterprise-for-cx' ) . '</a>'
+            ),
+            [
+                'a' => [
+                    'href'   => true,
+                    'target' => true,
+                    'rel'    => true,
+                ],
+            ]
+        );
+
+        $body = sprintf(
+            '<p>%1$s</p>'
+            . '<p class="gecx-review-prompt__actions">'
+            . '<a href="%2$s" class="button button-primary" target="_blank" rel="noopener noreferrer" data-gecx-review-action="done">%3$s</a> '
+            . '<button type="button" class="button" data-gecx-review-action="snooze">%4$s</button> '
+            . '<button type="button" class="button-link" data-gecx-review-action="dismiss">%5$s</button>'
+            . '</p>'
+            . '<p class="gecx-review-prompt__help">%6$s</p>',
+            esc_html__( 'Is Gemini Enterprise for CX helping your store? A review on WordPress.org helps other merchants find it.', 'gemini-enterprise-for-cx' ),
+            esc_url( self::REVIEW_URL ),
+            esc_html__( 'Leave a review', 'gemini-enterprise-for-cx' ),
+            esc_html__( 'Maybe later', 'gemini-enterprise-for-cx' ),
+            esc_html__( "Don't ask again", 'gemini-enterprise-for-cx' ),
+            $help_html
+        );
+
+        Admin::render_admin_notice(
+            $body,
+            [
+                'type'               => 'info',
+                'id'                 => 'gecx-review-prompt',
+                'additional_classes' => [ 'inline', 'gecx-review-prompt' ],
+                'paragraph_wrap'     => false,
+            ]
+        );
     }
 
     /**

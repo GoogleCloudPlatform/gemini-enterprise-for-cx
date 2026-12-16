@@ -1430,7 +1430,7 @@ class AdminTest extends RestTestCase {
             $this->assertStringContainsString( 'id="gecx-rest-self-check-warning"', $step1_html );
             $this->assertStringContainsString( 'class="notice notice-error inline gecx-rest-self-check-warning"', $step1_html );
             $this->assertStringContainsString( 'role="alert"', $step1_html );
-            $this->assertMatchesRegularExpression( '/<div\s+id="gecx-rest-self-check-warning"[^>]*\bhidden\b/', $step1_html );
+            $this->assertMatchesRegularExpression( '/<div\b(?=[^>]*\bid="gecx-rest-self-check-warning")(?=[^>]*\bhidden\b)[^>]*>/', $step1_html );
             $this->assertLessThan(
                 strpos( $step1_html, 'id="gecx-firewall-banner"' ),
                 strpos( $step1_html, 'id="gecx-rest-self-check-warning"' )
@@ -1478,5 +1478,70 @@ class AdminTest extends RestTestCase {
         $admin_css = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/css/admin.css' );
         $this->assertMatchesRegularExpression( '/\.gecx-rest-self-check-warning\s*\{\s*margin:\s*20px 0 0;\s*\}/', $admin_css );
         $this->assertMatchesRegularExpression( '/\.gecx-rest-self-check-warning\[hidden\]\s*\{\s*display:\s*none;\s*\}/', $admin_css );
+    }
+
+    public function test_render_admin_notice_uses_wp_admin_notice_api(): void {
+        if ( ! function_exists( 'wp_admin_notice' ) ) {
+            self::markTestSkipped( 'wp_admin_notice() requires WordPress 6.4+.' );
+        }
+
+        $hook_fired = false;
+        $listener   = static function () use ( &$hook_fired ): void {
+            $hook_fired = true;
+        };
+        add_action( 'wp_admin_notice', $listener );
+
+        try {
+            ob_start();
+            Admin::render_admin_notice(
+                '<p class="gecx-custom">Hello</p>',
+                [
+                    'type'               => 'warning',
+                    'dismissible'        => true,
+                    'id'                 => 'gecx-test-notice',
+                    'additional_classes' => [ 'inline', 'gecx-extra' ],
+                    'attributes'         => [
+                        'role' => 'alert',
+                        'hidden',
+                    ],
+                    'paragraph_wrap'     => false,
+                ]
+            );
+            $html = (string) ob_get_clean();
+        } finally {
+            remove_action( 'wp_admin_notice', $listener );
+        }
+
+        $this->assertTrue( $hook_fired, 'Expected wp_admin_notice action to fire on WP 6.4+.' );
+        $this->assertStringContainsString( 'class="notice notice-warning is-dismissible inline gecx-extra"', $html );
+        $this->assertStringContainsString( 'id="gecx-test-notice"', $html );
+        $this->assertStringContainsString( 'role="alert"', $html );
+        $this->assertMatchesRegularExpression( '/<div\b[^>]*\bhidden\b/', $html );
+        $this->assertStringContainsString( '<p class="gecx-custom">Hello</p>', $html );
+        $this->assertStringNotContainsString( '<p><p', $html );
+    }
+
+    public function test_render_settings_page_primes_non_autoloaded_option_caches(): void {
+        if ( ! function_exists( 'wp_prime_option_caches' ) ) {
+            self::markTestSkipped( 'wp_prime_option_caches() requires WordPress 6.4+.' );
+        }
+
+        wp_set_current_user( 1 );
+        update_option( Admin::AUTH_COMPLETE_OPTION, 1, false );
+        update_option( Admin::MERCHANT_DISABLED_OPTION, 1, false );
+        update_option( 'gecx_sync_last_attempt', time() . ':' . GECX_VERSION, false );
+
+        wp_cache_delete( Admin::AUTH_COMPLETE_OPTION, 'options' );
+        wp_cache_delete( Admin::MERCHANT_DISABLED_OPTION, 'options' );
+        wp_cache_delete( 'gecx_sync_last_attempt', 'options' );
+
+        $admin = new Admin( dirname( __DIR__, 3 ) . '/gecx-agent.php' );
+        ob_start();
+        $admin->settings_page->render_settings_page();
+        ob_end_clean();
+
+        $this->assertNotFalse( wp_cache_get( Admin::AUTH_COMPLETE_OPTION, 'options' ) );
+        $this->assertNotFalse( wp_cache_get( Admin::MERCHANT_DISABLED_OPTION, 'options' ) );
+        $this->assertNotFalse( wp_cache_get( 'gecx_sync_last_attempt', 'options' ) );
     }
 }

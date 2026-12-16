@@ -311,6 +311,33 @@ class Settings_Page {
             wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'gemini-enterprise-for-cx' ), 403 );
         }
 
+        if ( function_exists( 'wp_prime_option_caches' ) ) {
+            wp_prime_option_caches(
+                [
+                    Admin::AUTH_COMPLETE_OPTION,
+                    Admin::STORE_AUTH_INVALID_OPTION,
+                    Admin::MERCHANT_UNLINKED_OPTION,
+                    Admin::MERCHANT_DISABLED_OPTION,
+                    Console_Sync::SYNC_THROTTLE_OPTION,
+                    Review_Prompt::LINKED_AT_OPTION,
+                    Review_Prompt::FIRST_ATTRIBUTED_ORDER_OPTION,
+                    'gecx_agent_name',
+                    'gecx_agent_enabled',
+                    'gecx_pdp_prompts_enabled',
+                    'gecx_price_history_link_enabled',
+                    'gecx_button_placement',
+                    'gecx_nav_menu_target',
+                    'gecx_floating_position',
+                    'gecx_button_display_style',
+                    'gecx_button_label',
+                    'gecx_button_short_label',
+                    'gecx_button_enable_shimmer',
+                    'gecx_console_base_url',
+                    'gecx_webhook_id',
+                ]
+            );
+        }
+
         $raw_agent     = get_option( 'gecx_agent_name', '' );
         $current_agent = is_string( $raw_agent ) ? $raw_agent : '';
 
@@ -390,48 +417,48 @@ class Settings_Page {
 
             <?php settings_errors( 'gecx_messages' ); ?>
 
-            <?php if ( ! $console_ready ) : ?>
-                <div class="notice notice-error">
-                    <p>
-                        <?php esc_html_e( 'The configured Google Cloud console address is not allowed, so this store cannot be authorized or connected. Remove the gecx_console_base_url override.', 'gemini-enterprise-for-cx' ); ?>
-                    </p>
-                </div>
-            <?php endif; ?>
-
-            <?php if ( ! $rest_api_ready ) : ?>
-                <div class="notice notice-error">
-                    <p>
-                        <?php
-                        echo wp_kses_post(
-                            sprintf(
-                                /* translators: %s: URL to the WordPress Permalinks settings page. */
-                                __( '<strong>Permalinks configuration required:</strong> Gemini Enterprise for CX requires pretty permalinks and the default <code>/wp-json</code> REST API prefix. Please enable a non-Plain structure in <a href="%s">Settings &gt; Permalinks</a> and ensure no filter overrides <code>rest_url_prefix</code>.', 'gemini-enterprise-for-cx' ),
-                                esc_url( admin_url( 'options-permalink.php' ) )
-                            )
-                        );
-                        ?>
-                    </p>
-                </div>
-            <?php endif; ?>
-
             <?php
+            if ( ! $console_ready ) {
+                Admin::render_admin_notice(
+                    esc_html__( 'The configured Google Cloud console address is not allowed, so this store cannot be authorized or connected. Remove the gecx_console_base_url override.', 'gemini-enterprise-for-cx' ),
+                    [ 'type' => 'error' ]
+                );
+            }
+
+            if ( ! $rest_api_ready ) {
+                Admin::render_admin_notice(
+                    sprintf(
+                        /* translators: %s: URL to the WordPress Permalinks settings page. */
+                        __( '<strong>Permalinks configuration required:</strong> Gemini Enterprise for CX requires pretty permalinks and the default <code>/wp-json</code> REST API prefix. Please enable a non-Plain structure in <a href="%s">Settings &gt; Permalinks</a> and ensure no filter overrides <code>rest_url_prefix</code>.', 'gemini-enterprise-for-cx' ),
+                        esc_url( admin_url( 'options-permalink.php' ) )
+                    ),
+                    [ 'type' => 'error' ]
+                );
+            }
+
             $error_notice = get_transient( 'gecx_admin_notice_error' );
-            if ( is_string( $error_notice ) && '' !== $error_notice ) :
+            if ( is_string( $error_notice ) && '' !== $error_notice ) {
                 delete_transient( 'gecx_admin_notice_error' );
-                ?>
-                <div class="notice notice-error is-dismissible">
-                    <p><?php echo esc_html( $error_notice ); ?></p>
-                </div>
-            <?php endif; ?>
+                Admin::render_admin_notice(
+                    esc_html( $error_notice ),
+                    [
+                        'type'        => 'error',
+                        'dismissible' => true,
+                    ]
+                );
+            }
 
-            <?php
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            if ( isset( $_GET['connected'] ) ) :
-                ?>
-                <div class="notice notice-success is-dismissible">
-                    <p><?php esc_html_e( 'Successfully connected to Google Gemini Enterprise for CX!', 'gemini-enterprise-for-cx' ); ?></p>
-                </div>
-            <?php endif; ?>
+            if ( isset( $_GET['connected'] ) ) {
+                Admin::render_admin_notice(
+                    esc_html__( 'Successfully connected to Google Gemini Enterprise for CX!', 'gemini-enterprise-for-cx' ),
+                    [
+                        'type'        => 'success',
+                        'dismissible' => true,
+                    ]
+                );
+            }
+            ?>
 
             <?php
             // Store authorization gates everything below it: without usable
@@ -441,14 +468,23 @@ class Settings_Page {
             ?>
             <?php if ( ! $is_authorized || empty( $current_agent ) ) : ?>
                 <?php if ( ! $is_authorized ) : ?>
-                    <?php if ( $rest_api_ready ) : ?>
-                        <div id="gecx-rest-self-check-warning"
-                            class="notice notice-error inline gecx-rest-self-check-warning"
-                            role="alert"
-                            hidden>
-                            <p class="gecx-rest-self-check-warning__message"></p>
-                        </div>
-                    <?php endif; ?>
+                    <?php
+                    if ( $rest_api_ready ) {
+                        Admin::render_admin_notice(
+                            '<p class="gecx-rest-self-check-warning__message"></p>',
+                            [
+                                'type'               => 'error',
+                                'id'                 => 'gecx-rest-self-check-warning',
+                                'additional_classes' => [ 'inline', 'gecx-rest-self-check-warning' ],
+                                'attributes'         => [
+                                    'role' => 'alert',
+                                    'hidden',
+                                ],
+                                'paragraph_wrap'     => false,
+                            ]
+                        );
+                    }
+                    ?>
                     <?php
                     $detected_firewalls    = self::detect_active_firewalls();
                     $has_detected_firewall = ! empty( $detected_firewalls );
@@ -989,18 +1025,17 @@ class Settings_Page {
         }
 
         $settings_url = admin_url( 'admin.php?page=gemini-enterprise-for-cx' );
-        ?>
-        <div class="notice notice-info is-dismissible gecx-activation-notice">
-            <p>
-                <?php
-                echo wp_kses_post( sprintf(
-                    /* translators: %s: URL to the settings page */
-                    __( 'Thanks for installing Gemini Enterprise for CX! <a href="%s">Complete the setup</a> to start delivering better shopping experiences to your customers.', 'gemini-enterprise-for-cx' ),
-                    esc_url( $settings_url )
-                ) );
-                ?>
-            </p>
-        </div>
-        <?php
+        Admin::render_admin_notice(
+            sprintf(
+                /* translators: %s: URL to the settings page */
+                __( 'Thanks for installing Gemini Enterprise for CX! <a href="%s">Complete the setup</a> to start delivering better shopping experiences to your customers.', 'gemini-enterprise-for-cx' ),
+                esc_url( $settings_url )
+            ),
+            [
+                'type'               => 'info',
+                'dismissible'        => true,
+                'additional_classes' => [ 'gecx-activation-notice' ],
+            ]
+        );
     }
 }
