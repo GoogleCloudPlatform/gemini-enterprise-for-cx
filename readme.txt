@@ -3,7 +3,7 @@ Contributors: google
 Tags: woocommerce, ai chatbot, chatbot, shopping assistant, gemini
 Requires at least: 6.3
 WC requires at least: 7.1
-WC tested up to: 11.3
+WC tested up to: 11.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.3.0

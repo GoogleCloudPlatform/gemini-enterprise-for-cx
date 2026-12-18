@@ -41,7 +41,7 @@ jobs:
           - wp-version: '7.2'
             wc-version: '11.0.0'
           - wp-version: '7.2'
-            wc-version: '11.3.0'
+            wc-version: '11.4.1'
 
     steps:
       - name: Checkout code
